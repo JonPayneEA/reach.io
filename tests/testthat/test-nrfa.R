@@ -1,10 +1,13 @@
 make_zip <- function(files, zipfile) {
-  src <- tempfile("src_"); dir.create(src)
+  src <- tempfile("src_")
+  dir.create(src)
   for (nm in names(files)) {
-    p <- file.path(src, nm); dir.create(dirname(p), showWarnings = FALSE, recursive = TRUE)
+    p <- file.path(src, nm)
+    dir.create(dirname(p), showWarnings = FALSE, recursive = TRUE)
     writeLines(files[[nm]], p)
   }
-  old <- setwd(src); on.exit(setwd(old))
+  old <- setwd(src)
+  on.exit(setwd(old))
   utils::zip(zipfile, names(files), flags = "-rq")
   zipfile
 }
@@ -34,9 +37,11 @@ test_that("a zip without a manifest is an error", {
 test_that("keep_zip controls whether the zip stays", {
   z <- make_zip(list("manifest.xml" = "<m/>"), tempfile(fileext = ".zip"))
   testthat::local_mocked_bindings(.nrfa_fetch = function(url, dest) file.copy(z, dest))
-  d1 <- tempfile(); download_nrfa_peak_flows("https://example.org/p.zip", d1)
+  d1 <- tempfile()
+  download_nrfa_peak_flows("https://example.org/p.zip", d1)
   expect_false(file.exists(file.path(d1, "download.zip")))
-  d2 <- tempfile(); download_nrfa_peak_flows("https://example.org/p.zip", d2, keep_zip = TRUE)
+  d2 <- tempfile()
+  download_nrfa_peak_flows("https://example.org/p.zip", d2, keep_zip = TRUE)
   expect_true(file.exists(file.path(d2, "download.zip")))
 })
 
