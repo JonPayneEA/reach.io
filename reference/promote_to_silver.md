@@ -1,0 +1,298 @@
+# Promote a Bronze flow dataset to Silver tier with QC flags
+
+Reads a Bronze Parquet file (or accepts a `data.table` directly),
+applies the traditional quality-control checks from the UK-Flow15
+framework (Fileni et al., 2026), and writes a Silver Parquet file. The
+output extends the Bronze schema with four QC columns: `qc_flag`,
+`qc_value`, `qc_y_code`, and `qc_flagged_at`.
+
+## Usage
+
+``` r
+promote_to_silver(
+  bronze_data,
+  output_dir,
+  category = "hydrometric",
+  allow_negative = FALSE,
+  relative_spike_ratio = 10,
+  min_baseline = 0.1,
+  absolute_spike_k = 5,
+  min_spike_flow = 1,
+  drop_ratio = 0.9,
+  min_flow_for_drop = 1,
+  fluctuation_window = 8L,
+  fluctuation_min_reversals = 4L,
+  truncation_min_run = 4L,
+  truncation_low_quantile = 0.1,
+  truncation_high_quantile = 0.9,
+  min_datum = -Inf,
+  max_credible = Inf,
+  spike_k = 5,
+  spike_return_window = 3L,
+  max_rise_per_step = 0.5,
+  max_fall_per_step = 0.5,
+  flatline_min_run = 4L,
+  shift_window = 24L,
+  shift_threshold = 0.1,
+  max_intensity_15min = 50,
+  max_daily_mm = 300,
+  steps_per_day = 96L,
+  reset_spike_k = 10,
+  reset_return_window = 2L,
+  write_output = TRUE,
+  dedup = TRUE,
+  annotate_gaps = TRUE
+)
+```
+
+## Arguments
+
+- bronze_data:
+
+  Character path to a Bronze Parquet file, or a `data.table` conforming
+  to the Bronze schema.
+
+- output_dir:
+
+  Character. Root store directory. Silver file is written to
+  `silver/<category>/<data_type>/<year>/<dataset_id>.parquet`.
+
+- category:
+
+  Character. Data category for the output path, e.g. `"hydrometric"`.
+  Default `"hydrometric"`.
+
+- allow_negative:
+
+  Logical. If `TRUE`, negative flow values are not flagged as Rejected.
+  Appropriate for ultrasonic or tidal gauges. Default `FALSE`.
+
+- relative_spike_ratio:
+
+  Numeric. Ten-fold increase threshold for relative spike detection.
+  Default 10.
+
+- min_baseline:
+
+  Numeric (m3/s). Minimum preceding value required for the relative
+  spike check to fire. Default 0.1.
+
+- absolute_spike_k:
+
+  Numeric. MAD multiplier for absolute spike detection. Default 5.
+
+- min_spike_flow:
+
+  Numeric (m3/s). Minimum current value for absolute spike check to
+  fire. Default 1.0.
+
+- drop_ratio:
+
+  Numeric (0–1). Fractional single-step decrease required to flag a
+  drop. Default 0.9.
+
+- min_flow_for_drop:
+
+  Numeric (m3/s). Minimum preceding value for drop check to fire.
+  Default 1.0.
+
+- fluctuation_window:
+
+  Integer. Rolling window size (timesteps) for fluctuation detection.
+  Default 8 (two hours).
+
+- fluctuation_min_reversals:
+
+  Integer. Minimum direction reversals in the window to flag
+  fluctuation. Default 4.
+
+- truncation_min_run:
+
+  Integer. Minimum consecutive identical values to flag a truncation.
+  Default 4 (one hour).
+
+- truncation_low_quantile:
+
+  Numeric (0–1). Quantile ceiling for low-flow truncation. Default 0.1.
+
+- truncation_high_quantile:
+
+  Numeric (0–1). Quantile floor for high-flow truncation. Default 0.9.
+
+- min_datum, max_credible:
+
+  Numeric. Credible stage range for the level range check. Defaults
+  `-Inf` and `Inf` (no limit).
+
+- spike_k:
+
+  Numeric. MAD multiplier for the level spike threshold. Default 5.
+
+- spike_return_window:
+
+  Integer. Steps within which a level must return to be treated as a
+  spike. Default 3.
+
+- max_rise_per_step, max_fall_per_step:
+
+  Numeric. Maximum credible rise and fall per timestep for the level
+  rate-of-change check. Default 0.5.
+
+- flatline_min_run:
+
+  Integer. Minimum run length of identical level values to flag as a
+  flatline. Default 4.
+
+- shift_window:
+
+  Integer. Width (timesteps) of each window compared by the datum-shift
+  check. Default 24.
+
+- shift_threshold:
+
+  Numeric. Minimum median difference between windows (same units as the
+  stage) to flag a datum shift. Default 0.1.
+
+- max_intensity_15min:
+
+  Numeric. Credible maximum rainfall intensity (mm per 15 minutes).
+  Default 50.
+
+- max_daily_mm:
+
+  Numeric. Credible maximum 24-hour rainfall total (mm). Default 300.
+
+- steps_per_day:
+
+  Integer. Timesteps per 24 hours. Default 96.
+
+- reset_spike_k:
+
+  Numeric. MAD multiplier for the gauge-reset spike threshold. Default
+  10.
+
+- reset_return_window:
+
+  Integer. Steps within which a return to normal marks a gauge reset.
+  Default 2.
+
+- write_output:
+
+  Logical. If `TRUE` (default), write Silver Parquet to disk. Set
+  `FALSE` to return the result without writing.
+
+- dedup:
+
+  Logical. If `TRUE` (default), duplicate `(site_id, timestamp)` rows
+  are removed before QC, keeping the last row per pair. A warning is
+  issued if any duplicates are found. Set `FALSE` to skip deduplication
+  (e.g. when the caller has already deduplicated).
+
+- annotate_gaps:
+
+  Logical. If `TRUE` (default), the number of missing timesteps per site
+  is estimated from the median observed interval and attached as a named
+  integer vector via `attr(result, "gap_counts")`. A warning is issued
+  if any site has gaps. Set `FALSE` to skip annotation.
+
+## Value
+
+A `data.table` conforming to the Silver schema, invisibly when
+`write_output = TRUE`. When `annotate_gaps = TRUE`, the result carries
+an attribute `"gap_counts"`: a named integer vector of missing-timestep
+counts keyed by `site_id`.
+
+## Details
+
+QC checks are applied independently per `site_id`. The series for each
+gauge is sorted by `timestamp` before checks are run.
+
+The steps run in a fixed order, and the order matters:
+
+1.  Read the input (a Parquet path or a `data.table`; a table is copied
+    so the caller's object is never modified).
+
+2.  De-duplicate on `(site_id, timestamp)`, keeping the last row, so the
+    QC checks never see two values for one instant.
+
+3.  Validate that the Bronze columns are present.
+
+4.  Resolve off-grid 15-minute timestamps with
+    [`snap_offgrid_timestamps()`](https://jonpaynea.github.io/reach.io/reference/snap_offgrid_timestamps.md);
+    snapped rows are later downgraded from Good to Estimated.
+
+5.  Sort by site and time and run the QC checks for the data type (see
+    the sections below). The data type is read from the *first* row, so
+    one call should contain a single data type.
+
+6.  Derive `qc_value` (the accepted value, `NA` where Rejected) and
+    stamp `qc_flagged_at`.
+
+7.  Optionally estimate missing timesteps per site (`annotate_gaps`).
+
+8.  Optionally write Silver files with
+    [`silver_path()`](https://jonpaynea.github.io/reach.io/reference/silver_path.md):
+    one file per `dataset_id` and observation year (UTC), named after
+    that dataset, so input covering several datasets or years is split
+    accordingly. Existing files of the same name are replaced.
+
+Only the **traditional QC checks** (Y-digit of the UK-Flow15 three-digit
+code) are implemented here. The consistency checks against NRFA daily /
+AMAX / POT data (X-digit) and the high-flow hydrological plausibility
+checks (Z-digit) require external reference datasets and are not applied
+automatically; they can be added to the output manually via the
+`qc_x_code` and `qc_z_code` columns after this step.
+
+## Note
+
+Quality control is outside the scope of `reach.io` (input/output only).
+This function will move to the `reach.validate` package in a future
+release and be deprecated here once that package is available.
+
+## QC flag definitions
+
+- 1 — Good:
+
+  No anomaly detected.
+
+- 2 — Estimated:
+
+  Assigned to records whose timestamp was off the 15-min grid and
+  snapped to the nearest slot. Also used for manually corrected or
+  gap-filled values.
+
+- 3 — Suspect:
+
+  Anomaly detected but value may still be physically plausible. Y-digit
+  codes 2–7.
+
+- 4 — Rejected:
+
+  Value is almost certainly erroneous. Y-digit codes 1 (negative), 8
+  (rel + abs spike), or 9 (drop + neg/trunc_low).
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Promote a single Bronze file
+promote_to_silver(
+  bronze_data = "data/hydrometric/bronze/hydrometric/EA/Q/2024/EA_39001_Q_20240101.parquet",
+  output_dir  = "data/hydrometric"
+)
+
+# From a data.table (e.g. after run_backfill())
+silver_dt <- promote_to_silver(
+  bronze_data  = bronze_dt,
+  output_dir   = "data/hydrometric",
+  write_output = FALSE
+)
+
+# Allow negative values for a tidal gauge
+promote_to_silver(
+  bronze_data    = "data/hydrometric/bronze/.../EA_TG001_Q_20240101.parquet",
+  output_dir     = "data/hydrometric",
+  allow_negative = TRUE
+)
+} # }
+```

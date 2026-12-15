@@ -1,0 +1,56 @@
+# Changelog
+
+## reach.io 0.1.3.9000
+
+### Behaviour changes
+
+- [`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md)
+  no longer treats missing readings as zero. Previously a missing value
+  or missing timestamp contributed 0 to the combined series, and a
+  timestamp where every source was missing became 0, which distorted the
+  gradient. The new `missing` argument sets the rule: `"complete"` (the
+  new default; only timestamps where every source is present are used),
+  `"propagate"`, `"renormalise"` (weighted mean of the sources present;
+  needs `weights_mode = "normalised"`) or `"legacy"` (the old zero-fill,
+  with a warning, to reproduce older results). **Results change only
+  where data were incomplete**; complete data give identical numbers.
+- [`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md)
+  now stops, instead of silently mis-matching, when the sources do not
+  share one temporal resolution (for example daily flow against
+  15-minute rainfall) or when a source has duplicated timestamps.
+  Nothing is aggregated or resampled.
+- The `FlodeRainfall_*`, `FlodeFlow_*`, `FlodeLevel_*` and
+  `FlodePotEvap_*` constructors, and
+  [`download_hydrology()`](https://jonpaynea.github.io/reach.io/reference/download_hydrology.md),
+  validate `from_date` / `to_date`: they must be a `"YYYY-MM-DD"`
+  string, a `Date` or a `POSIXct` (or `NA`). Other strings
+  (`"01/02/2020"`, `"2020-02-30"`, `"2020-01-01 10:00"`) are an error
+  rather than being stored as free text.
+- [`snap_offgrid_timestamps()`](https://jonpaynea.github.io/reach.io/reference/snap_offgrid_timestamps.md)
+  now treats a reading as on the 15-minute grid only if it is an exact
+  multiple of 15 minutes (a reading at 00:15:30 is off-grid), and leaves
+  rows with a missing timestamp untouched instead of “snapping” them to
+  an `NA` slot.
+
+### New features
+
+- [`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md)
+  accepts `output_units = "mm"` for rainfall (and potential evaporation)
+  depth, with no catchment area needed. It refuses to mix depth and flow
+  volume.
+- `weights_mode = "normalised"` turns the supplied weights into a
+  weighted mean (default `"absolute"` keeps the previous behaviour).
+  Weights are validated: one per source, finite, and non-negative with a
+  non-zero sum when normalised.
+- Optional diagnostics: `fit` (fitted gradient line), `rolling_window`
+  (local gradient), `markers` (gradient of each segment between break
+  dates you supply) and `completeness` (treat readings with unaccepted
+  completeness labels as missing). `attr(p, "diagnostics")` reports
+  sources, weights used, what was excluded and why, off-grid timestamps
+  (counted, never snapped), and the overall gradient. No change points
+  are detected automatically.
+- Constructors and
+  [`download_hydrology()`](https://jonpaynea.github.io/reach.io/reference/download_hydrology.md)
+  accept `Date` and `POSIXct` dates.
+- New vignette
+  [`vignette("rainfall-double-mass")`](https://jonpaynea.github.io/reach.io/articles/rainfall-double-mass.md).
