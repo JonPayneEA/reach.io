@@ -49,9 +49,6 @@
 #   disagg_to_15min(x)  - converts FlodePotEvap_Daily or FlodePotEvap_Hourly to
 #                         FlodePotEvap_15min by uniform disaggregation.
 
-#' @import S7
-NULL
-
 
 # =============================================================================
 # FlodeHydroData
@@ -152,6 +149,34 @@ FlodeHydroData <- S7::new_class(
 }
 
 
+# Normalise a `from_date` / `to_date` argument to the canonical "YYYY-MM-DD"
+# string the classes store. Accepts a single character date, Date or POSIXct
+# (or NA); anything else is an error rather than being stored as free text.
+# A POSIXct is reduced to the calendar date it shows in its own time zone.
+# Character input must already be an ISO date: "01/02/2020" is ambiguous
+# (1 Feb or 2 Jan) and "2020-02-30" does not exist, so both are rejected.
+#' @noRd
+.as_date_string <- function(x, arg = "from_date") {
+  hint <- sprintf(
+    "`%s` must be a single date: a \"YYYY-MM-DD\" string, a Date or a POSIXct (or NA).",
+    arg
+  )
+  if (length(x) != 1L) stop(hint, call. = FALSE)
+  if (inherits(x, c("Date", "POSIXct"))) {
+    return(if (is.na(x)) NA_character_ else format(x, "%Y-%m-%d"))
+  }
+  if (is.logical(x) && is.na(x)) return(NA_character_)
+  if (!is.character(x)) stop(hint, call. = FALSE)
+  if (is.na(x)) return(NA_character_)
+  valid <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x) &&
+    !is.na(as.Date(x, format = "%Y-%m-%d"))
+  if (!valid) {
+    stop(sprintf("`%s` is not a valid \"YYYY-MM-DD\" date: '%s'.", arg, x), call. = FALSE)
+  }
+  x
+}
+
+
 # -- Internal constructor helper ----------------------------------------------
 #
 # All six classes share identical constructor logic. This helper avoids
@@ -166,7 +191,9 @@ FlodeHydroData <- S7::new_class(
     constructor = function(readings,
                            from_date = NA_character_,
                            to_date   = NA_character_) {
-      readings <- .as_readings_dt(readings)
+      readings  <- .as_readings_dt(readings)
+      from_date <- .as_date_string(from_date, "from_date")
+      to_date   <- .as_date_string(to_date, "to_date")
       # parameter and period_name are fixed by the class, not arguments.
       # n_rows, n_measures and downloaded_at are derived here from the coerced
       # table; downloaded_at is the construction time, not the original
@@ -213,7 +240,10 @@ FlodeHydroData <- S7::new_class(
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, mm), `measure_notation` (character),
 #'   and optionally `quality` and `completeness`.
-#' @param from_date,to_date Requested date range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Requested date range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop parameter Always `"rainfall"`.
 #' @prop period_name Always `"daily"`.
 #' @prop n_measures Number of distinct measure notations.
@@ -238,7 +268,10 @@ FlodeRainfall_Daily <- .new_hydro_class("FlodeRainfall_Daily", "rainfall", "dail
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, mm), `measure_notation` (character),
 #'   and optionally `quality` and `completeness`.
-#' @param from_date,to_date Requested date range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Requested date range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop parameter Always `"rainfall"`.
 #' @prop period_name Always `"15min"`.
 #' @prop n_measures Number of distinct measure notations.
@@ -264,7 +297,10 @@ FlodeRainfall_15min <- .new_hydro_class("FlodeRainfall_15min", "rainfall", "15mi
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m3/s), `measure_notation` (character),
 #'   and optionally `quality` and `completeness`.
-#' @param from_date,to_date Requested date range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Requested date range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop parameter Always `"flow"`.
 #' @prop period_name Always `"daily"`.
 #' @prop n_measures Number of distinct measure notations.
@@ -289,7 +325,10 @@ FlodeFlow_Daily <- .new_hydro_class("FlodeFlow_Daily", "flow", "daily")
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m3/s), `measure_notation` (character),
 #'   and optionally `quality` and `completeness`.
-#' @param from_date,to_date Requested date range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Requested date range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop parameter Always `"flow"`.
 #' @prop period_name Always `"15min"`.
 #' @prop n_measures Number of distinct measure notations.
@@ -316,7 +355,10 @@ FlodeFlow_15min <- .new_hydro_class("FlodeFlow_15min", "flow", "15min")
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m), `measure_notation` (character),
 #'   and optionally `quality` and `completeness`.
-#' @param from_date,to_date Requested date range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Requested date range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop parameter Always `"level"`.
 #' @prop period_name Always `"daily"`.
 #' @prop n_measures Number of distinct measure notations.
@@ -341,7 +383,10 @@ FlodeLevel_Daily <- .new_hydro_class("FlodeLevel_Daily", "level", "daily")
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m), `measure_notation` (character),
 #'   and optionally `quality` and `completeness`.
-#' @param from_date,to_date Requested date range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Requested date range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop parameter Always `"level"`.
 #' @prop period_name Always `"15min"`.
 #' @prop n_measures Number of distinct measure notations.
@@ -579,7 +624,9 @@ FlodePotEvapData <- S7::new_class(
                            source_name = NA_character_,
                            from_date   = NA_character_,
                            to_date     = NA_character_) {
-      dt <- .as_readings_dt(readings)
+      dt        <- .as_readings_dt(readings)
+      from_date <- .as_date_string(from_date, "from_date")
+      to_date   <- .as_date_string(to_date, "to_date")
       # period_name is fixed by the class; n_rows and created_at are derived at
       # construction (created_at is the build time). S7 validates on return.
       S7::new_object(
@@ -618,7 +665,10 @@ FlodePotEvapData <- S7::new_class(
 #'   `date` (Date), `value` (numeric, mm/day), and optionally any
 #'   additional columns present in the source (e.g. `quality`).
 #' @param source_name Character. Origin of the PE data. Default `NA`.
-#' @param from_date,to_date Data range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Data range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop period_name Always `"daily"`.
 #' @prop n_rows Total reading rows.
 #' @prop created_at POSIXct timestamp of object construction.
@@ -642,7 +692,10 @@ FlodePotEvap_Daily <- .new_pe_class("FlodePotEvap_Daily", "daily")
 #'   `date` (Date), `value` (numeric, mm/hr), and optionally any
 #'   additional columns present in the source.
 #' @param source_name Character. Origin of the PE data. Default `NA`.
-#' @param from_date,to_date Data range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Data range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @prop period_name Always `"hourly"`.
 #' @prop n_rows Total reading rows.
 #' @prop created_at POSIXct timestamp of object construction.
@@ -669,7 +722,10 @@ FlodePotEvap_Hourly <- .new_pe_class("FlodePotEvap_Hourly", "hourly")
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, mm/15min).
 #' @param source_name Character. Inherited from the parent object. Default `NA`.
-#' @param from_date,to_date Data range (YYYY-MM-DD). Default `NA`.
+#' @param from_date,to_date Data range: a `"YYYY-MM-DD"` string, a
+#'   `Date` or a `POSIXct` (taken as the date it shows in its own time zone).
+#'   Stored as a `"YYYY-MM-DD"` string. Default `NA`. Other strings (for
+#'   example `"01/02/2020"`, which is ambiguous, or `"2020-02-30"`) are an error.
 #' @param disagg_method Character. How disaggregation was performed.
 #'   One of `"uniform_hourly"` or `"uniform_daily"`. Default `NA`.
 #' @prop period_name Always `"15min"`.
@@ -697,7 +753,9 @@ FlodePotEvap_15min <- S7::new_class(
     # is_calculated is always TRUE and not an argument. disagg_method defaults to
     # NA, which the validator rejects on purpose: objects are meant to come from
     # disagg_to_15min(), or to name their method explicitly.
-    dt <- .as_readings_dt(readings)
+    dt        <- .as_readings_dt(readings)
+    from_date <- .as_date_string(from_date, "from_date")
+    to_date   <- .as_date_string(to_date, "to_date")
     S7::new_object(
       S7::S7_object(),
       readings      = dt,

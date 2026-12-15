@@ -18,7 +18,10 @@ additional columns present in the source (e.g. \code{quality}).}
 
 \item{source_name}{Character. Origin of the PE data. Default \code{NA}.}
 
-\item{from_date, to_date}{Data range (YYYY-MM-DD). Default \code{NA}.}
+\item{from_date, to_date}{Data range: a \code{"YYYY-MM-DD"} string, a
+\code{Date} or a \code{POSIXct} (taken as the date it shows in its own time zone).
+Stored as a \code{"YYYY-MM-DD"} string. Default \code{NA}. Other strings (for
+example \code{"01/02/2020"}, which is ambiguous, or \code{"2020-02-30"}) are an error.}
 }
 \value{
 A \code{FlodePotEvap_Daily} S7 object.

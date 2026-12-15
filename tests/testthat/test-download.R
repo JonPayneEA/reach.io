@@ -442,3 +442,28 @@ test_that("format_for_fmp lays out several sites correctly when there is one tim
   expect_equal(length(lines), 5L)
   expect_equal(lines[5L], "0.000,1.500,2.500,3.500")
 })
+
+
+# -- Date arguments ------------------------------------------------------------
+
+test_that("download_hydrology accepts Date arguments and rejects bad ones before downloading", {
+  root <- withr::local_tempdir()
+  testthat::local_mocked_bindings(
+    find_stations = function(...) fake_station_table(),
+    fetch_readings = fake_readings
+  )
+  res <- suppressMessages(download_hydrology(
+    parameters = "rainfall", from_date = as.Date("2022-06-01"),
+    to_date = as.Date("2023-06-01"), method = "sync", output = "memory",
+    period_name = "15min", wiski_ids = "SS92F014"
+  ))
+  expect_true(S7::S7_inherits(res$rainfall, FlodeRainfall_15min))
+  expect_equal(c(res$rainfall@from_date, res$rainfall@to_date), c("2022-06-01", "2023-06-01"))
+
+  # a bad date fails up front: nothing is looked up or fetched
+  testthat::local_mocked_bindings(
+    find_stations = function(...) stop("should not be called")
+  )
+  expect_error(download_hydrology(parameters = "rainfall", from_date = "01/02/2020",
+                                  wiski_ids = "SS92F014"), "not a valid")
+})

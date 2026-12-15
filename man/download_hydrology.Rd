@@ -27,9 +27,10 @@ download_hydrology(
 \item{parameters}{Character vector. Any combination of \code{"rainfall"},
 \code{"flow"}, and \code{"level"}. Default is all three.}
 
-\item{from_date}{Character. Start date (inclusive) in \code{"YYYY-MM-DD"} format.}
+\item{from_date}{Start date (inclusive): a \code{"YYYY-MM-DD"} string, a \code{Date}
+or a \code{POSIXct}. Any other string is an error before the download starts.}
 
-\item{to_date}{Character. End date (\strong{exclusive}) in \code{"YYYY-MM-DD"} format;
+\item{to_date}{End date (\strong{exclusive}), in the same forms as \code{from_date};
 to include 31 December pass 1 January of the following year.}
 
 \item{method}{Character. \code{"sync"} (default) or \code{"batch"}.}

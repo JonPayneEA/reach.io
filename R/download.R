@@ -145,8 +145,9 @@
 #'
 #' @param parameters Character vector. Any combination of `"rainfall"`,
 #'   `"flow"`, and `"level"`. Default is all three.
-#' @param from_date Character. Start date (inclusive) in `"YYYY-MM-DD"` format.
-#' @param to_date Character. End date (**exclusive**) in `"YYYY-MM-DD"` format;
+#' @param from_date Start date (inclusive): a `"YYYY-MM-DD"` string, a `Date`
+#'   or a `POSIXct`. Any other string is an error before the download starts.
+#' @param to_date End date (**exclusive**), in the same forms as `from_date`;
 #'   to include 31 December pass 1 January of the following year.
 #' @param method Character. `"sync"` (default) or `"batch"`.
 #' @param output Character. `"memory"` (default) or `"disk"`.
@@ -256,6 +257,11 @@ download_hydrology <- function(
   # Fail before any network request is made.
   method <- match.arg(method)
   output <- match.arg(output)
+  # Dates may be given as strings, Dates or POSIXct; normalise to "YYYY-MM-DD" now
+  # so a bad value fails before any download rather than when the S7 object is
+  # built at the end, after all the data has been fetched.
+  from_date <- .as_date_string(from_date, "from_date")
+  to_date   <- .as_date_string(to_date, "to_date")
 
   if (output == "disk" && is.null(out_dir)) {
     stop("`out_dir` must be supplied when output = 'disk'.")

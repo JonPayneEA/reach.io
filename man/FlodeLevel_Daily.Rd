@@ -11,7 +11,10 @@ FlodeLevel_Daily(readings, from_date = NA_character_, to_date = NA_character_)
 \code{date} (Date), \code{value} (numeric, m), \code{measure_notation} (character),
 and optionally \code{quality} and \code{completeness}.}
 
-\item{from_date, to_date}{Requested date range (YYYY-MM-DD). Default \code{NA}.}
+\item{from_date, to_date}{Requested date range: a \code{"YYYY-MM-DD"} string, a
+\code{Date} or a \code{POSIXct} (taken as the date it shows in its own time zone).
+Stored as a \code{"YYYY-MM-DD"} string. Default \code{NA}. Other strings (for
+example \code{"01/02/2020"}, which is ambiguous, or \code{"2020-02-30"}) are an error.}
 }
 \value{
 A \code{FlodeLevel_Daily} S7 object.
