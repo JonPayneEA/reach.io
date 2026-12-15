@@ -1013,6 +1013,14 @@ y_to_qc_flag <- function(y) {
 #' record, so the reading is moved onto the grid and \code{.snapped} is set so
 #' that [promote_to_silver()] can downgrade it to \emph{Estimated}.
 #'
+#' A timestamp is on the grid only if it is an exact multiple of 15 minutes, so a
+#' reading at \code{00:15:30} is off-grid even though its minute is 15. A row
+#' with a missing (\code{NA}) timestamp is left as it is: it is never snapped.
+#' The input is not modified and Bronze files are never touched; the original
+#' timestamp of a snapped row exists only in the data passed in. Use the
+#' warnings (which give the number dropped and snapped) to see how much was
+#' adjusted.
+#'
 #' Rows that are already on the grid, and rows exempted by the \code{period}
 #' rule below, are returned unchanged. If two \emph{different} off-grid rows of
 #' a site round to the same empty slot, only the one nearest the slot (the
@@ -1047,10 +1055,14 @@ snap_offgrid_timestamps <- function(dt) {
   step_secs     <- 15L * 60L
 
   # -- Find off-grid rows ---------------------------------------------------
-  # Minutes are read in UTC so the grid is judged on the stored instant, not
-  # on whatever time zone the POSIXct happens to display in
-  mins          <- as.integer(format(dt[["timestamp"]], "%M", tz = "UTC"))
-  off_grid_mask <- !(mins %in% c(0L, 15L, 30L, 45L))
+  # The grid is judged on the stored instant (seconds since the epoch, which is
+  # UTC), not on whatever time zone the POSIXct happens to display in. A row is
+  # on the grid only if it is an exact multiple of 15 minutes: seconds count,
+  # so 00:15:30 is off-grid. A missing timestamp is neither on nor off the grid
+  # and is left exactly as it is (it is not snapped to an NA slot).
+  secs          <- as.numeric(dt[["timestamp"]])
+  phase         <- secs %% step_secs
+  off_grid_mask <- !is.na(secs) & pmin(phase, step_secs - phase) > 1e-6
 
   # Only 15-min data is resolved; other (or unknown-irregular) periods are exempt
   if ("period" %in% names(dt)) {
