@@ -2,7 +2,7 @@
 % Please edit documentation in R/double_mass_plot.R
 \name{double_mass_plot}
 \alias{double_mass_plot}
-\title{Double-mass plot for hydrological volume comparison (trial)}
+\title{Double-mass plot for hydrological volume or rainfall-depth comparison (trial)}
 \usage{
 double_mass_plot(
   x_data,
@@ -15,7 +15,13 @@ double_mass_plot(
   title = "Double-mass plot",
   subtitle = NULL,
   label_x = NULL,
-  label_y = NULL
+  label_y = NULL,
+  weights_mode = c("absolute", "normalised"),
+  missing = c("complete", "renormalise", "propagate", "legacy"),
+  completeness = NULL,
+  fit = NULL,
+  rolling_window = NULL,
+  markers = NULL
 )
 }
 \arguments{
@@ -25,23 +31,26 @@ such objects, contributing to the X axis.}
 \item{y_data}{A \code{FlodeHydroData} or \code{FlodePotEvapData} object, \strong{or} a list of
 such objects, contributing to the Y axis.}
 
-\item{catchment_area_km2}{Numeric scalar. Catchment area in km².
-Required when any source is rainfall or potential evaporation (both
-measured in mm and must be multiplied by area to give volume).}
+\item{catchment_area_km2}{Numeric scalar. Catchment area in km². Needed to
+turn rainfall or potential evaporation (mm) into a \strong{volume}; not needed
+when \code{output_units = "mm"}.}
 
-\item{weights_x}{Numeric vector, length \code{length(x_data)}. Multiplicative
-weights for each X source. Defaults to \code{1} for all sources.}
+\item{weights_x}{Numeric vector, length \code{length(x_data)}. Weight of each X
+source (see the Weights section). Defaults to \code{1} for all sources, or to
+equal weights when \code{weights_mode = "normalised"}.}
 
-\item{weights_y}{Numeric vector, length \code{length(y_data)}. Multiplicative
-weights for each Y source. Defaults to \code{1} for all sources.}
+\item{weights_y}{Numeric vector, length \code{length(y_data)}. As \code{weights_x}
+for the Y sources.}
 
 \item{pe}{An optional \link{FlodePotEvap_Daily} object. When provided, the PE
 signal is subtracted from every rainfall source on both axes before
-any volume scaling or weighting is applied.}
+any scaling or weighting is applied.}
 
-\item{output_units}{Character scalar. Volume units for both axes.
-\code{"m3"} (cubic metres), \code{"Ml"} (megalitres, default), or \code{"Gl"}
-(gigalitres).}
+\item{output_units}{Character scalar. \code{"m3"} (cubic metres), \code{"Ml"}
+(megalitres, default), \code{"Gl"} (gigalitres), or \code{"mm"} (rainfall depth).
+\code{"mm"} is valid only when every source is rainfall or potential
+evaporation; it is never mixed with flow or any volume. One millimetre
+over one square kilometre is one megalitre.}
 
 \item{title}{Character scalar. Plot title.}
 
@@ -49,42 +58,131 @@ any volume scaling or weighting is applied.}
 range of the aligned data.}
 
 \item{label_x, label_y}{Axis labels. Auto-generated from the source
-parameter types and \code{output_units} when \code{NULL}.}
+parameter types, the weighting and \code{output_units} when \code{NULL}.}
+
+\item{weights_mode}{\code{"absolute"} (default) or \code{"normalised"}; see Weights.}
+
+\item{missing}{Missing-data rule: \code{"complete"} (default), \code{"propagate"},
+\code{"renormalise"} or \code{"legacy"}; see Missing data.}
+
+\item{completeness}{\code{NULL} (default) or a character vector of accepted
+labels. If given, every source needs a \code{completeness} column and readings
+whose label is not in this set (or is \code{NA}) are treated as missing. Use
+it with data that carries such a label; no particular labels are assumed.}
+
+\item{fit}{\code{NULL} (default), \code{"origin"} or \code{"lm"}. Draws and reports a
+fitted line through the cumulative points: \code{"origin"} is least squares
+through (0, 0), \code{"lm"} has a free intercept. Descriptive only; no
+significance is reported because the points are autocorrelated.}
+
+\item{rolling_window}{\code{NULL} (default) or a whole number of timesteps. Adds
+a \code{local_slope} column to \code{attr(p, "data")}: the change in Y divided by
+the change in X over the preceding window.}
+
+\item{markers}{\code{NULL} (default) or \code{Date} / \code{POSIXct} values at which you
+suspect a change. They are drawn on the curve and the gradient of each
+segment between them is returned in \code{attr(p, "diagnostics")$segments}.
+They are supplied by you; no change points are detected automatically.}
 }
 \value{
-A \code{ggplot} object (requires the suggested package 'ggplot2'). The aligned, cumulative \code{data.table} used
-to build the plot is attached as \code{attr(p, "data")} for inspection or
-further processing.
+A \code{ggplot} object (requires the suggested package 'ggplot2'). The
+aligned, cumulative \code{data.table} used to build the plot is attached as
+\code{attr(p, "data")} (columns \code{dateTime}, \code{x_val}, \code{y_val}, \code{cum_x}, \code{cum_y},
+the number of sources used \code{n_x}, \code{n_y}, and \code{local_slope} if requested).
+\code{attr(p, "diagnostics")} is a list describing the sources, the weights
+actually used, how many timestamps were left out and why, the overall
+gradient (final Y / final X), and any fitted line or marker segments.
 }
 \description{
-Builds two cumulative volume series — one for each axis — from any
-combination of \link{FlodeRainfall_Daily}, \link{FlodeRainfall_15min}, \link{FlodeFlow_Daily},
-\link{FlodeFlow_15min}, \link{FlodePotEvap_Daily}, \link{FlodePotEvap_Hourly}, or \link{FlodePotEvap_15min}
-objects, then plots the cumulative X series against the cumulative Y
-series. A perfectly consistent volume ratio plots as a straight line.
+Builds two cumulative series, one for each axis, from any combination of
+\link{FlodeRainfall_Daily}, \link{FlodeRainfall_15min}, \link{FlodeFlow_Daily},
+\link{FlodeFlow_15min}, \link{FlodePotEvap_Daily}, \link{FlodePotEvap_Hourly}, or
+\link{FlodePotEvap_15min} objects, then plots the cumulative X series against the
+cumulative Y series. A constant ratio between the two records plots as a
+straight line. Values are volumes (\code{"m3"}, \code{"Ml"}, \code{"Gl"}) or, for rainfall
+and potential evaporation only, depth in millimetres (\code{"mm"}).
 }
 \details{
 Dashed reference lines are drawn at 1:1 and at ±(final Y − final X)
-to give a visual sense of overall balance and drift.
+to give a visual sense of overall balance and drift. They are visual guides,
+not a test of consistency.
 }
 \note{
 This function will be moved to the \code{reach.viz} package in a future
 release and deprecated here once that package is available.
 }
+\section{Interpreting the curve}{
+
+A break or change of gradient shows that the \emph{relationship between the two
+records} changed at that point. It is not, on its own, evidence that either
+gauge failed: a real change in the catchment, in the reference gauges, in
+exposure, in abstraction, or in the data supply can all do the same. A
+gradient different from one is not an error either (the two axes need not
+be in the same units or have the same catchment-wide scale). Use the curve
+to decide where to look, not to decide what went wrong.
+}
+
+\section{Missing data}{
+
+Missing readings are never treated as zero rainfall (or zero flow). A source
+is \emph{present} at a timestamp when it has a row there, its value is not \code{NA}
+and, if \code{completeness} is given, its label is accepted. \code{missing} sets the
+rule when some sources of an axis are absent at a timestamp:
+\describe{
+\item{\code{"complete"} (default)}{The combined value is calculated only when
+\strong{all} sources of that axis are present. Other timestamps are removed
+from that axis's series.}
+\item{\code{"propagate"}}{The timestamp is kept with an \code{NA} combined value when
+any source is missing. \code{NA} values are not accumulated, so the plotted
+series is the same as with \code{"complete"}; the difference is that the
+gaps remain visible in the intermediate series.}
+\item{\code{"renormalise"}}{The combined value is the weighted mean of the
+sources that are present, with their weights rescaled to sum to one.
+Only allowed with \code{weights_mode = "normalised"}: rescaling \emph{absolute}
+contributions (for example separate sub-catchments) would inflate the
+ones that remain. If every source is missing the value is \code{NA}, not 0.}
+\item{\code{"legacy"}}{Reproduces the behaviour before these policies existed:
+missing values contribute 0, so an all-missing timestamp becomes 0.
+It warns, and exists only to reproduce older results.}
+}
+A genuine observed zero is always kept as zero. Timestamps are accumulated
+only where \strong{both} axes have a value, so X and Y always cover identical
+timestamps; everything left out is counted in \code{attr(p, "diagnostics")} and
+summarised in one message. A missing PE day is the one exception: it
+subtracts 0 mm (so rainfall is left unreduced) and is counted.
+}
+
+\section{Weights}{
+
+\code{weights_mode = "absolute"} (default) uses the weights as given, so each
+source contributes \verb{weight x value}: right for separate contributions to a
+water balance, and unchanged from earlier versions. Negative absolute weights
+are allowed (for example an abstraction or transfer that is subtracted).
+\code{weights_mode = "normalised"} divides the weights of each axis by their sum,
+giving a weighted \strong{mean}: right for a rainfall reference built from several
+gauges. Normalised weights must not be negative or sum to zero. Weights must
+always be finite, one per source.
+}
+
+\section{Temporal alignment}{
+
+Sources are matched on exact \code{dateTime}. Every source on both axes must share
+one temporal resolution (\code{period_name}); mixing daily with 15-minute data is
+an error because nothing is resampled or aggregated here. Duplicate
+timestamps within a source are an error. Off-grid timestamps (not on the
+source's own :00/:15/:30/:45, hourly or daily grid) are counted but never
+snapped or modified; they simply fail to match another source and are
+reported. Whether a 15-minute value represents a complete accumulation
+period cannot be known from the generic objects: a row with a value is taken
+at face value unless \code{completeness} is used with a \code{completeness} column.
+}
+
 \section{PE subtraction}{
 
 When \code{pe} is supplied, the daily PE signal is subtracted from every
-rainfall source on both axes before volume conversion. The PE value is
+rainfall source on both axes before conversion. The PE value is
 distributed evenly across sub-daily rainfall intervals (e.g. ÷96 for
 15-minute data).
-}
-
-\section{Mixed timesteps}{
-
-All sources on the same axis should ideally share the same timestep.
-Sources with differing timesteps are outer-joined by \code{dateTime}; rows
-present in only one source contribute 0 via \code{na.rm = TRUE} in the
-column sum, which may not be physically correct.
 }
 
 \section{Not yet supported}{
@@ -94,8 +192,40 @@ handled. Convert level to flow before passing data to this function.
 }
 
 \examples{
+# Rainfall-gauge double-mass check in millimetres: a target gauge against
+# the weighted mean of three reference gauges (synthetic data).
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  set.seed(1)
+  days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
+  rain <- function(scale) {
+    FlodeRainfall_Daily(
+      readings = data.table::data.table(
+        dateTime = days, date = as.Date(days),
+        value = round(rexp(365, 1 / 3) * scale, 1), measure_notation = "demo"
+      )
+    )
+  }
+  target <- rain(1)
+  refs   <- list(rain(1), rain(1.1), rain(0.9))
+
+  p <- double_mass_plot(
+    x_data       = refs,
+    y_data       = target,
+    weights_x    = c(0.5, 0.3, 0.2),   # rescaled to sum to one
+    weights_mode = "normalised",
+    missing      = "complete",         # only days with all references present
+    output_units = "mm",
+    fit          = "origin",
+    title        = "Target gauge against reference gauges"
+  )
+  p
+  # A straight curve means a stable relationship; a change of gradient marks
+  # where the relationship changed (not necessarily a faulty gauge).
+  attr(p, "diagnostics")$gradient
+}
+
 \dontrun{
-# Daily flow vs weighted rainfall (no PE correction)
+# Daily flow vs weighted rainfall, as a volume (catchment area required)
 p <- double_mass_plot(
   x_data             = flow_obj,
   y_data             = list(rain_a, rain_b),
@@ -104,7 +234,6 @@ p <- double_mass_plot(
   output_units       = "Ml",
   title              = "Flow vs weighted rainfall"
 )
-p
 
 # With PE correction applied to rainfall
 p2 <- double_mass_plot(
@@ -114,9 +243,5 @@ p2 <- double_mass_plot(
   pe                 = pe_daily_obj,
   output_units       = "Gl"
 )
-p2
-
-# Inspect the underlying data
-attr(p, "data")
 }
 }

@@ -81,3 +81,86 @@ test_that("competition is judged per site", {
   expect_equal(nrow(out), 4L)                              # one snapped row per site
   expect_equal(out[.snapped == TRUE, site_id], c("A", "B"))
 })
+
+
+# -- off-grid rows like those seen in an HDE rainfall pull ----------------------
+#
+# A handful of readings arrive at 13:05, 13:10, 08:35 and 08:40, sometimes with
+# the same value as their on-grid neighbour. They come from the source, not from
+# reach.io, and the function must neither hide them nor change anything else.
+
+hde_like <- function() {
+  ts <- c("2022-03-01 13:00", "2022-03-01 13:05", "2022-03-01 13:10", "2022-03-01 13:15",
+          "2022-03-01 08:30", "2022-03-01 08:35", "2022-03-01 08:40", "2022-03-01 08:45")
+  data.table::data.table(
+    site_id   = "A",
+    timestamp = as.POSIXct(ts, tz = "UTC"),
+    value     = c(0.2, 0.2, 0.4, 0.4, 0.0, 0.0, 0.2, 0.2),
+    period    = "15min"
+  )
+}
+
+test_that("off-grid rows next to on-grid readings are dropped and counted, not silently kept", {
+  dt <- hde_like()
+  expect_warning(out <- snap_offgrid_timestamps(dt), "4 off-grid timestamp\\(s\\) dropped")
+  expect_equal(nrow(out), 4L)
+  expect_true(all(format(out$timestamp, "%M") %in% c("00", "15", "30", "45")))
+  expect_false(any(out$.snapped))
+  expect_equal(sort(out$value), sort(c(0.2, 0.4, 0.0, 0.2)))
+})
+
+test_that("an off-grid row with no on-grid neighbour is snapped, flagged and reported", {
+  dt <- hde_like()[c(2, 5)]                      # 13:05 and 08:30: slot 13:00 is empty
+  expect_warning(out <- snap_offgrid_timestamps(dt), "1 off-grid timestamp\\(s\\) snapped")
+  expect_equal(format(out[.snapped == TRUE, timestamp], "%H:%M"), "13:00")
+  expect_equal(nrow(out), 2L)
+})
+
+test_that("snapping never creates two rows for one site and timestamp", {
+  dt <- hde_like()
+  out <- suppressWarnings(snap_offgrid_timestamps(dt))
+  expect_false(anyDuplicated(out[, .(site_id, timestamp)]) > 0L)
+  expect_equal(nrow(dt), 8L)                     # the input still has all eight rows
+  expect_false(".snapped" %in% names(dt))
+})
+
+
+# -- regressions: seconds and missing timestamps ---------------------------------
+#
+# Regression: the grid test read the minute only, so 00:15:30 counted as on-grid
+# and was never resolved; an NA timestamp read as off-grid and was "snapped" to
+# an NA slot and flagged Estimated.
+
+test_that("a reading a few seconds off the grid is off-grid even if its minute is 15", {
+  dt <- data.table::data.table(
+    site_id   = "A",
+    timestamp = as.POSIXct(c("2022-01-01 00:00:00", "2022-01-01 00:15:30",
+                             "2022-01-01 00:30:00"), tz = "UTC"),
+    value     = 1:3
+  )
+  expect_warning(out <- snap_offgrid_timestamps(dt), "snapped")
+  expect_equal(format(out$timestamp, "%H:%M:%S"), c("00:00:00", "00:30:00", "00:15:00"))
+  expect_equal(out$.snapped, c(FALSE, FALSE, TRUE))
+})
+
+test_that("fractional seconds count as off-grid; exact grid times do not", {
+  dt <- data.table::data.table(
+    site_id   = "A",
+    timestamp = as.POSIXct("2022-01-01 00:00:00", tz = "UTC") + c(0, 900.4, 1800, 2700),
+    value     = 1:4
+  )
+  expect_warning(out <- snap_offgrid_timestamps(dt), "snapped")
+  expect_equal(sum(out$.snapped), 1L)
+})
+
+test_that("a missing timestamp is left alone, not snapped or flagged", {
+  dt <- data.table::data.table(
+    site_id   = "A",
+    timestamp = as.POSIXct(c("2022-01-01 00:00", NA, "2022-01-01 00:30"), tz = "UTC"),
+    value     = 1:3
+  )
+  expect_no_warning(out <- snap_offgrid_timestamps(dt))
+  expect_equal(nrow(out), 3L)
+  expect_false(any(out$.snapped))
+  expect_equal(sum(is.na(out$timestamp)), 1L)
+})

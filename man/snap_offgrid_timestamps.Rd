@@ -49,6 +49,14 @@ two values for one timestamp. When the slot is empty there is no better
 record, so the reading is moved onto the grid and \code{.snapped} is set so
 that \code{\link[=promote_to_silver]{promote_to_silver()}} can downgrade it to \emph{Estimated}.
 
+A timestamp is on the grid only if it is an exact multiple of 15 minutes, so a
+reading at \code{00:15:30} is off-grid even though its minute is 15. A row
+with a missing (\code{NA}) timestamp is left as it is: it is never snapped.
+The input is not modified and Bronze files are never touched; the original
+timestamp of a snapped row exists only in the data passed in. Use the
+warnings (which give the number dropped and snapped) to see how much was
+adjusted.
+
 Rows that are already on the grid, and rows exempted by the \code{period}
 rule below, are returned unchanged. If two \emph{different} off-grid rows of
 a site round to the same empty slot, only the one nearest the slot (the

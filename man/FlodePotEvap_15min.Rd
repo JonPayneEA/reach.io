@@ -18,7 +18,10 @@ FlodePotEvap_15min(
 
 \item{source_name}{Character. Inherited from the parent object. Default \code{NA}.}
 
-\item{from_date, to_date}{Data range (YYYY-MM-DD). Default \code{NA}.}
+\item{from_date, to_date}{Data range: a \code{"YYYY-MM-DD"} string, a
+\code{Date} or a \code{POSIXct} (taken as the date it shows in its own time zone).
+Stored as a \code{"YYYY-MM-DD"} string. Default \code{NA}. Other strings (for
+example \code{"01/02/2020"}, which is ambiguous, or \code{"2020-02-30"}) are an error.}
 
 \item{disagg_method}{Character. How disaggregation was performed.
 One of \code{"uniform_hourly"} or \code{"uniform_daily"}. Default \code{NA}.}

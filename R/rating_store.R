@@ -39,13 +39,9 @@
 # Flode Module: flode.io
 # Author:      JP
 # Created:     2026-03-19
-# Tier:        3 (Gold / Register)
+# Tier:        3 - Gold, register
 # Dependencies: S7, data.table, arrow
 # ============================================================
-
-#' @import S7
-NULL
-
 
 # =============================================================================
 # Internal helpers
@@ -132,7 +128,7 @@ NULL
 
 
 # =============================================================================
-# save_rating()
+# -- save_rating() --
 # =============================================================================
 
 #' Save a rating curve to the hydrometric ratings store
@@ -195,27 +191,28 @@ NULL
 #'
 #' @param x A [FlodeRatingCurve] or [FlodeRatingSet]. The curve's `station_id` slot
 #'   must be set to a non-empty string.
-#' @param root Character. Root of the data store
-#'   (the directory that contains `bronze/`, `silver/`, `gold/`,
-#'   `register/`).
-#' @param tier Character. Storage tier: `"bronze"`, `"silver"`, or
-#'   `"gold"` (default).
-#' @param saved_by Character. Name or username of the person saving the
-#'   curve. Recorded in the register. Defaults to `Sys.info()[["user"]]`.
-#' @param method_of_receipt Character. How the rating was obtained, e.g.
-#'   `"WISKI export"`, `"consultant report"`, `"manual entry"`. Recorded
-#'   in the register. Defaults to `NA`.
-#' @param derivation_method Character. How the rating was developed.
-#'   Suggested values: `"spot gaugings"` (field measurements only),
-#'   `"hydraulic model"` (e.g. HEC-RAS, ISIS, TUFLOW), `"statistical model"`,
-#'   or `"mixed"` (gaugings calibrated to a model). Free text is also
-#'   accepted. Defaults to `NA`.
-#' @param model_or_project Character. Name of the hydraulic model, statistical
-#'   framework, project, or team that produced the rating (free text).
-#'   Useful when the same site has ratings from different sources over time.
-#'   Defaults to `NA`.
-#' @param notes Character. Optional free-text note appended to the register
-#'   row (e.g. `"Post-survey 2023 refit — upper limb revised"`).
+#' @param ... Arguments passed to the method. For a [FlodeRatingCurve] or
+#'   [FlodeRatingSet] these are:
+#'   - `root`: Character. Root of the data store (the directory that contains
+#'     `bronze/`, `silver/`, `gold/`, `register/`).
+#'   - `tier`: Character. Storage tier: `"bronze"`, `"silver"`, or `"gold"`
+#'     (default).
+#'   - `saved_by`: Character. Name or username of the person saving the curve.
+#'     Recorded in the register. Defaults to `Sys.info()[["user"]]`.
+#'   - `method_of_receipt`: Character. How the rating was obtained, e.g.
+#'     `"WISKI export"`, `"consultant report"`, `"manual entry"`. Recorded in
+#'     the register. Defaults to `NA`.
+#'   - `derivation_method`: Character. How the rating was developed. Suggested
+#'     values: `"spot gaugings"` (field measurements only), `"hydraulic model"`
+#'     (e.g. HEC-RAS, ISIS, TUFLOW), `"statistical model"`, or `"mixed"`
+#'     (gaugings calibrated to a model). Free text is also accepted. Defaults
+#'     to `NA`.
+#'   - `model_or_project`: Character. Name of the hydraulic model, statistical
+#'     framework, project, or team that produced the rating (free text). Useful
+#'     when the same site has ratings from different sources over time.
+#'     Defaults to `NA`.
+#'   - `notes`: Character. Optional free-text note appended to the register row
+#'     (e.g. `"Post-survey 2023 refit - upper limb revised"`).
 #'
 #' @section Provenance register:
 #' Every saved curve gets a unique `rating_id` of the form
@@ -284,13 +281,13 @@ save_rating <- S7::new_generic("save_rating", "x")
 }
 
 S7::method(save_rating, FlodeRatingCurve) <- function(x, root,
-                                                  tier               = "gold",
-                                                  saved_by           = Sys.info()[["user"]],
-                                                  method_of_receipt  = NA_character_,
-                                                  derivation_method  = NA_character_,
-                                                  model_or_project   = NA_character_,
-                                                  notes              = NA_character_,
-                                                  .supersede         = TRUE) {
+                                                      tier               = "gold",
+                                                      saved_by           = Sys.info()[["user"]],
+                                                      method_of_receipt  = NA_character_,
+                                                      derivation_method  = NA_character_,
+                                                      model_or_project   = NA_character_,
+                                                      notes              = NA_character_,
+                                                      .supersede         = TRUE) {
   # `.supersede` is internal: the FlodeRatingSet method turns it off for the
   # members of a set, which are all current together
   # -- Validate and resolve paths --------------------------------------------
@@ -379,12 +376,12 @@ S7::method(save_rating, FlodeRatingCurve) <- function(x, root,
 }
 
 S7::method(save_rating, FlodeRatingSet) <- function(x, root,
-                                                tier              = "gold",
-                                                saved_by          = Sys.info()[["user"]],
-                                                method_of_receipt = NA_character_,
-                                                derivation_method = NA_character_,
-                                                model_or_project  = NA_character_,
-                                                notes             = NA_character_) {
+                                                    tier              = "gold",
+                                                    saved_by          = Sys.info()[["user"]],
+                                                    method_of_receipt = NA_character_,
+                                                    derivation_method = NA_character_,
+                                                    model_or_project  = NA_character_,
+                                                    notes             = NA_character_) {
   # The members of a set are the rating for different periods, so they are all
   # current together. Supersede the previous Active versions ONCE (per distinct
   # site and tier), then save every member without superseding the others.
@@ -411,7 +408,7 @@ S7::method(save_rating, FlodeRatingSet) <- function(x, root,
 
 
 # =============================================================================
-# load_rating()
+# -- load_rating() --
 # =============================================================================
 
 #' Load rating curve(s) from the Gold calibration store
@@ -508,7 +505,7 @@ load_rating <- function(site_id, root, tier = "gold", version = NULL) {
 
 
 # =============================================================================
-# list_ratings()
+# -- list_ratings() --
 # =============================================================================
 
 #' List saved rating curve versions from the governance register
@@ -583,8 +580,8 @@ list_ratings <- function(root, site_id = NULL, tier = NULL) {
                     "method_of_receipt", "derivation_method", "model_or_project",
                     "saved_by", "saved_at", "notes")
   present_cols <- intersect(core_cols, names(reg))
-  # `..` looks present_cols up in the calling scope, not as a column.
-  display      <- reg[, ..present_cols]
+  # `with = FALSE` takes the column names from the calling scope.
+  display      <- reg[, present_cols, with = FALSE]
 
   cat(sprintf("<Rating register>  %d version(s)\n\n", nrow(display)))
   print(display)

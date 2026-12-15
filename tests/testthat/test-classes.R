@@ -186,7 +186,7 @@ test_that("FlodeHydroData prints formatted output", {
 test_that("FlodePotEvapData prints formatted output", {
   dt  <- make_pe_dt()
   obj <- FlodePotEvap_Daily(readings = dt, source_name = "CHESS-PE",
-                       from_date = "2022-01-01", to_date = "2022-01-10")
+                            from_date = "2022-01-01", to_date = "2022-01-10")
   out <- capture.output(print(obj))
   expect_true(any(grepl("FlodePotEvap_Daily", out)))
   expect_true(any(grepl("CHESS-PE", out)))
@@ -212,4 +212,59 @@ test_that("print headers read <reach.io::Class>, not <reach.io::reach.io::Class>
   pe  <- FlodePotEvap_Daily(readings = make_pe_dt(), source_name = "x")
   out <- capture.output(print(pe))
   expect_equal(out[1L], "<reach.io::FlodePotEvap_Daily>")
+})
+
+
+# -- from_date / to_date accept Date, POSIXct and ISO strings ---------------------
+
+date_readings <- function() {
+  ts <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:1)
+  data.table::data.table(dateTime = ts, date = as.Date(ts), value = c(1, 2),
+                         measure_notation = "m")
+}
+
+test_that("constructors take character, Date and POSIXct dates and store 'YYYY-MM-DD'", {
+  from_chr <- FlodeRainfall_Daily(date_readings(), from_date = "2022-01-01",
+                                  to_date = "2022-01-03")
+  expect_equal(c(from_chr@from_date, from_chr@to_date), c("2022-01-01", "2022-01-03"))
+
+  from_date_obj <- FlodeRainfall_Daily(date_readings(), from_date = as.Date("2022-01-01"),
+                                       to_date = as.Date("2022-01-03"))
+  expect_identical(from_date_obj@from_date, from_chr@from_date)
+  expect_identical(from_date_obj@to_date, from_chr@to_date)
+
+  from_posix <- FlodeFlow_15min(date_readings(),
+                                from_date = as.POSIXct("2022-01-01 10:30", tz = "UTC"))
+  expect_equal(from_posix@from_date, "2022-01-01")
+
+  # every concrete class goes through the same normalisation
+  expect_equal(FlodeLevel_Daily(date_readings(), from_date = as.Date("2022-05-06"))@from_date,
+               "2022-05-06")
+  pe <- data.table::data.table(dateTime = date_readings()$dateTime,
+                               date = date_readings()$date, value = c(1, 2))
+  expect_equal(FlodePotEvap_Daily(pe, from_date = as.Date("2022-05-06"))@from_date,
+               "2022-05-06")
+  expect_equal(FlodePotEvap_Hourly(pe, to_date = as.Date("2022-05-06"))@to_date, "2022-05-06")
+})
+
+test_that("missing dates stay NA, as before", {
+  obj <- FlodeRainfall_Daily(date_readings())
+  expect_true(is.na(obj@from_date))
+  expect_true(is.na(obj@to_date))
+  expect_true(is.na(FlodeRainfall_Daily(date_readings(), from_date = NA)@from_date))
+  expect_true(is.na(FlodeRainfall_Daily(date_readings(),
+                                        from_date = as.Date(NA))@from_date))
+})
+
+test_that("invalid and ambiguous dates are rejected, not stored as text", {
+  make <- function(x) FlodeRainfall_Daily(date_readings(), from_date = x)
+  expect_error(make("01/02/2020"), "not a valid")             # 1 Feb or 2 Jan?
+  expect_error(make("2020-02-30"), "not a valid")             # no such day
+  expect_error(make("2020-13-01"), "not a valid")
+  expect_error(make("2020-1-1"), "not a valid")
+  expect_error(make("2020-01-01 10:00"), "not a valid")
+  expect_error(make(c("2020-01-01", "2020-01-02")), "single date")
+  expect_error(make(20200101), "single date")
+  expect_error(make(NULL), "single date")
+  expect_error(FlodeRainfall_Daily(date_readings(), to_date = "tomorrow"), "`to_date`")
 })
