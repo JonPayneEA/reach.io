@@ -69,7 +69,7 @@ export(source_to_supplier)
 export(summarise_coverage)
 export(summarise_silver_coverage)
 export(write_provenance_record)
-import(S7)
+import(S7, except = ":=")
 importFrom(data.table,
   ":=",
   .BY,

@@ -44,7 +44,7 @@
 "_PACKAGE"
 
 # S7 generics (print, as_data_table, as_long) are defined in classes.R
-#' @import S7
+#' @rawNamespace import(S7, except = ":=")
 #' @importFrom stats mad median quantile
 #'
 ## usethis namespace: start
