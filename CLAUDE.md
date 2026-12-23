@@ -10,10 +10,10 @@ Governance standards.
 
 Target users: EA Flood Forecast Modelling team.
 
-**Scope: input / output only.** `reach.io` gets data into and out of the store
-and returns typed S7 objects. Quality control is being moved to a separate
-`reach.validate` package and plotting to `reach.viz`; the existing QC code
-(`silver.R`) is annotated as moving and should not be extended here.
+**Scope: input, output and quality control.** `reach.io` gets data into and out of
+the store, checks it (`silver.R`) and returns typed S7 objects. Quality control stays
+here. Model validation belongs to the planned `reach.validate`, and plotting is moving
+to `reach.viz`.
 
 ---
 
@@ -42,7 +42,7 @@ reach.io/
 │   ├── catalogue.R      # list_available_gauges(), summarise_coverage(), check_gaps(), Silver catalogue
 │   ├── rating.R, rating_store.R   # Rating curve classes and store
 │   ├── hydro_utils.R, pe_sine.R, double_mass_plot.R   # utilities (plots will move to reach.viz)
-│   └── silver.R         # promote_to_silver() and QC checks — moving to reach.validate
+│   └── silver.R         # promote_to_silver() and QC checks
 ├── tests/testthat/      # test-*.R; helper-bronze.R holds shared fixtures
 ├── vignettes/
 ├── DESCRIPTION
@@ -59,7 +59,7 @@ reach.io/
 | Tier | Status | Description |
 |------|--------|-------------|
 | **Bronze** | Implemented | Raw ingested data in partitioned Parquet, one file per gauge per year |
-| **Silver** | Skeleton (`silver.R`) — QC is moving to `reach.validate` | QC-flagged, deduplicated, unit-normalised data |
+| **Silver** | Skeleton (`silver.R`) | QC-flagged, deduplicated, unit-normalised data |
 | **Gold** | Planned | Derived/aggregated outputs, CAMELS-style attributes |
 
 Bronze paths follow: `bronze/<CATEGORY>/<SUPPLIER>/<DATA_TYPE>/<YYYY>/<dataset_id>.parquet`
@@ -146,7 +146,7 @@ regardless of which store tier data comes from.
 - Defined in `rating.R` and `rating_store.R`
 - S7 class-based lifecycle; see `vignettes/rating-curve-lifecycle.Rmd`
 
-### Silver (QC moving to `reach.validate`)
+### Silver (quality control)
 - `promote_to_silver(data, ...)` — QC-flag and promote Bronze data to Silver tier
 - QC flags: 1=Good, 2=Estimated, 3=Suspect, 4=Rejected
 - `snap_offgrid_timestamps()` — standalone 15-min grid resolution (15-min data only)
@@ -207,7 +207,8 @@ devtools::build_vignettes()
 
 See `UPCOMING_FEATURES.md` for full detail. High-priority items:
 
-1. **QC → `reach.validate`** — move `silver.R`'s QC checks out of this package.
+1. **Finish quality control** — nine tests in `test-silver.R` are skipped because they
+   fail; settle whether the check or the test is wrong for each.
 2. **MOSES PE ingestion** — `ingest_moses_table()` / `ingest_moses_netcdf()` /
    `pe_sine.R` — requires schema changes first (add `PE` to `DATA_TYPE_CODES`)
 3. **Gold read functions** — `read_gold()` (`read_bronze()` and `read_silver()` exist)

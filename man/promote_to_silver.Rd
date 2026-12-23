@@ -179,11 +179,6 @@ checks (Z-digit) require external reference datasets and are not applied
 automatically; they can be added to the output manually via the
 \code{qc_x_code} and \code{qc_z_code} columns after this step.
 }
-\note{
-Quality control is outside the scope of \code{reach.io} (input/output
-only). This function will move to the \code{reach.validate} package in a
-future release and be deprecated here once that package is available.
-}
 \section{QC flag definitions}{
 
 \describe{
