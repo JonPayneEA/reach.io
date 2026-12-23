@@ -466,9 +466,6 @@ qc_h_flatline <- function(value, flatline_min_run = 4L) {
 #'   Default 4.
 #' @return Logical vector; \code{TRUE} where sustained inconsistency is
 #'   detected.
-#' @note Quality control is outside the scope of `reach.io` (input/output
-#'   only). This function will move to the `reach.validate` package in a
-#'   future release and be deprecated here once that package is available.
 #'
 #' @export
 qc_h_stage_flow_consistency <- function(stage, flow,
@@ -698,9 +695,6 @@ qc_p_daily_cap <- function(value,
 #' @param dry_run_min_steps Integer. Minimum consecutive zero-rainfall steps
 #'   during a wet period to trigger the flag. Default 12 (three hours).
 #' @return Logical vector; \code{TRUE} throughout each flagged dry run.
-#' @note Quality control is outside the scope of `reach.io` (input/output
-#'   only). This function will move to the `reach.validate` package in a
-#'   future release and be deprecated here once that package is available.
 #'
 #' @export
 qc_p_dry_run <- function(value, wet_period_mask, dry_run_min_steps = 12L) {
@@ -783,9 +777,6 @@ qc_p_reset <- function(value,
 #' @param isolation_fraction Numeric (0–1). Fraction of neighbours that must
 #'   report zero for the isolation check to fire. Default 0.8.
 #' @return Logical vector; \code{TRUE} where isolated rainfall is detected.
-#' @note Quality control is outside the scope of `reach.io` (input/output
-#'   only). This function will move to the `reach.validate` package in a
-#'   future release and be deprecated here once that package is available.
 #'
 #' @export
 qc_p_temporal_consistency <- function(value, neighbours,
@@ -1317,9 +1308,6 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   attribute `"gap_counts"`: a named integer vector of missing-timestep
 #'   counts keyed by `site_id`.
 #'
-#' @note Quality control is outside the scope of `reach.io` (input/output
-#'   only). This function will move to the `reach.validate` package in a
-#'   future release and be deprecated here once that package is available.
 #'
 #' @export
 #'

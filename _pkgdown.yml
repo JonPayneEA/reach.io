@@ -81,7 +81,7 @@ reference:
       - cumsum_na
       - snap_offgrid_timestamps
       - double_mass_plot
-  - title: Silver QC (moving to reach.validate)
+  - title: Silver quality control
     contents:
       - promote_to_silver
       - starts_with("qc_")
