@@ -41,9 +41,3 @@ qc_p_temporal_consistency(
 ## Value
 
 Logical vector; `TRUE` where isolated rainfall is detected.
-
-## Note
-
-Quality control is outside the scope of `reach.io` (input/output only).
-This function will move to the `reach.validate` package in a future
-release and be deprecated here once that package is available.

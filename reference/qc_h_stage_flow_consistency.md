@@ -30,9 +30,3 @@ qc_h_stage_flow_consistency(stage, flow, consistency_window = 4L)
 ## Value
 
 Logical vector; `TRUE` where sustained inconsistency is detected.
-
-## Note
-
-Quality control is outside the scope of `reach.io` (input/output only).
-This function will move to the `reach.validate` package in a future
-release and be deprecated here once that package is available.

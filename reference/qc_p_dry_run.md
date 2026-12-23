@@ -32,9 +32,3 @@ qc_p_dry_run(value, wet_period_mask, dry_run_min_steps = 12L)
 ## Value
 
 Logical vector; `TRUE` throughout each flagged dry run.
-
-## Note
-
-Quality control is outside the scope of `reach.io` (input/output only).
-This function will move to the `reach.validate` package in a future
-release and be deprecated here once that package is available.

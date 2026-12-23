@@ -430,8 +430,8 @@ regionalise_pe_sine(
 > [`read_silver_multi()`](https://jonpaynea.github.io/reach.io/reference/read_silver_multi.md)
 > /
 > [`read_silver_catchment()`](https://jonpaynea.github.io/reach.io/reference/read_silver_catchment.md)
-> are implemented. `read_gold()` remains to do. QC logic is moving to
-> `reach.validate`; reading Silver output stays here (input/output).
+> are implemented. `read_gold()` remains to do. Quality control stays in
+> this package.
 
 Currently there is no way to read data back out of the Silver or Gold
 stores. The Bronze tier has

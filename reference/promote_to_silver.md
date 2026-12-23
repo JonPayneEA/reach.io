@@ -243,12 +243,6 @@ checks (Z-digit) require external reference datasets and are not applied
 automatically; they can be added to the output manually via the
 `qc_x_code` and `qc_z_code` columns after this step.
 
-## Note
-
-Quality control is outside the scope of `reach.io` (input/output only).
-This function will move to the `reach.validate` package in a future
-release and be deprecated here once that package is available.
-
 ## QC flag definitions
 
 - 1 — Good:

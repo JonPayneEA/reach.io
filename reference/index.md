@@ -164,7 +164,7 @@
   : Double-mass plot for hydrological volume or rainfall-depth
   comparison (trial)
 
-## Silver QC (moving to reach.validate)
+## Silver quality control
 
 - [`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)
   : Promote a Bronze flow dataset to Silver tier with QC flags

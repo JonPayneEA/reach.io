@@ -46,7 +46,7 @@
 <h2 id="project-overview">Project Overview<a class="anchor" aria-label="anchor" href="#project-overview"></a></h2>
 <p><strong>reach.io</strong> is an R package providing hydrometric data pipeline tools for the <a href="https://environment.data.gov.uk/hydrology/doc/reference" class="external-link">Environment Agency Hydrology API</a>. It covers the full journey from raw API and WISKI .all sources through to Bronze-tier Parquet storage, following the Hydrometric Data Framework v1.3 and R Tool Governance standards.</p>
 <p>Target users: EA Flood Forecast Modelling team.</p>
-<p><strong>Scope: input / output only.</strong> <code>reach.io</code> gets data into and out of the store and returns typed S7 objects. Quality control is being moved to a separate <code>reach.validate</code> package and plotting to <code>reach.viz</code>; the existing QC code (<code>silver.R</code>) is annotated as moving and should not be extended here.</p>
+<p><strong>Scope: input, output and quality control.</strong> <code>reach.io</code> gets data into and out of the store, checks it (<code>silver.R</code>) and returns typed S7 objects. Quality control stays here. Model validation belongs to the planned <code>reach.validate</code>, and plotting is moving to <code>reach.viz</code>.</p>
 <hr></div>
 <div class="section level2">
 <h2 id="repository-layout">Repository Layout<a class="anchor" aria-label="anchor" href="#repository-layout"></a></h2>
@@ -72,7 +72,7 @@
 │   ├── catalogue.R      # list_available_gauges(), summarise_coverage(), check_gaps(), Silver catalogue
 │   ├── rating.R, rating_store.R   # Rating curve classes and store
 │   ├── hydro_utils.R, pe_sine.R, double_mass_plot.R   # utilities (plots will move to reach.viz)
-│   └── silver.R         # promote_to_silver() and QC checks — moving to reach.validate
+│   └── silver.R         # promote_to_silver() and QC checks
 ├── tests/testthat/      # test-*.R; helper-bronze.R holds shared fixtures
 ├── vignettes/
 ├── DESCRIPTION
@@ -90,8 +90,7 @@
 <td>Implemented</td>
 <td>Raw ingested data in partitioned Parquet, one file per gauge per year</td>
 </tr><tr><td><strong>Silver</strong></td>
-<td>Skeleton (<code>silver.R</code>) — QC is moving to <code>reach.validate</code>
-</td>
+<td>Skeleton (<code>silver.R</code>)</td>
 <td>QC-flagged, deduplicated, unit-normalised data</td>
 </tr><tr><td><strong>Gold</strong></td>
 <td>Planned</td>
@@ -176,7 +175,7 @@
 </li>
 </ul></div>
 <div class="section level3">
-<h3 id="silver-qc-moving-to-reachvalidate">Silver (QC moving to <code>reach.validate</code>)<a class="anchor" aria-label="anchor" href="#silver-qc-moving-to-reachvalidate"></a></h3>
+<h3 id="silver-quality-control">Silver (quality control)<a class="anchor" aria-label="anchor" href="#silver-quality-control"></a></h3>
 <ul><li>
 <code>promote_to_silver(data, ...)</code> — QC-flag and promote Bronze data to Silver tier</li>
 <li>QC flags: 1=Good, 2=Estimated, 3=Suspect, 4=Rejected</li>
@@ -231,7 +230,7 @@
 <h2 id="active-development-areas">Active Development Areas<a class="anchor" aria-label="anchor" href="#active-development-areas"></a></h2>
 <p>See <code>UPCOMING_FEATURES.md</code> for full detail. High-priority items:</p>
 <ol style="list-style-type: decimal"><li>
-<strong>QC → <code>reach.validate</code></strong> — move <code>silver.R</code>’s QC checks out of this package.</li>
+<strong>Finish quality control</strong> — nine tests in <code>test-silver.R</code> are skipped because they fail; settle whether the check or the test is wrong for each.</li>
 <li>
 <strong>MOSES PE ingestion</strong> — <code>ingest_moses_table()</code> / <code>ingest_moses_netcdf()</code> / <code>pe_sine.R</code> — requires schema changes first (add <code>PE</code> to <code>DATA_TYPE_CODES</code>)</li>
 <li>
