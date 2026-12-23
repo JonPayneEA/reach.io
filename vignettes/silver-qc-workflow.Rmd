@@ -122,7 +122,7 @@ Bronze data. No configuration is needed for the defaults.
 | 0 | Clean | Good (1) |
 | 1 | Negative value | Rejected (4) |
 | 2 | Relative spike (≥10× previous) | Suspect (3) |
-| 3 | Absolute spike (MAD-based) | Suspect (3) |
+| 3 | Absolute spike (rises over 50% above the usual change, then falls back) | Suspect (3) |
 | 4 | Drop (≥90% in one step) | Suspect (3) |
 | 5 | Rapid fluctuation (alternating) | Suspect (3) |
 | 6 | Truncated low (stuck at sensor floor) | Suspect (3) |
@@ -187,7 +187,7 @@ promote_to_silver(
 | 2 | Intensity spike (>50 mm/15min) | Suspect (3) |
 | 3 | Daily cap exceeded (>300 mm/24hr) | Suspect (3) |
 | 4 | Dry-run during wet period | Suspect (3) |
-| 5 | Tipping-bucket reset spike | Rejected (4) |
+| 5 | Tipping-bucket reset spike (25 mm or more, then dry) | Suspect (3) |
 
 ```{r promote-rainfall}
 promote_to_silver(

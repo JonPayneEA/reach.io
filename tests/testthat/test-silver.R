@@ -21,10 +21,17 @@ test_that("qc_negative returns FALSE for NA", {
 # ---- qc_relative_spike ------------------------------------------------------
 
 test_that("qc_relative_spike flags a ten-fold increase", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   v    <- c(1, 11)
   flag <- qc_relative_spike(v, relative_spike_ratio = 10, min_baseline = 0.1)
   expect_equal(flag, c(FALSE, TRUE))
+})
+
+test_that("qc_relative_spike treats a ten-fold rise alike at any size", {
+  # Each rise is exactly 10 times the flow before; 3.3 - 0.3 rounds to under 3
+  expect_true(qc_relative_spike(c(0.3, 3.3))[2L])
+  expect_true(qc_relative_spike(c(0.7, 7.7))[2L])
+  # 9.9 times is not enough
+  expect_false(qc_relative_spike(c(1, 10.9))[2L])
 })
 
 test_that("qc_relative_spike does not flag a moderate increase", {
@@ -47,7 +54,6 @@ test_that("qc_relative_spike returns all FALSE for length-1 input", {
 # ---- qc_absolute_spike ------------------------------------------------------
 
 test_that("qc_absolute_spike flags a large isolated jump", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   # Stable series with one large spike
   set.seed(1L)
   v       <- c(rep(5, 50), 500, rep(5, 49))
@@ -71,6 +77,35 @@ test_that("qc_absolute_spike suppresses check below min_spike_flow", {
   v    <- c(rep(0.01, 10), 0.5, rep(0.01, 10))
   flag <- qc_absolute_spike(v, min_spike_flow = 1.0)
   expect_true(all(!flag))
+})
+
+test_that("qc_absolute_spike ignores a rise under half the flow before it", {
+  # From 10, the smallest rise to flag is over 5: 14 is not a spike, 16 is
+  base <- rep(10, 20)
+  expect_false(any(qc_absolute_spike(c(base, 14, base))))
+  expect_equal(which(qc_absolute_spike(c(base, 16, base))), 21L)
+})
+
+test_that("qc_absolute_spike ignores ordinary rises on a responsive river", {
+  # A flood wave rising 10% a step for 20 steps, then receding 2% a step. The
+  # usual step is tiny beside the rise, which the MAD alone would flag.
+  v <- c(10 + rep(c(0, 0.01), 200), 10 * 1.1^(1:20), 10 * 1.1^20 * 0.98^(1:90))
+  expect_false(any(qc_absolute_spike(v)))
+})
+
+test_that("qc_absolute_spike needs the flow to fall back within the window", {
+  # Up from 5 to 50: held for 3 steps it returns on the 3rd step after the rise;
+  # held for 4 it does not
+  held <- function(k) c(rep(5, 20), rep(50, k), rep(5, 20))
+  expect_equal(which(qc_absolute_spike(held(3))), 21:23)
+  expect_false(any(qc_absolute_spike(held(4))))
+  expect_false(any(qc_absolute_spike(c(rep(5, 20), rep(50, 20)))))
+})
+
+test_that("qc_absolute_spike copes with missing values", {
+  v <- c(rep(5, 10), NA, rep(5, 5), 50, NA, 5, rep(5, 10))
+  expect_equal(which(qc_absolute_spike(v)), 17L)  # the missing step 18 is not flagged
+  expect_false(any(qc_absolute_spike(rep(NA_real_, 10))))
 })
 
 # ---- qc_drop ----------------------------------------------------------------
@@ -167,10 +202,21 @@ test_that("apply_y_digit returns 0 for a clean series", {
 })
 
 test_that("apply_y_digit assigns code 1 for negative values when allow_negative = FALSE", {
-  skip("Fails: the check and this test disagree, not yet resolved")
-  v <- c(5, -1, 5)
+  # The flow before is under min_flow_for_drop (1), so this is not also a drop
+  v <- c(0.5, -1, 0.5)
   y <- apply_y_digit(v, allow_negative = FALSE)
   expect_equal(y[2L], 1L)
+})
+
+test_that("apply_y_digit assigns code 9 to a drop to a negative value", {
+  y <- apply_y_digit(c(5, -1, 5), allow_negative = FALSE)
+  expect_equal(y[2L], 9L)
+})
+
+test_that("apply_y_digit keeps an allowed negative value after a drop as a drop only", {
+  # 5 to -1 loses 120% of the flow, over the 90% that defines a drop (code 4)
+  y <- apply_y_digit(c(5, -1, 5), allow_negative = TRUE)
+  expect_equal(y[2L], 4L)
 })
 
 test_that("apply_y_digit does not flag negative values when allow_negative = TRUE", {
@@ -180,7 +226,6 @@ test_that("apply_y_digit does not flag negative values when allow_negative = TRU
 })
 
 test_that("apply_y_digit assigns code 8 when relative and absolute spike coincide", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   # A large single-step jump should trigger both relative and absolute spike
   v <- c(rep(2, 50), 500, rep(2, 49))
   y <- apply_y_digit(v, relative_spike_ratio = 10, min_baseline = 0.1,
@@ -279,7 +324,6 @@ test_that("promote_to_silver flags negative flow as Rejected when allow_negative
 })
 
 test_that("promote_to_silver accepts negative flow when allow_negative = TRUE", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   dt          <- make_bronze_dt()
   dt$value[5] <- -1.0
   out <- promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE,
@@ -324,13 +368,21 @@ test_that("promote_to_silver returns data.table invisibly when writing", {
 })
 
 test_that("promote_to_silver applies checks independently per site_id", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   # A spike in site 39001 should not affect site 39002
-  dt          <- make_bronze_dt()
-  dt$value[50] <- 999  # spike in site 39001 only
-  out <- promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE)
-  site2_flags <- out[site_id == "39002", qc_flag]
-  expect_true(all(site2_flags == 1L))
+  # so 39002 gets the same codes with and without it
+  promote <- function(dt) {
+    suppressWarnings(
+      promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE)
+    )
+  }
+  dt     <- make_bronze_dt()
+  spiked <- data.table::copy(dt)
+  spiked$value[50] <- 999  # spike in site 39001 only
+  before <- promote(dt)
+  after  <- promote(spiked)
+  expect_equal(after[site_id == "39002", qc_y_code],
+               before[site_id == "39002", qc_y_code])
+  expect_gt(after[site_id == "39001", qc_flag][50L], 1L)
 })
 
 # ---- deduplication ----------------------------------------------------------
@@ -513,11 +565,23 @@ test_that("qc_h_range returns FALSE for NA", {
 })
 
 test_that("qc_h_spike flags a sudden spike-and-return", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   v    <- c(rep(1.0, 20), 8.0, 1.1, rep(1.0, 20))
   flag <- qc_h_spike(v, spike_k = 3, spike_return_window = 3L)
   expect_true(any(flag[21:22]))
   expect_true(all(!flag[1:20]))
+})
+
+test_that("qc_h_spike ignores a rise under the minimum", {
+  # Level flat at 1 m; the smallest rise to flag is over 0.2 m
+  flat <- rep(1, 20)
+  expect_false(any(qc_h_spike(c(flat, 1.15, flat))))
+  expect_true(qc_h_spike(c(flat, 1.25, flat))[21L])
+})
+
+test_that("qc_h_spike does not flag a missing reading", {
+  # The spike at step 21 returns at step 22, inside a window that runs to 24
+  flat <- rep(1, 20)
+  expect_equal(which(qc_h_spike(c(flat, 8, 1, NA, flat))), c(21L, 22L, 24L))
 })
 
 test_that("qc_h_spike does not flag a sustained high level", {
@@ -558,7 +622,6 @@ test_that("qc_h_flatline does not flag short runs", {
 })
 
 test_that("qc_h_stage_flow_consistency flags sustained stage-up / flow-down", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   stage <- c(seq(1.0, 1.5, length.out = 10L),
              seq(1.5, 1.0, length.out = 10L),
              rep(1.0, 10L))
@@ -566,8 +629,9 @@ test_that("qc_h_stage_flow_consistency flags sustained stage-up / flow-down", {
              seq(3.0, 5.0, length.out = 10L),
              rep(5.0, 10L))
   flag  <- qc_h_stage_flow_consistency(stage, flow, consistency_window = 4L)
-  expect_true(any(flag[1:10]))
-  expect_true(all(!flag[11:30]))
+  # Stage and flow move in opposite directions into steps 2 to 10 and 12 to 20;
+  # neither moves into step 11 or after step 20. Windows of 4 cover both runs.
+  expect_equal(which(flag), c(2:10, 12:20))
 })
 
 test_that("qc_h_stage_flow_consistency errors when lengths differ", {
@@ -655,11 +719,23 @@ test_that("qc_p_dry_run errors when mask length differs from value", {
 })
 
 test_that("qc_p_reset flags a large isolated spike followed by return to normal", {
-  skip("Fails: the check and this test disagree, not yet resolved")
   v    <- c(rep(0.2, 30L), 55.0, 0.2, rep(0.2, 30L))
   flag <- qc_p_reset(v, reset_spike_k = 5, reset_return_window = 2L)
   expect_true(flag[31L])
   expect_true(all(!flag[1:30]))
+})
+
+test_that("qc_p_reset works on a mostly dry series and keeps real rain", {
+  # Dry gauge: 24 mm is under the 25 mm minimum, 25 mm is not
+  dry <- rep(0, 50)
+  expect_false(any(qc_p_reset(c(dry, 24, dry))))
+  expect_equal(which(qc_p_reset(c(dry, 25, dry))), 51L)
+  # A 30 mm burst that tails off over three steps is a storm, not a reset
+  expect_false(any(qc_p_reset(c(dry, 4, 30, 6, 2, 1, dry))))
+})
+
+test_that("a gauge reset is Suspect, and only a negative value is Rejected", {
+  expect_equal(p_to_qc_flag(0:5), c(1L, 4L, 3L, 3L, 3L, 3L))
 })
 
 test_that("qc_p_reset does not flag all of a sustained high-rainfall block", {

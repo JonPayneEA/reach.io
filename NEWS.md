@@ -2,6 +2,22 @@
 
 ## Behaviour changes
 
+* `promote_to_silver()` spike checks now need a minimum size. They compared a
+  change only with the usual variation of the series, so they never fired where
+  the series was mostly constant (nearly all 15-minute rainfall) and flagged
+  ordinary rises on responsive rivers. **Flags change for flow, level and rain:**
+    * Flow: a spike must rise by more than 50% of the flow before it and lose
+      half of that rise within three steps (`min_spike_rise_ratio`,
+      `absolute_spike_return_window`). A rise that stays high is no longer code
+      3, and so no longer code 8 (Rejected). This departs from UK-Flow15.
+    * Level: a spike must rise by more than 0.2 m (`min_spike_rise_m`).
+    * Rain: a gauge reset must be at least 25 mm (`min_reset_mm`) and is now
+      Suspect, not Rejected, because a cloudburst can look the same.
+* `promote_to_silver()` counts a rise of exactly `relative_spike_ratio` times the
+  flow before it as a relative spike. It used to need more than that.
+* `promote_to_silver(allow_negative = TRUE)` no longer rejects a negative flow
+  that follows a sharp drop. The drop itself is still marked Suspect.
+
 * `double_mass_plot()` no longer treats missing readings as zero. Previously a
   missing value or missing timestamp contributed 0 to the combined series, and a
   timestamp where every source was missing became 0, which distorted the
