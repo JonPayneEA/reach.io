@@ -33,7 +33,7 @@ Before any QC checks run, the Bronze input is validated:
 |---|---|---|---|---|
 | Y=1 | `qc_negative()` | Flow < 0 | — | Rejected (4) |
 | Y=2 | `qc_relative_spike()` | Single-step ten-fold increase | ratio=10, min_baseline=0.1 m³/s | Suspect (3) |
-| Y=3 | `qc_absolute_spike()` | Step change > 5 MADs above median step | k=5, min_flow=1.0 m³/s | Suspect (3) |
+| Y=3 | `qc_absolute_spike()` | Rise > 5 MADs above median step and > 50% of the flow before, half lost again within 3 steps | k=5, min_flow=1.0 m³/s, min_rise=0.5, return_window=3 steps | Suspect (3) |
 | Y=4 | `qc_drop()` | Single-step 90% decrease | ratio=0.9, min_flow=1.0 m³/s | Suspect (3) |
 | Y=5 | `qc_fluctuation()` | ≥4 direction reversals in 8-step window | window=8, reversals=4 | Suspect (3) |
 | Y=6 | `qc_truncation_low()` | ≥4 identical values at ≤10th percentile | run=4, quantile=0.1 | Suspect (3) |
@@ -52,7 +52,7 @@ Before any QC checks run, the Bronze input is validated:
 | H-code | Function | What it detects | Default threshold | QC flag |
 |---|---|---|---|---|
 | H=1 | `qc_h_range()` | Value outside plausible datum bounds | min=-Inf, max=Inf | Suspect (3) |
-| H=2 | `qc_h_spike()` | Spike-and-return within short window | k=5 MADs, return_window=3 steps | Suspect (3) |
+| H=2 | `qc_h_spike()` | Spike-and-return within short window | k=5 MADs, min_rise=0.2 m, return_window=3 steps | Suspect (3) |
 | H=3 | `qc_h_rate_of_change()` | Single-step change > physical maximum | max_rise=0.5 m, max_fall=0.5 m per step | Suspect (3) |
 | H=4 | `qc_h_flatline()` | ≥4 consecutive identical values (any level) | run=4 steps | Suspect (3) |
 | H=5 | `qc_h_datum_shift()` | Persistent median offset between adjacent 24-step windows | window=24, threshold=0.1 m | Suspect (3) |
@@ -78,7 +78,7 @@ Before any QC checks run, the Bronze input is validated:
 | P=1 | `qc_p_negative()` | Negative rainfall increment | — | Rejected (4) |
 | P=2 | `qc_p_intensity()` | Single 15-min value > 50 mm | max=50 mm/15min | Suspect (3) |
 | P=3 | `qc_p_daily_cap()` | Rolling 24-h total > 300 mm | max=300 mm, window=96 steps | Suspect (3) |
-| P=5 | `qc_p_reset()` | Counter overflow spike with immediate return | k=10 MADs, return_window=2 steps | Rejected (4) |
+| P=5 | `qc_p_reset()` | Counter overflow spike with immediate return | k=10 MADs, min=25 mm, return_window=2 steps | Suspect (3) |
 
 **Standalone utilities (require external data):**
 

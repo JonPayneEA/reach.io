@@ -125,11 +125,15 @@ qc_relative_spike <- function(value,
 
 #' Detect absolute spikes (Y = 3)
 #'
-#' An absolute spike is a single-step change in flow that is anomalously
-#' large relative to the typical variability of the series. Variability is
-#' estimated as the median absolute deviation (MAD) of the step-change series
-#' (i.e. `abs(diff(value))`), providing a robust, outlier-resistant scale
-#' estimate across the full record.
+#' An absolute spike is a single-step rise in flow that is large against both
+#' the usual step change of the series and the flow before it, and that falls
+#' back soon afterwards. The usual step change is the median of
+#' `abs(diff(value))` plus `absolute_spike_k` median absolute deviations (MAD).
+#'
+#' The MAD alone is not enough: it is zero for a mostly constant series, and on
+#' a responsive river it is so small that ordinary rises exceed it. The minimum
+#' rise and the return cover both cases. They are additions to the UK-Flow15
+#' method. A rise that stays high is not flagged here.
 #'
 #' Only fired where the current flow exceeds `min_spike_flow`, to avoid
 #' flagging noise on very low baseflows.
@@ -139,27 +143,38 @@ qc_relative_spike <- function(value,
 #'   change required to flag. Default 5.
 #' @param min_spike_flow Numeric. Minimum flow (m3/s) at the flagged
 #'   timestep below which the absolute check is not applied. Default 1.0.
-#' @return Logical vector; `TRUE` where an absolute spike is detected.
+#' @param min_spike_rise_ratio Numeric. Smallest rise to flag, as a fraction of
+#'   the preceding flow. Default 0.5.
+#' @param absolute_spike_return_window Integer. Steps within which at least half
+#'   the rise must be lost again. Default 3.
+#' @return Logical vector; `TRUE` from the rise until the flow falls back.
 #' @noRd
 qc_absolute_spike <- function(value,
-                              absolute_spike_k = 5,
-                              min_spike_flow   = 1.0) {
+                              absolute_spike_k             = 5,
+                              min_spike_flow               = 1.0,
+                              min_spike_rise_ratio         = 0.5,
+                              absolute_spike_return_window = 3L) {
   n    <- length(value)
   flag <- logical(n)
-  if (n < 2L) return(flag)
+  if (n < 3L) return(flag)
 
-  dv      <- abs(diff(value))  # step-change magnitudes (length n-1)
-  dv_mad  <- mad(dv, constant = 1, na.rm = TRUE)
+  step <- diff(value)  # step[i] is the change from position i to i + 1
+  if (all(is.na(step))) return(flag)
 
-  if (is.na(dv_mad) || dv_mad == 0) return(flag)
+  # The MAD is zero for a mostly constant series, so the minimum rise has to
+  # carry the check there
+  usual     <- median(abs(step), na.rm = TRUE) +
+    absolute_spike_k * mad(abs(step), constant = 1, na.rm = TRUE)
+  threshold <- pmax(usual, min_spike_rise_ratio * value[-n])
 
-  dv_med  <- median(dv, na.rm = TRUE)
-  threshold <- dv_med + absolute_spike_k * dv_mad
-
-  # dv[i] is the change from position i to i+1; flag position i+1
-  tested        <- !is.na(value[-1L]) & value[-1L] > min_spike_flow
-  flag[-1L][tested] <- dv[tested] > threshold
-  flag
+  rises <- which(!is.na(step) & step > threshold & value[-1L] > min_spike_flow)
+  for (i in rises) {
+    ahead <- seq_len(min(as.integer(absolute_spike_return_window), n - i - 1L))
+    back  <- which(value[i + 1L + ahead] <= value[i] + step[i] / 2)
+    # Flag from the rise up to the step before the value has fallen back
+    if (length(back) > 0L) flag[i + seq_len(back[1L])] <- TRUE
+  }
+  flag & !is.na(value)
 }
 
 
@@ -360,26 +375,30 @@ qc_h_range <- function(value, min_datum = -Inf, max_credible = Inf) {
 #' A stage spike is characterised by a single large step-change upward
 #' followed by a return to near-original levels within a short window
 #' (debris, ice, sensor contact). Detection uses the MAD of the step-change
-#' series to set a robust threshold.
+#' series to set a robust threshold, but never one below `min_spike_rise_m`.
 #'
 #' @param value Numeric vector of stage values, ordered by time.
 #' @param spike_k Numeric. MAD multiplier for the threshold. Default 5.
 #' @param spike_return_window Integer. Number of subsequent steps within
 #'   which a return must be observed. Default 3.
+#' @param min_spike_rise_m Numeric (m). Smallest rise to flag. Default 0.2.
 #' @return Logical vector; \code{TRUE} at spike and return positions.
 #' @noRd
 qc_h_spike <- function(value,
                        spike_k             = 5,
-                       spike_return_window = 3L) {
+                       spike_return_window = 3L,
+                       min_spike_rise_m    = 0.2) {
   n    <- length(value)
   flag <- logical(n)
   if (n < 3L) return(flag)
 
   dv      <- diff(value)
   dv_mad  <- mad(dv, constant = 1, na.rm = TRUE)
-  if (is.na(dv_mad) || dv_mad == 0) return(flag)
+  if (is.na(dv_mad)) return(flag)
 
-  threshold <- median(abs(dv), na.rm = TRUE) + spike_k * dv_mad
+  # The MAD is zero for a mostly constant series, so the minimum rise applies
+  threshold <- max(median(abs(dv), na.rm = TRUE) + spike_k * dv_mad,
+                   min_spike_rise_m)
   up_spikes <- which(!is.na(dv) & dv > threshold)
 
   for (s in up_spikes) {
@@ -389,7 +408,7 @@ qc_h_spike <- function(value,
       flag[(s + 1L):(window_end + 1L)] <- TRUE
     }
   }
-  flag
+  flag & !is.na(value)
 }
 
 
@@ -545,7 +564,8 @@ qc_h_datum_shift <- function(value,
 #'
 #' @param value Numeric vector of stage values, ordered by time.
 #' @param min_datum,max_credible Forwarded to \code{qc_h_range()}.
-#' @param spike_k,spike_return_window Forwarded to \code{qc_h_spike()}.
+#' @param spike_k,spike_return_window,min_spike_rise_m Forwarded to
+#'   \code{qc_h_spike()}.
 #' @param max_rise_per_step,max_fall_per_step Forwarded to
 #'   \code{qc_h_rate_of_change()}.
 #' @param flatline_min_run Forwarded to \code{qc_h_flatline()}.
@@ -557,13 +577,14 @@ apply_h_code <- function(value,
                          max_credible        =  Inf,
                          spike_k             = 5,
                          spike_return_window = 3L,
+                         min_spike_rise_m    = 0.2,
                          max_rise_per_step   = 0.5,
                          max_fall_per_step   = 0.5,
                          flatline_min_run    = 4L,
                          shift_window        = 24L,
                          shift_threshold     = 0.1) {
   rng <- qc_h_range(value, min_datum, max_credible)
-  spk <- qc_h_spike(value, spike_k, spike_return_window)
+  spk <- qc_h_spike(value, spike_k, spike_return_window, min_spike_rise_m)
   roc <- qc_h_rate_of_change(value, max_rise_per_step, max_fall_per_step)
   flt <- qc_h_flatline(value, flatline_min_run)
   dst <- qc_h_datum_shift(value, shift_window, shift_threshold)
@@ -610,10 +631,10 @@ h_to_qc_flag <- function(h) {
 #   2  Intensity cap exceeded    → Suspect
 #   3  24-h accumulation cap     → Suspect
 #   4  Flat-line / dry run       → Suspect  (standalone; needs wet-period mask)
-#   5  Counter reset / overflow  → Rejected
+#   5  Counter reset / overflow  → Suspect
 #   6  Temporal isolation        → Suspect  (standalone; needs neighbours)
 #
-# Codes 1 and 5 map to Rejected; codes 2, 3, 4, 6 map to Suspect.
+# Code 1 maps to Rejected; codes 2 to 6 map to Suspect.
 
 
 #' Detect negative rainfall values (P = 1)
@@ -727,7 +748,8 @@ qc_p_dry_run <- function(value, wet_period_mask, dry_run_min_steps = 12L) {
 #' the absolute spike approach: a value that exceeds the median by
 #' \code{reset_spike_k} MADs and is followed within
 #' \code{reset_return_window} steps by a value at or below the median is
-#' flagged.
+#' flagged, provided it is at least \code{min_reset_mm}. A short cloudburst can
+#' look the same, so the flag is Suspect and the value is kept.
 #'
 #' @param value Numeric vector of 15-min rainfall increments (mm),
 #'   ordered by time.
@@ -735,22 +757,26 @@ qc_p_dry_run <- function(value, wet_period_mask, dry_run_min_steps = 12L) {
 #'   Default 10.
 #' @param reset_return_window Integer. Steps within which a return to
 #'   normal must be observed. Default 2.
+#' @param min_reset_mm Numeric (mm). Smallest increment to flag. Default 25.
 #' @return Logical vector; \code{TRUE} at the overflow timestep.
 #' @noRd
 qc_p_reset <- function(value,
                        reset_spike_k       = 10,
-                       reset_return_window = 2L) {
+                       reset_return_window = 2L,
+                       min_reset_mm        = 25) {
   n    <- length(value)
   flag <- logical(n)
   if (n < 3L) return(flag)
 
   dv_mad <- mad(value, constant = 1, na.rm = TRUE)
-  if (is.na(dv_mad) || dv_mad == 0) return(flag)
+  if (is.na(dv_mad)) return(flag)
 
   dv_med    <- median(value, na.rm = TRUE)
   threshold <- dv_med + reset_spike_k * dv_mad
 
-  spikes <- which(!is.na(value) & value > threshold)
+  # Most 15-min steps are dry, so the MAD is usually zero and the minimum depth
+  # decides
+  spikes <- which(!is.na(value) & value > threshold & value >= min_reset_mm)
   for (s in spikes) {
     idx_end <- min(s + as.integer(reset_return_window), n)
     if (idx_end > s &&
@@ -822,7 +848,8 @@ qc_p_temporal_consistency <- function(value, neighbours,
 #' @param max_intensity_15min Forwarded to \code{qc_p_intensity()}.
 #' @param max_daily_mm Forwarded to \code{qc_p_daily_cap()}.
 #' @param steps_per_day Forwarded to \code{qc_p_daily_cap()}.
-#' @param reset_spike_k,reset_return_window Forwarded to \code{qc_p_reset()}.
+#' @param reset_spike_k,reset_return_window,min_reset_mm Forwarded to
+#'   \code{qc_p_reset()}.
 #' @return Integer vector of P-digit codes (0–5), one per observation.
 #' @noRd
 apply_p_code <- function(value,
@@ -830,11 +857,12 @@ apply_p_code <- function(value,
                          max_daily_mm        = 300,
                          steps_per_day       = 96L,
                          reset_spike_k       = 10,
-                         reset_return_window = 2L) {
+                         reset_return_window = 2L,
+                         min_reset_mm        = 25) {
   neg <- qc_p_negative(value)
   int <- qc_p_intensity(value, max_intensity_15min)
   cap <- qc_p_daily_cap(value, max_daily_mm, steps_per_day)
-  rst <- qc_p_reset(value, reset_spike_k, reset_return_window)
+  rst <- qc_p_reset(value, reset_spike_k, reset_return_window, min_reset_mm)
 
   p        <- integer(length(value))
   p[cap]   <- 3L
@@ -852,9 +880,9 @@ apply_p_code <- function(value,
 #' @noRd
 p_to_qc_flag <- function(p) {
   flag                    <- integer(length(p))
-  flag[p == 0L]           <- 1L   # Good
-  flag[p %in% c(2L, 3L)] <- 3L   # Suspect
-  flag[p %in% c(1L, 5L)] <- 4L   # Rejected
+  flag[p == 0L]      <- 1L   # Good
+  flag[p %in% 2L:6L] <- 3L   # Suspect
+  flag[p == 1L]      <- 4L   # Rejected
   flag
 }
 
@@ -890,6 +918,9 @@ p_to_qc_flag <- function(p) {
 #' @param min_baseline Numeric. Forwarded to `qc_relative_spike()`.
 #' @param absolute_spike_k Numeric. Forwarded to `qc_absolute_spike()`.
 #' @param min_spike_flow Numeric. Forwarded to `qc_absolute_spike()`.
+#' @param min_spike_rise_ratio Numeric. Forwarded to `qc_absolute_spike()`.
+#' @param absolute_spike_return_window Integer. Forwarded to
+#'   `qc_absolute_spike()`.
 #' @param drop_ratio Numeric. Forwarded to `qc_drop()`.
 #' @param min_flow_for_drop Numeric. Forwarded to `qc_drop()`.
 #' @param fluctuation_window Integer. Forwarded to `qc_fluctuation()`.
@@ -906,6 +937,8 @@ apply_y_digit <- function(value,
                           min_baseline              = 0.1,
                           absolute_spike_k          = 5,
                           min_spike_flow            = 1.0,
+                          min_spike_rise_ratio      = 0.5,
+                          absolute_spike_return_window = 3L,
                           drop_ratio                = 0.9,
                           min_flow_for_drop         = 1.0,
                           fluctuation_window        = 8L,
@@ -914,9 +947,10 @@ apply_y_digit <- function(value,
                           truncation_low_quantile   = 0.1,
                           truncation_high_quantile  = 0.9) {
 
-  neg <- qc_negative(value)
+  neg <- !allow_negative & qc_negative(value)
   rsp <- qc_relative_spike(value, relative_spike_ratio, min_baseline)
-  asp <- qc_absolute_spike(value, absolute_spike_k, min_spike_flow)
+  asp <- qc_absolute_spike(value, absolute_spike_k, min_spike_flow,
+                           min_spike_rise_ratio, absolute_spike_return_window)
   drp <- qc_drop(value, drop_ratio, min_flow_for_drop)
   flu <- qc_fluctuation(value, fluctuation_window, fluctuation_min_reversals)
   trl <- qc_truncation_low(value, truncation_min_run, truncation_low_quantile)
@@ -934,7 +968,7 @@ apply_y_digit <- function(value,
   y[drp]      <- 4L
   y[asp]      <- 3L
   y[rsp]      <- 2L
-  if (!allow_negative) y[neg] <- 1L
+  y[neg]      <- 1L
   y[code9]    <- 9L
   y[code8]    <- 8L
   y
@@ -1255,6 +1289,10 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   detection. Default 5.
 #' @param min_spike_flow Numeric (m3/s). Minimum current value for absolute
 #'   spike check to fire. Default 1.0.
+#' @param min_spike_rise_ratio Numeric. Smallest rise the absolute spike check
+#'   flags, as a fraction of the preceding flow. Default 0.5.
+#' @param absolute_spike_return_window Integer. Steps within which at least half
+#'   the rise must be lost again for an absolute spike. Default 3.
 #' @param drop_ratio Numeric (0–1). Fractional single-step decrease required
 #'   to flag a drop. Default 0.9.
 #' @param min_flow_for_drop Numeric (m3/s). Minimum preceding value for drop
@@ -1275,6 +1313,8 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   Default 5.
 #' @param spike_return_window Integer. Steps within which a level must return
 #'   to be treated as a spike. Default 3.
+#' @param min_spike_rise_m Numeric (m). Smallest rise the level spike check
+#'   flags. Default 0.2.
 #' @param max_rise_per_step,max_fall_per_step Numeric. Maximum credible rise
 #'   and fall per timestep for the level rate-of-change check. Default 0.5.
 #' @param flatline_min_run Integer. Minimum run length of identical level
@@ -1292,6 +1332,8 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   threshold. Default 10.
 #' @param reset_return_window Integer. Steps within which a return to normal
 #'   marks a gauge reset. Default 2.
+#' @param min_reset_mm Numeric (mm per 15 minutes). Smallest rainfall the
+#'   gauge-reset check flags. Default 25.
 #' @param write_output Logical. If `TRUE` (default), write Silver Parquet to
 #'   disk. Set `FALSE` to return the result without writing.
 #' @param dedup Logical. If `TRUE` (default), duplicate `(site_id, timestamp)`
@@ -1342,6 +1384,8 @@ promote_to_silver <- function(bronze_data,
                               min_baseline              = 0.1,
                               absolute_spike_k          = 5,
                               min_spike_flow            = 1.0,
+                              min_spike_rise_ratio      = 0.5,
+                              absolute_spike_return_window = 3L,
                               drop_ratio                = 0.9,
                               min_flow_for_drop         = 1.0,
                               fluctuation_window        = 8L,
@@ -1354,6 +1398,7 @@ promote_to_silver <- function(bronze_data,
                               max_credible              =  Inf,
                               spike_k                   = 5,
                               spike_return_window       = 3L,
+                              min_spike_rise_m          = 0.2,
                               max_rise_per_step         = 0.5,
                               max_fall_per_step         = 0.5,
                               flatline_min_run          = 4L,
@@ -1365,6 +1410,7 @@ promote_to_silver <- function(bronze_data,
                               steps_per_day             = 96L,
                               reset_spike_k             = 10,
                               reset_return_window       = 2L,
+                              min_reset_mm              = 25,
                               # --- Pipeline options ---
                               write_output              = TRUE,
                               dedup                     = TRUE,
@@ -1440,6 +1486,8 @@ promote_to_silver <- function(bronze_data,
       min_baseline              = min_baseline,
       absolute_spike_k          = absolute_spike_k,
       min_spike_flow            = min_spike_flow,
+      min_spike_rise_ratio      = min_spike_rise_ratio,
+      absolute_spike_return_window = absolute_spike_return_window,
       drop_ratio                = drop_ratio,
       min_flow_for_drop         = min_flow_for_drop,
       fluctuation_window        = fluctuation_window,
@@ -1458,6 +1506,7 @@ promote_to_silver <- function(bronze_data,
       max_credible        = max_credible,
       spike_k             = spike_k,
       spike_return_window = spike_return_window,
+      min_spike_rise_m    = min_spike_rise_m,
       max_rise_per_step   = max_rise_per_step,
       max_fall_per_step   = max_fall_per_step,
       flatline_min_run    = flatline_min_run,
@@ -1474,7 +1523,8 @@ promote_to_silver <- function(bronze_data,
       max_daily_mm        = max_daily_mm,
       steps_per_day       = steps_per_day,
       reset_spike_k       = reset_spike_k,
-      reset_return_window = reset_return_window
+      reset_return_window = reset_return_window,
+      min_reset_mm        = min_reset_mm
     ), by = site_id]
     dt[, qc_flag := p_to_qc_flag(qc_p_code)]
     code_col <- "qc_p_code"
