@@ -40,7 +40,7 @@ Checks are composable and threshold values are overridable.
 | Check | Logic | Y-code | QC Flag |
 |-------|-------|--------|---------|
 | Negative value | `value < 0` where tidal influence absent | 1 | 4 (Rejected) |
-| Relative spike | `(value − lag) / lag > ratio` where `lag > min_baseline` | 2 | 3 (Suspect) |
+| Relative spike | `(value − lag) / lag ≥ ratio` where `lag > min_baseline` | 2 | 3 (Suspect) |
 | Absolute spike | `diff > median + k × MAD(diff series)` and `diff > 50% of lag` where `value > min_spike_flow`, then half lost again within 3 steps | 3 | 3 (Suspect) |
 | Drop | `(lag − value) / lag > ratio` where `lag > min_flow_for_drop` | 4 | 3 (Suspect) |
 | Fluctuation | ≥ N direction reversals in rolling window of M steps | 5 | 3 (Suspect) |

@@ -13,6 +13,8 @@
     * Level: a spike must rise by more than 0.2 m (`min_spike_rise_m`).
     * Rain: a gauge reset must be at least 25 mm (`min_reset_mm`) and is now
       Suspect, not Rejected, because a cloudburst can look the same.
+* `promote_to_silver()` counts a rise of exactly `relative_spike_ratio` times the
+  flow before it as a relative spike. It used to need more than that.
 * `promote_to_silver(allow_negative = TRUE)` no longer rejects a negative flow
   that follows a sharp drop. The drop itself is still marked Suspect.
 

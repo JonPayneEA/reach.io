@@ -21,10 +21,17 @@ test_that("qc_negative returns FALSE for NA", {
 # ---- qc_relative_spike ------------------------------------------------------
 
 test_that("qc_relative_spike flags a ten-fold increase", {
-  skip("Undecided: does a rise of exactly the ratio count as a spike?")
   v    <- c(1, 11)
   flag <- qc_relative_spike(v, relative_spike_ratio = 10, min_baseline = 0.1)
   expect_equal(flag, c(FALSE, TRUE))
+})
+
+test_that("qc_relative_spike treats a ten-fold rise alike at any size", {
+  # Each rise is exactly 10 times the flow before; 3.3 - 0.3 rounds to under 3
+  expect_true(qc_relative_spike(c(0.3, 3.3))[2L])
+  expect_true(qc_relative_spike(c(0.7, 7.7))[2L])
+  # 9.9 times is not enough
+  expect_false(qc_relative_spike(c(1, 10.9))[2L])
 })
 
 test_that("qc_relative_spike does not flag a moderate increase", {

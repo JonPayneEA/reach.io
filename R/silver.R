@@ -118,7 +118,9 @@ qc_relative_spike <- function(value,
   dv      <- value - lag_val
 
   tested  <- !is.na(lag_val) & !is.na(value) & lag_val > min_baseline
-  flag[tested] <- (dv / lag_val)[tested] > relative_spike_ratio
+  # A rise of exactly the ratio counts; the tolerance absorbs decimal rounding
+  # (3.3 - 0.3 is stored as slightly under 3)
+  flag[tested] <- (dv / lag_val)[tested] >= relative_spike_ratio - 1e-8
   flag
 }
 

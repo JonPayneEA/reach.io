@@ -208,7 +208,7 @@ devtools::build_vignettes()
 See `UPCOMING_FEATURES.md` for full detail. High-priority items:
 
 1. **Finish quality control** — review the other thresholds in `silver.R` against real
-   data, and settle whether a rise of exactly ten times is a relative spike (one skipped test).
+   data.
 2. **MOSES PE ingestion** — `ingest_moses_table()` / `ingest_moses_netcdf()` /
    `pe_sine.R` — requires schema changes first (add `PE` to `DATA_TYPE_CODES`)
 3. **Gold read functions** — `read_gold()` (`read_bronze()` and `read_silver()` exist)
