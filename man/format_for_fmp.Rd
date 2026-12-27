@@ -137,6 +137,6 @@ format_for_fmp(
 }
 }
 \seealso{
-\code{\link[=format_for_pdm]{format_for_pdm()}} for PDM for PCs output; \code{\link[=apply_rating]{apply_rating()}} to
+\code{\link[=format_for_pdm]{format_for_pdm()}} for PDM for PCs output; \code{reach.rate::rate_level()} to
 convert level data to flow before exporting.
 }

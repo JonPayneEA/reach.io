@@ -40,7 +40,6 @@ reach.io/
 │   ├── backfill.R       # run_backfill()
 │   ├── incremental.R    # run_incremental()
 │   ├── catalogue.R      # list_available_gauges(), summarise_coverage(), check_gaps(), Silver catalogue
-│   ├── rating.R, rating_store.R   # Rating curve classes and store
 │   ├── hydro_utils.R, pe_sine.R, double_mass_plot.R   # utilities (plots will move to reach.viz)
 │   └── silver.R         # promote_to_silver() and QC checks
 ├── tests/testthat/      # test-*.R; helper-bronze.R holds shared fixtures
@@ -143,8 +142,8 @@ regardless of which store tier data comes from.
 - `check_gaps()` — Identify missing timesteps
 
 ### Rating Curves
-- Defined in `rating.R` and `rating_store.R`
-- S7 class-based lifecycle; see `vignettes/rating-curve-lifecycle.Rmd`
+- `reach.rate` owns them, and the rating store in the same data root (`save_rating()`,
+  `load_rating()`). Convert level to flow with `reach.rate::rate_level()`
 
 ### Silver (quality control)
 - `promote_to_silver(data, ...)` — QC-flag and promote Bronze data to Silver tier

@@ -301,7 +301,7 @@ format_for_pdm <- function(dt, measure = c("rainfall", "flow", "level"),
 #' @return If `out_file` is `NULL`, a character vector of CSV lines (invisibly).
 #'   If `out_file` is supplied, `out_file` as a character scalar (invisibly).
 #'
-#' @seealso [format_for_pdm()] for PDM for PCs output; [apply_rating()] to
+#' @seealso [format_for_pdm()] for PDM for PCs output; `reach.rate::rate_level()` to
 #'   convert level data to flow before exporting.
 #'
 #' @export

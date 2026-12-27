@@ -24,10 +24,9 @@ Wraps daily mean flow readings from \code{\link[=download_hydrology]{download_hy
 Typical units: m3/s. One row per day per measure.
 }
 \details{
-Construction and validation are as for \link{FlodeRainfall_Daily}. Rated flow from
-\code{\link[=apply_rating]{apply_rating()}} also carries a \code{doubtful} column, which is kept (extra
-columns are not validated); \code{\link[=apply_inverse_rating]{apply_inverse_rating()}} converts flow back to
-level.
+Construction and validation are as for \link{FlodeRainfall_Daily}. Flow rated
+from level by \code{reach.rate::rate_level()} carries extra columns, such as
+\code{extrapolated}, which are kept and not validated.
 }
 \section{Additional properties}{
 

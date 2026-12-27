@@ -25,8 +25,8 @@ Typical units: m3/s. One row per 15-minute interval per measure.
 }
 \details{
 Construction and validation are as for \link{FlodeRainfall_Daily}. Nothing checks
-that the rows really are 15 minutes apart. Rated flow from \code{\link[=apply_rating]{apply_rating()}}
-also carries a \code{doubtful} column, which is kept.
+that the rows really are 15 minutes apart. Flow rated from level by
+\code{reach.rate::rate_level()} carries extra columns, which are kept.
 }
 \section{Additional properties}{
 

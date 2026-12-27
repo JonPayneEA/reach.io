@@ -289,10 +289,9 @@ FlodeRainfall_15min <- .new_hydro_class("FlodeRainfall_15min", "rainfall", "15mi
 #' Typical units: m3/s. One row per day per measure.
 #'
 #' @details
-#' Construction and validation are as for [FlodeRainfall_Daily]. Rated flow from
-#' [apply_rating()] also carries a `doubtful` column, which is kept (extra
-#' columns are not validated); [apply_inverse_rating()] converts flow back to
-#' level.
+#' Construction and validation are as for [FlodeRainfall_Daily]. Flow rated
+#' from level by `reach.rate::rate_level()` carries extra columns, such as
+#' `extrapolated`, which are kept and not validated.
 #'
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m3/s), `measure_notation` (character),
@@ -319,8 +318,8 @@ FlodeFlow_Daily <- .new_hydro_class("FlodeFlow_Daily", "flow", "daily")
 #'
 #' @details
 #' Construction and validation are as for [FlodeRainfall_Daily]. Nothing checks
-#' that the rows really are 15 minutes apart. Rated flow from [apply_rating()]
-#' also carries a `doubtful` column, which is kept.
+#' that the rows really are 15 minutes apart. Flow rated from level by
+#' `reach.rate::rate_level()` carries extra columns, which are kept.
 #'
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m3/s), `measure_notation` (character),
@@ -350,7 +349,7 @@ FlodeFlow_15min <- .new_hydro_class("FlodeFlow_15min", "flow", "15min")
 #' @details
 #' Construction and validation are as for [FlodeRainfall_Daily]. Stage is
 #' stored as supplied: the vertical datum is neither recorded nor checked. Use
-#' [apply_rating()] to convert to flow.
+#' `reach.rate::rate_level()` to convert to flow.
 #'
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m), `measure_notation` (character),
@@ -378,7 +377,8 @@ FlodeLevel_Daily <- .new_hydro_class("FlodeLevel_Daily", "level", "daily")
 #' @details
 #' Construction and validation are as for [FlodeRainfall_Daily]. Nothing checks
 #' that the rows really are 15 minutes apart, and the vertical datum is neither
-#' recorded nor checked. Use [apply_rating()] to convert to flow.
+#' recorded nor checked. Use `reach.rate::rate_level()` to
+#' convert to flow.
 #'
 #' @param readings A `data.table` with columns `dateTime` (POSIXct),
 #'   `date` (Date), `value` (numeric, m), `measure_notation` (character),
@@ -463,8 +463,8 @@ S7::method(as_data_table, FlodeHydroData) <- function(x) x@readings
 #' `measure_notation`, `date`, `dateTime` and `value`; any other columns follow
 #' in their original order. Binding results for different parameters with
 #' `rbind()` needs identical columns, so use `data.table::rbindlist()` with
-#' `fill = TRUE` if some carry extras (for example `doubtful` from
-#' [apply_rating()]). No method exists for potential evaporation objects.
+#' `fill = TRUE` if some carry extras (for example `extrapolated`
+#' from `reach.rate::rate_level()`). No method exists for potential evaporation objects.
 #'
 #' @param x A [FlodeRainfall_Daily], [FlodeRainfall_15min], [FlodeFlow_Daily], [FlodeFlow_15min],
 #'   [FlodeLevel_Daily], or [FlodeLevel_15min] object.
