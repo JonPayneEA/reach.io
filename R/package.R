@@ -287,8 +287,6 @@ utils::globalVariables(c(
 .onLoad <- function(libname, pkgname) {
   # S7 classes dispatch print through S3 under the name "<package>::<class>"
   ns <- asNamespace(pkgname)
-  registerS3method("print", "reach.io::FlodeRatingCurve",  .print_rating_curve,  envir = ns)
-  registerS3method("print", "reach.io::FlodeRatingSet",    .print_rating_set,    envir = ns)
   registerS3method("print", "reach.io::FlodeHydroData",    .print_hydro_data,    envir = ns)
   registerS3method("print", "reach.io::FlodePotEvapData",  .print_pe_data,  envir = ns)
 

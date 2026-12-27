@@ -28,7 +28,7 @@ used when downloading.
 \details{
 Construction and validation are as for \link{FlodeRainfall_Daily}. Stage is
 stored as supplied: the vertical datum is neither recorded nor checked. Use
-\code{\link[=apply_rating]{apply_rating()}} to convert to flow.
+\code{reach.rate::rate_level()} to convert to flow.
 }
 \section{Additional properties}{
 

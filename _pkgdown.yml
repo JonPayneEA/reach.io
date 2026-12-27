@@ -47,15 +47,6 @@ reference:
       - as_data_table
       - as_long
       - disagg_to_15min
-  - title: Rating curves
-    contents:
-      - apply_rating
-      - apply_inverse_rating
-      - check_limb_continuity
-      - fix_limb_continuity
-      - save_rating
-      - load_rating
-      - list_ratings
   - title: Potential evaporation
     contents:
       - fit_pe_sine

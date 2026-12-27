@@ -26,7 +26,8 @@ Typical units: mAOD or mASD. One row per 15-minute interval per measure.
 \details{
 Construction and validation are as for \link{FlodeRainfall_Daily}. Nothing checks
 that the rows really are 15 minutes apart, and the vertical datum is neither
-recorded nor checked. Use \code{\link[=apply_rating]{apply_rating()}} to convert to flow.
+recorded nor checked. Use \code{reach.rate::rate_level()} to
+convert to flow.
 }
 \section{Additional properties}{
 

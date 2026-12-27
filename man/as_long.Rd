@@ -27,8 +27,8 @@ Works on a copy, so the object is unchanged. The \code{parameter} column holds
 \code{measure_notation}, \code{date}, \code{dateTime} and \code{value}; any other columns follow
 in their original order. Binding results for different parameters with
 \code{rbind()} needs identical columns, so use \code{data.table::rbindlist()} with
-\code{fill = TRUE} if some carry extras (for example \code{doubtful} from
-\code{\link[=apply_rating]{apply_rating()}}). No method exists for potential evaporation objects.
+\code{fill = TRUE} if some carry extras (for example \code{extrapolated}
+from \code{reach.rate::rate_level()}). No method exists for potential evaporation objects.
 }
 \examples{
 \dontrun{

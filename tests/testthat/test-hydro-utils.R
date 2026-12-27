@@ -1,6 +1,6 @@
 # ============================================================
 # Tests: Hydrological utilities (cumsum_na, add_hydro_year,
-#        apply_inverse_rating, format_for_pdm)
+#        format_for_pdm)
 # ============================================================
 
 library(data.table)
@@ -80,78 +80,6 @@ test_that("add_hydro_year errors on non-data.table input", {
 test_that("add_hydro_year errors when date_col is absent", {
   dt <- data.table(x = 1)
   expect_error(add_hydro_year(dt), "no column named")
-})
-
-
-# =============================================================================
-# apply_inverse_rating()  — round-trip test
-# =============================================================================
-
-# Reuse helpers from test-rating.R (they share the same test environment)
-
-make_limbs_inv <- function() {
-  data.table(
-    lower    = c(0.000, 0.095, 2.000),
-    upper    = c(0.095, 2.000,   Inf),
-    C        = c(12.2495, 23.252, 23.252),
-    a        = c(-0.003, -0.098, -0.098),
-    b        = c(1.641,  2.706,  2.706),
-    doubtful = c(FALSE,   FALSE,  TRUE)
-  )
-}
-
-make_rc_inv <- function() {
-  FlodeRatingCurve(limbs = make_limbs_inv(), station_id = "510310", source = "WISKI")
-}
-
-make_level_15min_inv <- function(stages) {
-  dt <- data.table(
-    dateTime         = as.POSIXct("2020-01-01", tz = "UTC") + seq_along(stages) * 900,
-    date             = as.Date("2020-01-01"),
-    value            = stages,
-    measure_notation = "level"
-  )
-  FlodeLevel_15min(readings = dt, from_date = "2020-01-01", to_date = "2020-01-02")
-}
-
-test_that("apply_inverse_rating round-trips with apply_rating (< 0.001 m error)", {
-  stages <- c(0.05, 0.10, 0.50, 1.00, 1.80)
-  rc     <- make_rc_inv()
-  lvl    <- make_level_15min_inv(stages)
-  flow   <- apply_rating(lvl, rc)
-  lvl2   <- apply_inverse_rating(flow, rc)
-  orig   <- as_data_table(lvl)$value
-  back   <- as_data_table(lvl2)$value
-  expect_true(max(abs(orig - back), na.rm = TRUE) < 0.001)
-})
-
-test_that("apply_inverse_rating returns FlodeLevel_15min from FlodeFlow_15min", {
-  rc   <- make_rc_inv()
-  lvl  <- make_level_15min_inv(c(0.5, 1.0))
-  flow <- apply_rating(lvl, rc)
-  out  <- apply_inverse_rating(flow, rc)
-  expect_true(S7::S7_inherits(out, FlodeLevel_15min))
-})
-
-test_that("apply_inverse_rating propagates NA", {
-  rc  <- make_rc_inv()
-  lvl <- make_level_15min_inv(c(0.5, NA, 1.0))
-  flow <- apply_rating(lvl, rc)
-  out  <- apply_inverse_rating(flow, rc)
-  expect_true(is.na(as_data_table(out)$value[2L]))
-})
-
-test_that("apply_inverse_rating errors on non-Flow input", {
-  rc  <- make_rc_inv()
-  lvl <- make_level_15min_inv(c(0.5))
-  expect_error(apply_inverse_rating(lvl, rc), "FlodeFlow_Daily or FlodeFlow_15min")
-})
-
-test_that("apply_inverse_rating errors on non-rating input", {
-  rc   <- make_rc_inv()
-  lvl  <- make_level_15min_inv(c(0.5))
-  flow <- apply_rating(lvl, rc)
-  expect_error(apply_inverse_rating(flow, "not_a_rating"), "FlodeRatingCurve or FlodeRatingSet")
 })
 
 
