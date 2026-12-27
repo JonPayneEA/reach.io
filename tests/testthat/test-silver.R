@@ -380,8 +380,9 @@ test_that("a spike is flagged without stopping the promotion or losing a reading
     dt <- data.table::data.table(timestamp = at, value = v, supplier_flag = NA_character_,
                                  dataset_id = paste0("EA_1_", type, "_20240201"),
                                  site_id = "1", data_type = type)
-    warned <- capture_warnings(
-      out <- promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE))
+    warned <- capture_warnings({
+      out <- promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE)
+    })
     expect_match(warned, "skeleton implementation", info = type)   # given on every call
     expect_length(warned, 1L)
     expect_equal(out$value, v, info = type)               # every reading, as received
