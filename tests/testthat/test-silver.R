@@ -367,6 +367,29 @@ test_that("promote_to_silver returns data.table invisibly when writing", {
   expect_true(data.table::is.data.table(out))
 })
 
+test_that("a spike is flagged without stopping the promotion or losing a reading", {
+  # 50 steady readings, one spike, 50 more: 5 to 90 m3/s is both kinds of flow spike
+  # (18 times, and it falls straight back), so Rejected. Level and rain are Suspect.
+  cases <- list(Q = list(usual = 5, spike = 90, flag = 4L),
+                H = list(usual = 1, spike = 3,  flag = 3L),
+                P = list(usual = 0, spike = 30, flag = 3L))
+  at <- as.POSIXct("2024-01-01", tz = "UTC") + 900 * (0:100)
+  for (type in names(cases)) {
+    k <- cases[[type]]
+    v <- c(rep(k$usual, 50), k$spike, rep(k$usual, 50))
+    dt <- data.table::data.table(timestamp = at, value = v, supplier_flag = NA_character_,
+                                 dataset_id = paste0("EA_1_", type, "_20240201"),
+                                 site_id = "1", data_type = type)
+    warned <- capture_warnings(
+      out <- promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE))
+    expect_match(warned, "skeleton implementation", info = type)   # given on every call
+    expect_length(warned, 1L)
+    expect_equal(out$value, v, info = type)               # every reading, as received
+    expect_equal(out$qc_flag[51L], k$flag, info = type)
+    expect_equal(out$qc_value[51L], if (k$flag == 4L) NA_real_ else k$spike, info = type)
+  }
+})
+
 test_that("promote_to_silver applies checks independently per site_id", {
   # A spike in site 39001 should not affect site 39002
   # so 39002 gets the same codes with and without it

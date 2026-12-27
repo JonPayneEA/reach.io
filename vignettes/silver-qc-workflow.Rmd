@@ -115,6 +115,12 @@ result[qc_flag > 1L, .N, by = qc_y_code][order(qc_y_code)]
 Checks are applied automatically based on the `data_type` column in the
 Bronze data. No configuration is needed for the defaults.
 
+The checks flag readings; they do not hold up work. An anomaly never stops the
+promotion, no reading is removed for its flag, and `value` keeps every reading
+as received. A flag matters later: a Rejected reading has `NA` in `qc_value`,
+and `read_silver()` leaves out Suspect and Rejected readings unless you ask for
+them (section 4.1).
+
 ### 2.1 Flow (Q) — Y-digit codes
 
 | Y-code | Anomaly | Default flag |

@@ -25,6 +25,19 @@ Before any QC checks run, the Bronze input is validated:
 
 ---
 
+## What a flag does
+
+The checks in sections 3 to 5, spikes included, **flag readings and do not block work**:
+
+- An anomaly never stops `promote_to_silver()` or raises a warning.
+- No reading is removed for its flag. `value` always keeps the reading as received.
+- A Suspect (3) reading keeps its value in `qc_value`. A Rejected (4) one has `NA` there.
+- `read_silver()` returns only Good (1) readings by default. Use `min_quality = 3L` to add Estimated and Suspect, or `NULL` for every row, with the readings as received in `raw_value`.
+
+Of the spike checks, one alone gives Suspect. Only a flow that is both a relative and an absolute spike (Y=8) is Rejected.
+
+---
+
 ## 3. Flow QC Checks — Y-digit (UK-Flow15)
 
 **Location:** `R/silver.R` — applied by `apply_y_digit()` via `promote_to_silver()` when `data_type == "Q"`

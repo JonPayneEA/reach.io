@@ -209,6 +209,22 @@ plausible. Y-digit codes 2–7.}
 }
 }
 
+\section{What a flag does}{
+
+The checks flag readings; they do not hold up work. An anomaly never stops
+the promotion or raises a warning, however many there are. No reading is
+removed for its flag, and \code{value} always keeps the reading as received.
+
+A flag has two later effects. A Rejected reading has \code{NA} in \code{qc_value}; a
+Suspect one keeps its value there. And \code{\link[=read_silver]{read_silver()}} returns only Good
+readings by default: \code{min_quality = 3L} adds the Estimated and Suspect ones,
+and \code{min_quality = NULL} returns every row, with the readings as received in
+\code{raw_value}.
+
+Of the spike checks, one alone marks a reading Suspect. Only a flow that is
+both a relative and an absolute spike (code 8) is Rejected.
+}
+
 \examples{
 \dontrun{
 # Promote a single Bronze file

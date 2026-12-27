@@ -17,6 +17,8 @@
   flow before it as a relative spike. It used to need more than that.
 * `promote_to_silver(allow_negative = TRUE)` no longer rejects a negative flow
   that follows a sharp drop. The drop itself is still marked Suspect.
+* The help for `promote_to_silver()`, `DATA_CHECKS.md` and the Silver article now
+  say what a flag does: it never stops a promotion or removes a reading.
 
 * `double_mass_plot()` no longer treats missing readings as zero. Previously a
   missing value or missing timestamp contributed 0 to the combined series, and a

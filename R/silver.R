@@ -1274,6 +1274,20 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'     1 (negative), 8 (rel + abs spike), or 9 (drop + neg/trunc_low).}
 #' }
 #'
+#' @section What a flag does:
+#' The checks flag readings; they do not hold up work. An anomaly never stops
+#' the promotion or raises a warning, however many there are. No reading is
+#' removed for its flag, and `value` always keeps the reading as received.
+#'
+#' A flag has two later effects. A Rejected reading has `NA` in `qc_value`; a
+#' Suspect one keeps its value there. And [read_silver()] returns only Good
+#' readings by default: `min_quality = 3L` adds the Estimated and Suspect ones,
+#' and `min_quality = NULL` returns every row, with the readings as received in
+#' `raw_value`.
+#'
+#' Of the spike checks, one alone marks a reading Suspect. Only a flow that is
+#' both a relative and an absolute spike (code 8) is Rejected.
+#'
 #' @param bronze_data Character path to a Bronze Parquet file, or a
 #'   `data.table` conforming to the Bronze schema.
 #' @param output_dir Character. Root store directory. Silver file is written
