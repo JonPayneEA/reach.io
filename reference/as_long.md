@@ -43,9 +43,9 @@ other columns follow in their original order. Binding results for
 different parameters with [`rbind()`](https://rdrr.io/r/base/cbind.html)
 needs identical columns, so use
 [`data.table::rbindlist()`](https://rdrr.io/pkg/data.table/man/rbindlist.html)
-with `fill = TRUE` if some carry extras (for example `doubtful` from
-[`apply_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_rating.md)).
-No method exists for potential evaporation objects.
+with `fill = TRUE` if some carry extras (for example `extrapolated` from
+`reach.rate::rate_level()`). No method exists for potential evaporation
+objects.
 
 ## Examples
 

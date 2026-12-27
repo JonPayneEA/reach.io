@@ -21,8 +21,6 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bronze-ingestion.html">Ingesting hydrometric data to Bronze</a></li>
     <li><a class="dropdown-item" href="../articles/data-ingestion-and-exploration.html">Data ingestion and exploration</a></li>
     <li><a class="dropdown-item" href="../articles/rainfall-double-mass.html">Checking a rainfall gauge with a double-mass plot</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-curve-lifecycle.html">Rating curve lifecycle</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-lifecycle-overview.html">Rating Curve Lifecycle</a></li>
     <li><a class="dropdown-item" href="../articles/silver-qc-workflow.html">Silver tier: quality control and data access</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -348,20 +346,6 @@
 
         <dt>
 
-          <code><a href="FlodeRatingCurve.html">FlodeRatingCurve()</a></code>
-
-        </dt>
-        <dd>S7 class for a multi-limb stage-discharge rating curve</dd>
-
-        <dt>
-
-          <code><a href="FlodeRatingSet.html">FlodeRatingSet()</a></code>
-
-        </dt>
-        <dd>S7 class for a time-varying collection of rating curves</dd>
-
-        <dt>
-
           <code><a href="as_data_table.html">as_data_table()</a></code>
 
         </dt>
@@ -380,64 +364,6 @@
 
         </dt>
         <dd>Disaggregate potential evaporation to 15-minute intervals</dd>
-      </dl></div><div class="section level2">
-      <h2 id="rating-curves">Rating curves<a class="anchor" aria-label="anchor" href="#rating-curves"></a></h2>
-
-
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="apply_rating.html">apply_rating()</a></code>
-
-        </dt>
-        <dd>Convert stage readings to rated discharge using a rating curve</dd>
-
-        <dt>
-
-          <code><a href="apply_inverse_rating.html">apply_inverse_rating()</a></code>
-
-        </dt>
-        <dd>Convert rated discharge back to stage using an inverse rating curve</dd>
-
-        <dt>
-
-          <code><a href="check_limb_continuity.html">check_limb_continuity()</a></code>
-
-        </dt>
-        <dd>Check that rating limbs connect at their shared boundaries</dd>
-
-        <dt>
-
-          <code><a href="fix_limb_continuity.html">fix_limb_continuity()</a></code>
-
-        </dt>
-        <dd>Adjust rating limb C parameters to enforce continuity at junctions</dd>
-
-        <dt>
-
-          <code><a href="save_rating.html">save_rating()</a></code>
-
-        </dt>
-        <dd>Save a rating curve to the hydrometric ratings store</dd>
-
-        <dt>
-
-          <code><a href="load_rating.html">load_rating()</a></code>
-
-        </dt>
-        <dd>Load rating curve(s) from the Gold calibration store</dd>
-
-        <dt>
-
-          <code><a href="list_ratings.html">list_ratings()</a></code>
-
-        </dt>
-        <dd>List saved rating curve versions from the governance register</dd>
       </dl></div><div class="section level2">
       <h2 id="potential-evaporation">Potential evaporation<a class="anchor" aria-label="anchor" href="#potential-evaporation"></a></h2>
 

@@ -9,8 +9,6 @@
 <url><loc>https://jonpaynea.github.io/reach.io/articles/data-ingestion-and-exploration.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/articles/index.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/articles/rainfall-double-mass.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/articles/rating-curve-lifecycle.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/articles/rating-lifecycle-overview.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/articles/silver-qc-workflow.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/authors.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/index.html</loc></url>
@@ -24,18 +22,13 @@
 <url><loc>https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Hourly.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_15min.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/FlodeRatingCurve.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/FlodeRatingSet.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/add_hydro_year.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/apply_bronze_schema.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/apply_inverse_rating.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/apply_rating.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/as_data_table.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/as_long.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/bronze_path.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/build_gauge_registry.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/check_gaps.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/check_limb_continuity.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/check_silver_gaps.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/compare_pe_sine.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/cumsum_na.html</loc></url>
@@ -49,7 +42,6 @@
 <url><loc>https://jonpaynea.github.io/reach.io/reference/fetch_readings.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/find_stations.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/fit_pe_sine.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/fix_limb_continuity.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/format_for_fmp.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/format_for_pdm.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/generate_pe_sine.html</loc></url>
@@ -57,9 +49,7 @@
 <url><loc>https://jonpaynea.github.io/reach.io/reference/index.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/ingest_all_file.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/list_available_gauges.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/list_ratings.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/list_silver_gauges.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/load_rating.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/make_dataset_id.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/make_date_chunks.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/param_to_data_type.html</loc></url>
@@ -78,7 +68,6 @@
 <url><loc>https://jonpaynea.github.io/reach.io/reference/route_gauge.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/run_backfill.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/run_incremental.html</loc></url>
-<url><loc>https://jonpaynea.github.io/reach.io/reference/save_rating.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/setup_hydro_store.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/silver_path.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/snap_offgrid_timestamps.html</loc></url>

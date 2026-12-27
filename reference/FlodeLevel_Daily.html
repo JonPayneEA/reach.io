@@ -27,8 +27,6 @@ used when downloading."><meta property="og:image" content="https://jonpaynea.git
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bronze-ingestion.html">Ingesting hydrometric data to Bronze</a></li>
     <li><a class="dropdown-item" href="../articles/data-ingestion-and-exploration.html">Data ingestion and exploration</a></li>
     <li><a class="dropdown-item" href="../articles/rainfall-double-mass.html">Checking a rainfall gauge with a double-mass plot</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-curve-lifecycle.html">Rating curve lifecycle</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-lifecycle-overview.html">Rating Curve Lifecycle</a></li>
     <li><a class="dropdown-item" href="../articles/silver-qc-workflow.html">Silver tier: quality control and data access</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -84,7 +82,7 @@ example <code>"01/02/2020"</code>, which is ambiguous, or <code>"2020-02-30"</co
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Construction and validation are as for <a href="FlodeRainfall_Daily.html">FlodeRainfall_Daily</a>. Stage is
 stored as supplied: the vertical datum is neither recorded nor checked. Use
-<code><a href="apply_rating.html">apply_rating()</a></code> to convert to flow.</p>
+<code>reach.rate::rate_level()</code> to convert to flow.</p>
     </div>
     <div class="section level2">
     <h2 id="additional-properties">Additional properties<a class="anchor" aria-label="anchor" href="#additional-properties"></a></h2>

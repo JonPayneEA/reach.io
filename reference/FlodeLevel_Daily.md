@@ -36,9 +36,7 @@ A `FlodeLevel_Daily` S7 object.
 Construction and validation are as for
 [FlodeRainfall_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md).
 Stage is stored as supplied: the vertical datum is neither recorded nor
-checked. Use
-[`apply_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_rating.md)
-to convert to flow.
+checked. Use `reach.rate::rate_level()` to convert to flow.
 
 ## Additional properties
 

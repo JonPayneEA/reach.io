@@ -23,8 +23,6 @@ results from multiple parameter objects can be combined with rbind()."><meta pro
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bronze-ingestion.html">Ingesting hydrometric data to Bronze</a></li>
     <li><a class="dropdown-item" href="../articles/data-ingestion-and-exploration.html">Data ingestion and exploration</a></li>
     <li><a class="dropdown-item" href="../articles/rainfall-double-mass.html">Checking a rainfall gauge with a double-mass plot</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-curve-lifecycle.html">Rating curve lifecycle</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-lifecycle-overview.html">Rating Curve Lifecycle</a></li>
     <li><a class="dropdown-item" href="../articles/silver-qc-workflow.html">Silver tier: quality control and data access</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -79,8 +77,8 @@ readings (e.g. <code>quality</code>, <code>completeness</code>).</p>
 <code>measure_notation</code>, <code>date</code>, <code>dateTime</code> and <code>value</code>; any other columns follow
 in their original order. Binding results for different parameters with
 <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> needs identical columns, so use <code><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">data.table::rbindlist()</a></code> with
-<code>fill = TRUE</code> if some carry extras (for example <code>doubtful</code> from
-<code><a href="apply_rating.html">apply_rating()</a></code>). No method exists for potential evaporation objects.</p>
+<code>fill = TRUE</code> if some carry extras (for example <code>extrapolated</code>
+from <code>reach.rate::rate_level()</code>). No method exists for potential evaporation objects.</p>
     </div>
 
     <div class="section level2">

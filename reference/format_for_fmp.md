@@ -149,9 +149,8 @@ for PDM for PCs.
 ## See also
 
 [`format_for_pdm()`](https://jonpaynea.github.io/reach.io/reference/format_for_pdm.md)
-for PDM for PCs output;
-[`apply_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_rating.md)
-to convert level data to flow before exporting.
+for PDM for PCs output; `reach.rate::rate_level()` to convert level data
+to flow before exporting.
 
 ## Examples
 

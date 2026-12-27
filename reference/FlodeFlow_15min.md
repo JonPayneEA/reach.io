@@ -33,10 +33,9 @@ A `FlodeFlow_15min` S7 object.
 
 Construction and validation are as for
 [FlodeRainfall_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md).
-Nothing checks that the rows really are 15 minutes apart. Rated flow
-from
-[`apply_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_rating.md)
-also carries a `doubtful` column, which is kept.
+Nothing checks that the rows really are 15 minutes apart. Flow rated
+from level by `reach.rate::rate_level()` carries extra columns, which
+are kept.
 
 ## Additional properties
 

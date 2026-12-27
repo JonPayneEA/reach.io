@@ -21,8 +21,6 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bronze-ingestion.html">Ingesting hydrometric data to Bronze</a></li>
     <li><a class="dropdown-item" href="../articles/data-ingestion-and-exploration.html">Data ingestion and exploration</a></li>
     <li><a class="dropdown-item" href="../articles/rainfall-double-mass.html">Checking a rainfall gauge with a double-mass plot</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-curve-lifecycle.html">Rating curve lifecycle</a></li>
-    <li><a class="dropdown-item" href="../articles/rating-lifecycle-overview.html">Rating Curve Lifecycle</a></li>
     <li><a class="dropdown-item" href="../articles/silver-qc-workflow.html">Silver tier: quality control and data access</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -42,6 +40,11 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.3.9000" id="reachio-0139000">reach.io 0.1.3.9000<a class="anchor" aria-label="anchor" href="#reachio-0139000"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-1-3-9000">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-1-3-9000"></a></h3>
+<ul><li>
+<strong>Rating curves now live only in reach.rate.</strong> <code>apply_rating()</code>, <code>apply_inverse_rating()</code>, <code>check_limb_continuity()</code>, <code>fix_limb_continuity()</code>, <code>save_rating()</code>, <code>load_rating()</code>, <code>list_ratings()</code>, <code>FlodeRatingCurve</code> and <code>FlodeRatingSet</code> are gone from here, with no wrappers. Ratings already saved still read: <code>reach.rate::load_rating()</code> reads the same files. To rate a level object, use <code>reach.rate::rate_level(level, rating)</code>. The reach.rate 0.4.0 notes say what replaces each function. <strong>One result differs:</strong> a stage below the lowest limb gave no flow here, and there it gives a flow marked <code>extrapolated</code>.</li>
+</ul></div>
 <div class="section level3">
 <h3 id="behaviour-changes-0-1-3-9000">Behaviour changes<a class="anchor" aria-label="anchor" href="#behaviour-changes-0-1-3-9000"></a></h3>
 <ul><li>

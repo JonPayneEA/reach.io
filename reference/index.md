@@ -89,33 +89,12 @@
   : S7 class for 15-minute rainfall readings
 - [`FlodeRainfall_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md)
   : S7 class for daily rainfall readings
-- [`FlodeRatingCurve()`](https://jonpaynea.github.io/reach.io/reference/FlodeRatingCurve.md)
-  : S7 class for a multi-limb stage-discharge rating curve
-- [`FlodeRatingSet()`](https://jonpaynea.github.io/reach.io/reference/FlodeRatingSet.md)
-  : S7 class for a time-varying collection of rating curves
 - [`as_data_table()`](https://jonpaynea.github.io/reach.io/reference/as_data_table.md)
   : Extract the readings data.table from a FlodeHydroData object
 - [`as_long()`](https://jonpaynea.github.io/reach.io/reference/as_long.md)
   : Reshape a FlodeHydroData object to long format
 - [`disagg_to_15min()`](https://jonpaynea.github.io/reach.io/reference/disagg_to_15min.md)
   : Disaggregate potential evaporation to 15-minute intervals
-
-## Rating curves
-
-- [`apply_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_rating.md)
-  : Convert stage readings to rated discharge using a rating curve
-- [`apply_inverse_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_inverse_rating.md)
-  : Convert rated discharge back to stage using an inverse rating curve
-- [`check_limb_continuity()`](https://jonpaynea.github.io/reach.io/reference/check_limb_continuity.md)
-  : Check that rating limbs connect at their shared boundaries
-- [`fix_limb_continuity()`](https://jonpaynea.github.io/reach.io/reference/fix_limb_continuity.md)
-  : Adjust rating limb C parameters to enforce continuity at junctions
-- [`save_rating()`](https://jonpaynea.github.io/reach.io/reference/save_rating.md)
-  : Save a rating curve to the hydrometric ratings store
-- [`load_rating()`](https://jonpaynea.github.io/reach.io/reference/load_rating.md)
-  : Load rating curve(s) from the Gold calibration store
-- [`list_ratings()`](https://jonpaynea.github.io/reach.io/reference/list_ratings.md)
-  : List saved rating curve versions from the governance register
 
 ## Potential evaporation
 

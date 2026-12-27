@@ -33,12 +33,8 @@ A `FlodeFlow_Daily` S7 object.
 
 Construction and validation are as for
 [FlodeRainfall_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md).
-Rated flow from
-[`apply_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_rating.md)
-also carries a `doubtful` column, which is kept (extra columns are not
-validated);
-[`apply_inverse_rating()`](https://jonpaynea.github.io/reach.io/reference/apply_inverse_rating.md)
-converts flow back to level.
+Flow rated from level by `reach.rate::rate_level()` carries extra
+columns, such as `extrapolated`, which are kept and not validated.
 
 ## Additional properties
 

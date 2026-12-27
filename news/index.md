@@ -2,6 +2,19 @@
 
 ## reach.io 0.1.3.9000
 
+### Breaking changes
+
+- **Rating curves now live only in reach.rate.** `apply_rating()`,
+  `apply_inverse_rating()`, `check_limb_continuity()`,
+  `fix_limb_continuity()`, `save_rating()`, `load_rating()`,
+  `list_ratings()`, `FlodeRatingCurve` and `FlodeRatingSet` are gone
+  from here, with no wrappers. Ratings already saved still read:
+  `reach.rate::load_rating()` reads the same files. To rate a level
+  object, use `reach.rate::rate_level(level, rating)`. The reach.rate
+  0.4.0 notes say what replaces each function. **One result differs:** a
+  stage below the lowest limb gave no flow here, and there it gives a
+  flow marked `extrapolated`.
+
 ### Behaviour changes
 
 - [`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)
