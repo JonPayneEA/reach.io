@@ -38,7 +38,7 @@ Replaces and extends the analysis functions currently in `riskyData`.
 | `exceed(dt, threshold, gap_width, time_step)` | Threshold crossing detection with event merging over gaps | `riskyData::exceed()` |
 | `detect_peaks(dt, min_separation_hrs)` | Flood peak identification and ranking by magnitude | Manual in operational script §3 |
 | `seasonality_plot(events, value_col)` | Polar plot of event seasonality by calendar month (plotly) | Manual in operational script §3 |
-| `plot_hydro_year(obj, ...)` | Faceted annual time series using `add_hydro_year()` (ggplot2) | Manual `facet_wrap` in operational script §4 |
+| `plot_hydro_year(obj, ...)` | Faceted annual time series using `reach.utils::water_year()` (ggplot2) | Manual `facet_wrap` in operational script §4 |
 | `plot_cumulative_rainfall(gauges, weights, ...)` | Multi-gauge cumulative rainfall by hydro year | Manual in operational script §5 |
 | `gauge_aar(dt, rescale_na)` | Annual Average Rainfall with optional NA rescaling | `getGaugeAAR()` in operational script §0 |
 | `combine_weighted_rainfall(ids, weights, from, to, ...)` | Weighted multi-gauge rainfall series for model input | Manual in operational script §2b |
@@ -51,7 +51,7 @@ Replaces and extends the analysis functions currently in `riskyData`.
   events closer together than `gap_width` timesteps are merged into one
 - `seasonality_plot()` wraps `plotly::plot_ly` with EA colour palette and month
   labels pre-configured — callers should not need to touch plotly directly
-- `plot_hydro_year()` uses `add_hydro_year()` from reach.io and returns a `ggplot`
+- `plot_hydro_year()` uses `water_year()` from reach.utils and returns a `ggplot`
   object so callers can add their own layers
 
 ---
@@ -167,7 +167,7 @@ argument:
 | `riskyData::loadAPI()` | `reach.io::download_hydrology()` + `find_stations()` |
 | `riskyData::exceed()` | `reach.hydro::exceed()` |
 | `HydroImportFactory$new()` | reach.io S7 constructors (`FlodeRainfall_15min()` etc.) |
-| `$hydroYearDay()` | `reach.io::add_hydro_year()` |
+| `$hydroYearDay()` | `as.Date(dateTime) - as.Date(water_year_bounds(water_year(dateTime))$start) + 1`, with `reach.utils` |
 | `$postOrder()` | `data.table::setorder(dt, dateTime)` |
 | `riskyData::cumsumNA()` | `reach.io::cumsum_na()` |
 | `mappER::loadCatchment()` | `reach.basin::load_catchment()` |

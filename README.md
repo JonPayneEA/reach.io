@@ -233,9 +233,8 @@ with(obj@readings, plot(dateTime, value, type = "l"))
 format_for_pdm(obj@readings, measure = "flow")
 format_for_fmp(list(MyGauge = obj), gauge_ids = "SS92F014")
 
-# Add hydrological year columns in-place
-add_hydro_year(obj@readings)
-obj@readings[, .(hydro_year, value)]
+# The water year of each reading: 2023 for October 2023 to September 2024
+obj@readings[, .(water_year = reach.utils::water_year(dateTime), value)]
 ```
 
 #### EA API fair-use note
