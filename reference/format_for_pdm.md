@@ -56,6 +56,11 @@ for the Flood Modeller equivalent.
 
 ``` r
 library(data.table)
+#> 
+#> Attaching package: ‘data.table’
+#> The following object is masked from ‘package:base’:
+#> 
+#>     %notin%
 dt <- data.table(
   dateTime = as.POSIXct("2024-03-15 09:30:00", tz = "GMT"),
   value    = 2.5

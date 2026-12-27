@@ -15,6 +15,16 @@
   stage below the lowest limb gave no flow here, and there it gives a
   flow marked `extrapolated`.
 
+- **Water years come from reach.utils.** `add_hydro_year()` is gone,
+  with no wrapper. Use
+  [`reach.utils::water_year()`](https://rdrr.io/pkg/reach.utils/man/water_year.html).
+  **The number changes:** October 2023 to September 2024 was 2024 here
+  and is 2023 there, the year it starts in, as in the rest of the
+  family.
+  [`reach.utils::water_year_label()`](https://rdrr.io/pkg/reach.utils/man/water_year_label.html)
+  writes it as `2023/24`. The day of the year, `hydro_year_day`, has no
+  replacement: nothing used it.
+
 ### Behaviour changes
 
 - [`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)

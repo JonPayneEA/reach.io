@@ -75,7 +75,7 @@ any <code>FlodeHydroData</code>- or <code>FlodePotEvapData</code>-derived object
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The table returned is the one stored in the object, not a copy, so changing
-it by reference (<code>:=</code>, <code><a href="https://rdrr.io/pkg/data.table/man/assign.html" class="external-link">set()</a></code>, <code><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder()</a></code>) also changes the object. Take
+it by reference (<code>:=</code>, <code>set()</code>, <code>setorder()</code>) also changes the object. Take
 <code><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">data.table::copy()</a></code> first if the object must stay intact; <code><a href="as_long.html">as_long()</a></code>
 returns a copy. Methods exist for the hydrometric and potential evaporation
 classes only.</p>

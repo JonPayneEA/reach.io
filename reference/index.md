@@ -133,8 +133,6 @@
 
 ## Utilities
 
-- [`add_hydro_year()`](https://jonpaynea.github.io/reach.io/reference/add_hydro_year.md)
-  : Add hydrological year columns to a data.table
 - [`cumsum_na()`](https://jonpaynea.github.io/reach.io/reference/cumsum_na.md)
   : Cumulative sum treating NA as zero contribution
 - [`snap_offgrid_timestamps()`](https://jonpaynea.github.io/reach.io/reference/snap_offgrid_timestamps.md)

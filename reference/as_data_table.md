@@ -38,10 +38,8 @@ A `data.table` of readings.
 ## Details
 
 The table returned is the one stored in the object, not a copy, so
-changing it by reference (`:=`,
-[`set()`](https://rdrr.io/pkg/data.table/man/assign.html),
-[`setorder()`](https://rdrr.io/pkg/data.table/man/setorder.html)) also
-changes the object. Take
+changing it by reference (`:=`, `set()`, `setorder()`) also changes the
+object. Take
 [`data.table::copy()`](https://rdrr.io/pkg/data.table/man/copy.html)
 first if the object must stay intact;
 [`as_long()`](https://jonpaynea.github.io/reach.io/reference/as_long.md)
