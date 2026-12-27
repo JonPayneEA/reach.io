@@ -261,9 +261,8 @@ devtools::build_vignettes()
 
 See `UPCOMING_FEATURES.md` for full detail. High-priority items:
 
-1.  **Finish quality control** — nine tests in `test-silver.R` are
-    skipped because they fail; settle whether the check or the test is
-    wrong for each.
+1.  **Finish quality control** — review the other thresholds in
+    `silver.R` against real data.
 2.  **MOSES PE ingestion** — `ingest_moses_table()` /
     `ingest_moses_netcdf()` / `pe_sine.R` — requires schema changes
     first (add `PE` to `DATA_TYPE_CODES`)

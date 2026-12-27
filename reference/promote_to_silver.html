@@ -68,6 +68,8 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  min_baseline <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  absolute_spike_k <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  min_spike_flow <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  min_spike_rise_ratio <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>  absolute_spike_return_window <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  drop_ratio <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  min_flow_for_drop <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  fluctuation_window <span class="op">=</span> <span class="fl">8L</span>,</span>
@@ -79,6 +81,7 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  max_credible <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  spike_k <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  spike_return_window <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  min_spike_rise_m <span class="op">=</span> <span class="fl">0.2</span>,</span>
 <span>  max_rise_per_step <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  max_fall_per_step <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  flatline_min_run <span class="op">=</span> <span class="fl">4L</span>,</span>
@@ -89,6 +92,7 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  steps_per_day <span class="op">=</span> <span class="fl">96L</span>,</span>
 <span>  reset_spike_k <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  reset_return_window <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  min_reset_mm <span class="op">=</span> <span class="fl">25</span>,</span>
 <span>  write_output <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  dedup <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  annotate_gaps <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -138,6 +142,16 @@ detection. Default 5.</p></dd>
 <dt id="arg-min-spike-flow">min_spike_flow<a class="anchor" aria-label="anchor" href="#arg-min-spike-flow"></a></dt>
 <dd><p>Numeric (m3/s). Minimum current value for absolute
 spike check to fire. Default 1.0.</p></dd>
+
+
+<dt id="arg-min-spike-rise-ratio">min_spike_rise_ratio<a class="anchor" aria-label="anchor" href="#arg-min-spike-rise-ratio"></a></dt>
+<dd><p>Numeric. Smallest rise the absolute spike check
+flags, as a fraction of the preceding flow. Default 0.5.</p></dd>
+
+
+<dt id="arg-absolute-spike-return-window">absolute_spike_return_window<a class="anchor" aria-label="anchor" href="#arg-absolute-spike-return-window"></a></dt>
+<dd><p>Integer. Steps within which at least half
+the rise must be lost again for an absolute spike. Default 3.</p></dd>
 
 
 <dt id="arg-drop-ratio">drop_ratio<a class="anchor" aria-label="anchor" href="#arg-drop-ratio"></a></dt>
@@ -190,6 +204,11 @@ Default 5.</p></dd>
 to be treated as a spike. Default 3.</p></dd>
 
 
+<dt id="arg-min-spike-rise-m">min_spike_rise_m<a class="anchor" aria-label="anchor" href="#arg-min-spike-rise-m"></a></dt>
+<dd><p>Numeric (m). Smallest rise the level spike check
+flags. Default 0.2.</p></dd>
+
+
 <dt id="arg-max-rise-per-step-max-fall-per-step">max_rise_per_step, max_fall_per_step<a class="anchor" aria-label="anchor" href="#arg-max-rise-per-step-max-fall-per-step"></a></dt>
 <dd><p>Numeric. Maximum credible rise
 and fall per timestep for the level rate-of-change check. Default 0.5.</p></dd>
@@ -232,6 +251,11 @@ threshold. Default 10.</p></dd>
 <dt id="arg-reset-return-window">reset_return_window<a class="anchor" aria-label="anchor" href="#arg-reset-return-window"></a></dt>
 <dd><p>Integer. Steps within which a return to normal
 marks a gauge reset. Default 2.</p></dd>
+
+
+<dt id="arg-min-reset-mm">min_reset_mm<a class="anchor" aria-label="anchor" href="#arg-min-reset-mm"></a></dt>
+<dd><p>Numeric (mm per 15 minutes). Smallest rainfall the
+gauge-reset check flags. Default 25.</p></dd>
 
 
 <dt id="arg-write-output">write_output<a class="anchor" aria-label="anchor" href="#arg-write-output"></a></dt>
@@ -310,6 +334,21 @@ plausible. Y-digit codes 2–7.</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="what-a-flag-does">What a flag does<a class="anchor" aria-label="anchor" href="#what-a-flag-does"></a></h2>
+
+
+<p>The checks flag readings; they do not hold up work. An anomaly never stops
+the promotion or raises a warning, however many there are. No reading is
+removed for its flag, and <code>value</code> always keeps the reading as received.</p>
+<p>A flag has two later effects. A Rejected reading has <code>NA</code> in <code>qc_value</code>; a
+Suspect one keeps its value there. And <code><a href="read_silver.html">read_silver()</a></code> returns only Good
+readings by default: <code>min_quality = 3L</code> adds the Estimated and Suspect ones,
+and <code>min_quality = NULL</code> returns every row, with the readings as received in
+<code>raw_value</code>.</p>
+<p>Of the spike checks, one alone marks a reading Suspect. Only a flow that is
+both a relative and an absolute spike (code 8) is Rejected.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

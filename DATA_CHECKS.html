@@ -72,6 +72,16 @@
 <td>Attaches <code>attr(result, "gap_counts")</code>; warns if gaps found</td>
 </tr></tbody></table><hr></div>
 <div class="section level2">
+<h2 id="what-a-flag-does">What a flag does<a class="anchor" aria-label="anchor" href="#what-a-flag-does"></a></h2>
+<p>The checks in sections 3 to 5, spikes included, <strong>flag readings and do not block work</strong>:</p>
+<ul><li>An anomaly never stops <code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> or raises a warning.</li>
+<li>No reading is removed for its flag. <code>value</code> always keeps the reading as received.</li>
+<li>A Suspect (3) reading keeps its value in <code>qc_value</code>. A Rejected (4) one has <code>NA</code> there.</li>
+<li>
+<code><a href="reference/read_silver.html">read_silver()</a></code> returns only Good (1) readings by default. Use <code>min_quality = 3L</code> to add Estimated and Suspect, or <code>NULL</code> for every row, with the readings as received in <code>raw_value</code>.</li>
+</ul><p>Of the spike checks, one alone gives Suspect. Only a flow that is both a relative and an absolute spike (Y=8) is Rejected.</p>
+<hr></div>
+<div class="section level2">
 <h2 id="id_3-flow-qc-checks--y-digit-uk-flow15">3. Flow QC Checks — Y-digit (UK-Flow15)<a class="anchor" aria-label="anchor" href="#id_3-flow-qc-checks--y-digit-uk-flow15"></a></h2>
 <p><strong>Location:</strong> <code>R/silver.R</code> — applied by <code>apply_y_digit()</code> via <code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> when <code>data_type == "Q"</code></p>
 <table class="table"><colgroup><col width="20%"><col width="20%"><col width="20%"><col width="20%"><col width="20%"></colgroup><thead><tr><th>Y-code</th>
@@ -91,8 +101,8 @@
 <td>Suspect (3)</td>
 </tr><tr><td>Y=3</td>
 <td><code>qc_absolute_spike()</code></td>
-<td>Step change &gt; 5 MADs above median step</td>
-<td>k=5, min_flow=1.0 m³/s</td>
+<td>Rise &gt; 5 MADs above median step and &gt; 50% of the flow before, half lost again within 3 steps</td>
+<td>k=5, min_flow=1.0 m³/s, min_rise=0.5, return_window=3 steps</td>
 <td>Suspect (3)</td>
 </tr><tr><td>Y=4</td>
 <td><code>qc_drop()</code></td>
@@ -142,7 +152,7 @@
 </tr><tr><td>H=2</td>
 <td><code>qc_h_spike()</code></td>
 <td>Spike-and-return within short window</td>
-<td>k=5 MADs, return_window=3 steps</td>
+<td>k=5 MADs, min_rise=0.2 m, return_window=3 steps</td>
 <td>Suspect (3)</td>
 </tr><tr><td>H=3</td>
 <td><code>qc_h_rate_of_change()</code></td>
@@ -193,8 +203,8 @@
 </tr><tr><td>P=5</td>
 <td><code>qc_p_reset()</code></td>
 <td>Counter overflow spike with immediate return</td>
-<td>k=10 MADs, return_window=2 steps</td>
-<td>Rejected (4)</td>
+<td>k=10 MADs, min=25 mm, return_window=2 steps</td>
+<td>Suspect (3)</td>
 </tr></tbody></table><p><strong>Standalone utilities (require external data):</strong></p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Function</th>
 <th>What it detects</th>

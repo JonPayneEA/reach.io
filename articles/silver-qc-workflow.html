@@ -205,10 +205,21 @@ writing Parquet files:</p>
 <p>Checks are applied automatically based on the <code>data_type</code>
 column in the Bronze data. No configuration is needed for the
 defaults.</p>
+<p>The checks flag readings; they do not hold up work. An anomaly never
+stops the promotion, no reading is removed for its flag, and
+<code>value</code> keeps every reading as received. A flag matters
+later: a Rejected reading has <code>NA</code> in <code>qc_value</code>,
+and <code><a href="../reference/read_silver.html">read_silver()</a></code> leaves out Suspect and Rejected readings
+unless you ask for them (section 4.1).</p>
 <div class="section level3">
 <h3 id="flow-q-y-digit-codes">2.1 Flow (Q) — Y-digit codes<a class="anchor" aria-label="anchor" href="#flow-q-y-digit-codes"></a>
 </h3>
 <table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
 <thead><tr class="header">
 <th>Y-code</th>
 <th>Anomaly</th>
@@ -232,7 +243,8 @@ defaults.</p>
 </tr>
 <tr class="even">
 <td>3</td>
-<td>Absolute spike (MAD-based)</td>
+<td>Absolute spike (rises over 50% above the usual change, then falls
+back)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="odd">
@@ -344,6 +356,11 @@ than flow and manual review is expected before rejection.</p>
 <h3 id="rainfall-p-p-digit-codes">2.3 Rainfall (P) — P-digit codes<a class="anchor" aria-label="anchor" href="#rainfall-p-p-digit-codes"></a>
 </h3>
 <table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
 <thead><tr class="header">
 <th>P-code</th>
 <th>Anomaly</th>
@@ -377,8 +394,8 @@ than flow and manual review is expected before rejection.</p>
 </tr>
 <tr class="even">
 <td>5</td>
-<td>Tipping-bucket reset spike</td>
-<td>Rejected (4)</td>
+<td>Tipping-bucket reset spike (25 mm or more, then dry)</td>
+<td>Suspect (3)</td>
 </tr>
 </tbody>
 </table>

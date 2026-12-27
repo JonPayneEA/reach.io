@@ -109,20 +109,28 @@ result[qc_flag > 1L, .N, by = qc_y_code][order(qc_y_code)]
 Checks are applied automatically based on the `data_type` column in the
 Bronze data. No configuration is needed for the defaults.
 
+The checks flag readings; they do not hold up work. An anomaly never
+stops the promotion, no reading is removed for its flag, and `value`
+keeps every reading as received. A flag matters later: a Rejected
+reading has `NA` in `qc_value`, and
+[`read_silver()`](https://jonpaynea.github.io/reach.io/reference/read_silver.md)
+leaves out Suspect and Rejected readings unless you ask for them
+(section 4.1).
+
 ### 2.1 Flow (Q) — Y-digit codes
 
-| Y-code | Anomaly                               | Default flag |
-|--------|---------------------------------------|--------------|
-| 0      | Clean                                 | Good (1)     |
-| 1      | Negative value                        | Rejected (4) |
-| 2      | Relative spike (≥10× previous)        | Suspect (3)  |
-| 3      | Absolute spike (MAD-based)            | Suspect (3)  |
-| 4      | Drop (≥90% in one step)               | Suspect (3)  |
-| 5      | Rapid fluctuation (alternating)       | Suspect (3)  |
-| 6      | Truncated low (stuck at sensor floor) | Suspect (3)  |
-| 7      | Truncated high (stuck at sensor cap)  | Suspect (3)  |
-| 8      | Combined spike (codes 2 + 3)          | Rejected (4) |
-| 9      | Combined drop + negative/truncation   | Rejected (4) |
+| Y-code | Anomaly | Default flag |
+|----|----|----|
+| 0 | Clean | Good (1) |
+| 1 | Negative value | Rejected (4) |
+| 2 | Relative spike (≥10× previous) | Suspect (3) |
+| 3 | Absolute spike (rises over 50% above the usual change, then falls back) | Suspect (3) |
+| 4 | Drop (≥90% in one step) | Suspect (3) |
+| 5 | Rapid fluctuation (alternating) | Suspect (3) |
+| 6 | Truncated low (stuck at sensor floor) | Suspect (3) |
+| 7 | Truncated high (stuck at sensor cap) | Suspect (3) |
+| 8 | Combined spike (codes 2 + 3) | Rejected (4) |
+| 9 | Combined drop + negative/truncation | Rejected (4) |
 
 Ultrasonic and tidal gauges can legitimately record negative values.
 Disable the negative-flow check with `allow_negative = TRUE`:
@@ -177,14 +185,14 @@ promote_to_silver(
 
 ### 2.3 Rainfall (P) — P-digit codes
 
-| P-code | Anomaly                            | Default flag |
-|--------|------------------------------------|--------------|
-| 0      | Clean                              | Good (1)     |
-| 1      | Negative value                     | Rejected (4) |
-| 2      | Intensity spike (\>50 mm/15min)    | Suspect (3)  |
-| 3      | Daily cap exceeded (\>300 mm/24hr) | Suspect (3)  |
-| 4      | Dry-run during wet period          | Suspect (3)  |
-| 5      | Tipping-bucket reset spike         | Rejected (4) |
+| P-code | Anomaly                                              | Default flag |
+|--------|------------------------------------------------------|--------------|
+| 0      | Clean                                                | Good (1)     |
+| 1      | Negative value                                       | Rejected (4) |
+| 2      | Intensity spike (\>50 mm/15min)                      | Suspect (3)  |
+| 3      | Daily cap exceeded (\>300 mm/24hr)                   | Suspect (3)  |
+| 4      | Dry-run during wet period                            | Suspect (3)  |
+| 5      | Tipping-bucket reset spike (25 mm or more, then dry) | Suspect (3)  |
 
 ``` r
 

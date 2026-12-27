@@ -4,6 +4,35 @@
 
 ### Behaviour changes
 
+- [`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)
+  spike checks now need a minimum size. They compared a change only with
+  the usual variation of the series, so they never fired where the
+  series was mostly constant (nearly all 15-minute rainfall) and flagged
+  ordinary rises on responsive rivers. **Flags change for flow, level
+  and rain:**
+
+  - Flow: a spike must rise by more than 50% of the flow before it and
+    lose half of that rise within three steps (`min_spike_rise_ratio`,
+    `absolute_spike_return_window`). A rise that stays high is no longer
+    code 3, and so no longer code 8 (Rejected). This departs from
+    UK-Flow15.
+  - Level: a spike must rise by more than 0.2 m (`min_spike_rise_m`).
+  - Rain: a gauge reset must be at least 25 mm (`min_reset_mm`) and is
+    now Suspect, not Rejected, because a cloudburst can look the same.
+
+- [`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)
+  counts a rise of exactly `relative_spike_ratio` times the flow before
+  it as a relative spike. It used to need more than that.
+
+- `promote_to_silver(allow_negative = TRUE)` no longer rejects a
+  negative flow that follows a sharp drop. The drop itself is still
+  marked Suspect.
+
+- The help for
+  [`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md),
+  `DATA_CHECKS.md` and the Silver article now say what a flag does: it
+  never stops a promotion or removes a reading.
+
 - [`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md)
   no longer treats missing readings as zero. Previously a missing value
   or missing timestamp contributed 0 to the combined series, and a
@@ -14,11 +43,13 @@
   needs `weights_mode = "normalised"`) or `"legacy"` (the old zero-fill,
   with a warning, to reproduce older results). **Results change only
   where data were incomplete**; complete data give identical numbers.
+
 - [`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md)
   now stops, instead of silently mis-matching, when the sources do not
   share one temporal resolution (for example daily flow against
   15-minute rainfall) or when a source has duplicated timestamps.
   Nothing is aggregated or resampled.
+
 - The `FlodeRainfall_*`, `FlodeFlow_*`, `FlodeLevel_*` and
   `FlodePotEvap_*` constructors, and
   [`download_hydrology()`](https://jonpaynea.github.io/reach.io/reference/download_hydrology.md),
@@ -26,6 +57,7 @@
   string, a `Date` or a `POSIXct` (or `NA`). Other strings
   (`"01/02/2020"`, `"2020-02-30"`, `"2020-01-01 10:00"`) are an error
   rather than being stored as free text.
+
 - [`snap_offgrid_timestamps()`](https://jonpaynea.github.io/reach.io/reference/snap_offgrid_timestamps.md)
   now treats a reading as on the 15-minute grid only if it is an exact
   multiple of 15 minutes (a reading at 00:15:30 is off-grid), and leaves
