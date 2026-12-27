@@ -470,18 +470,16 @@ date:</p>
 <div class="section level2">
 <h2 id="annual-summaries-by-water-year">6. Annual summaries by water year<a class="anchor" aria-label="anchor" href="#annual-summaries-by-water-year"></a>
 </h2>
-<p><code><a href="https://rdrr.io/pkg/reach.utils/man/water_year.html" class="external-link">reach.utils::water_year()</a></code> gives the water year of each
-reading, named by the year it starts in: October 2023 to September 2024
-is 2023. <code>water_year_label()</code> writes it as
-<code>2023/24</code>.</p>
+<p><code><a href="https://rdrr.io/pkg/reach.utils/man/record_water_year.html" class="external-link">reach.utils::record_water_year()</a></code> gives the water year of
+each reading, named by the year it starts in: 09:00 GMT on 1 October
+2023 starts 2023. Daily values go by their date, as here.
+<code>water_year_label()</code> writes it as <code>2023/24</code>.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">readings</span></span>
 <span></span>
-<span><span class="va">dt</span><span class="op">[</span>, <span class="va">water_year</span> <span class="op">:=</span> <span class="fu">reach.utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/water_year.html" class="external-link">water_year</a></span><span class="op">(</span><span class="va">dateTime</span><span class="op">)</span><span class="op">]</span></span>
-<span></span>
 <span><span class="co"># Summarise at daily level first, then by water year</span></span>
 <span><span class="va">dt_daily</span> <span class="op">&lt;-</span> <span class="va">dt</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>mean_flow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">value</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>                   water_year <span class="op">=</span> <span class="va">water_year</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>                   water_year <span class="op">=</span> <span class="fu">reach.utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/record_water_year.html" class="external-link">record_water_year</a></span><span class="op">(</span><span class="va">date</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>               by <span class="op">=</span> <span class="va">date</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">dt_daily</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
@@ -600,7 +598,7 @@ deduplicates on timestamp, and reports runs of missing observations:</p>
 </tr>
 <tr class="odd">
 <td>Water year of a reading</td>
-<td><code>reach.utils::water_year(dateTime)</code></td>
+<td><code>reach.utils::record_water_year(dateTime)</code></td>
 </tr>
 <tr class="even">
 <td>Double-mass plot</td>

@@ -104,6 +104,6 @@ diag   <- compare_pe_sine(pe_obs, dates, params$B, params$A, params$phi,
 diag$rmse
 #> [1] 0.294661
 diag$bias
-#> [1] 7.871809e-16
+#> [1] 7.799711e-16
 diag$plot
 ```

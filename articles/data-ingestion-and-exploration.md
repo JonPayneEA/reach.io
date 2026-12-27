@@ -420,20 +420,18 @@ cor(comparison$flow_a, comparison$flow_b, use = "complete.obs")
 
 ## 6. Annual summaries by water year
 
-[`reach.utils::water_year()`](https://rdrr.io/pkg/reach.utils/man/water_year.html)
+[`reach.utils::record_water_year()`](https://rdrr.io/pkg/reach.utils/man/record_water_year.html)
 gives the water year of each reading, named by the year it starts in:
-October 2023 to September 2024 is 2023. `water_year_label()` writes it
-as `2023/24`.
+09:00 GMT on 1 October 2023 starts 2023. Daily values go by their date,
+as here. `water_year_label()` writes it as `2023/24`.
 
 ``` r
 
 dt <- result$flow@readings
 
-dt[, water_year := reach.utils::water_year(dateTime)]
-
 # Summarise at daily level first, then by water year
 dt_daily <- dt[, .(mean_flow = mean(value, na.rm = TRUE),
-                   water_year = water_year[1L]),
+                   water_year = reach.utils::record_water_year(date[1L])),
                by = date]
 
 dt_daily[, .(
@@ -534,7 +532,7 @@ check_gaps(
 | Download to disk | `download_hydrology(..., output = "disk", out_dir)` |
 | Extract data.table | `as_data_table(obj)` or `obj@readings` |
 | Long format | `as_long(obj)` |
-| Water year of a reading | `reach.utils::water_year(dateTime)` |
+| Water year of a reading | `reach.utils::record_water_year(dateTime)` |
 | Double-mass plot | `double_mass_plot(x_data, y_data, catchment_area_km2)` |
 | List Bronze gauges | `list_available_gauges(root)` |
 | Date coverage | `summarise_coverage(root)` |
