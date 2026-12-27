@@ -125,7 +125,7 @@ utils::globalVariables(c(
   ".snapped", "C", "Time.stamp", "a", "active", "b", "backfill_done",
   "catchment", "category", "cum_x", "cum_y", "data_type", "dataset_id",
   "date_added", "dateTime", "datetime_str", "doubtful", "ea_site_ref",
-  "easting", "file_path", "gauge_id", "hydro_year", "hydro_year_day", "label",
+  "easting", "file_path", "gauge_id", "label",
   "lat", "limb_no", "live", "lon", "lower", "measure_notation", "measures",
   "northing", "notation", "notes", "observed", "parameter", "pe_mm", "period",
   "qc_flag", "qc_flagged_at", "qc_h_code", "qc_p_code", "qc_value",

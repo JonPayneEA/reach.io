@@ -1,6 +1,5 @@
 # ============================================================
-# Tests: Hydrological utilities (cumsum_na, add_hydro_year,
-#        format_for_pdm)
+# Tests: Hydrological utilities (cumsum_na, format_for_pdm)
 # ============================================================
 
 library(data.table)
@@ -21,65 +20,6 @@ test_that("cumsum_na returns numeric vector same length as input", {
   out <- cumsum_na(x)
   expect_length(out, 3L)
   expect_type(out, "double")
-})
-
-
-# =============================================================================
-# -- add_hydro_year() --
-# =============================================================================
-
-test_that("add_hydro_year: Sep 30 / Oct 1 boundary is correct", {
-  dt <- data.table(
-    dateTime = as.POSIXct(c("2023-09-30", "2023-10-01"), tz = "UTC")
-  )
-  add_hydro_year(dt)
-  expect_equal(dt$hydro_year,     c(2023L, 2024L))
-  expect_equal(dt$hydro_year_day, c(365L,  1L))
-})
-
-test_that("add_hydro_year: Jan 1 mid-year is correct", {
-  dt <- data.table(
-    dateTime = as.POSIXct("2024-01-01", tz = "UTC")
-  )
-  add_hydro_year(dt)
-  expect_equal(dt$hydro_year,     2024L)
-  # Days from Oct 1 2023 to Jan 1 2024 = 92 days (Oct 31 + Nov 30 + Dec 31 + 1)
-  expect_equal(dt$hydro_year_day, 93L)
-})
-
-test_that("add_hydro_year: leap hydro year (2019-10-01 to 2020-09-30) has 366 days", {
-  dt <- data.table(
-    dateTime = as.POSIXct(c("2020-09-29", "2020-09-30"), tz = "UTC")
-  )
-  add_hydro_year(dt)
-  expect_equal(dt$hydro_year,     c(2020L, 2020L))
-  expect_equal(dt$hydro_year_day, c(365L,  366L))
-})
-
-test_that("add_hydro_year: Oct 1 is always day 1", {
-  years <- 2018:2024
-  oct1 <- as.POSIXct(paste0(years, "-10-01"), tz = "UTC")
-  dt   <- data.table(dateTime = oct1)
-  add_hydro_year(dt)
-  expect_true(all(dt$hydro_year_day == 1L))
-  expect_equal(dt$hydro_year, years + 1L)
-})
-
-test_that("add_hydro_year modifies dt in place and returns invisibly", {
-  dt  <- data.table(dateTime = as.POSIXct("2024-06-01", tz = "UTC"))
-  ret <- add_hydro_year(dt)
-  expect_true("hydro_year" %in% names(dt))      # modified in place
-  expect_identical(ret, dt)                      # same object returned
-})
-
-test_that("add_hydro_year errors on non-data.table input", {
-  df <- data.frame(dateTime = as.POSIXct("2024-01-01", tz = "UTC"))
-  expect_error(add_hydro_year(df), "`dt` must be a data.table")
-})
-
-test_that("add_hydro_year errors when date_col is absent", {
-  dt <- data.table(x = 1)
-  expect_error(add_hydro_year(dt), "no column named")
 })
 
 
@@ -274,22 +214,4 @@ test_that("format_for_fmp: errors when ied_refs length mismatches flows", {
     format_for_fmp(list(s = flow), ied_refs = c("A", "B")),
     "ied_refs.*has 2"
   )
-})
-
-
-# -- add_hydro_year(): missing dates and name clashes -----------------------------
-
-test_that("add_hydro_year tolerates missing dates in any position", {
-  dt <- data.table(dateTime = as.POSIXct(c(NA, "2023-10-01", "2024-02-29", NA), tz = "UTC"))
-  expect_no_error(add_hydro_year(dt))
-  expect_equal(dt$hydro_year,     c(NA, 2024L, 2024L, NA))
-  expect_equal(dt$hydro_year_day, c(NA, 1L, 152L, NA))        # 1 Oct = day 1; 29 Feb = day 152
-})
-
-test_that("add_hydro_year is not fooled by columns named hy, dates or hy_start", {
-  dt <- data.table(dateTime = as.POSIXct("2023-10-15", tz = "UTC"),
-                   hy = 1999L, dates = as.Date("1999-01-01"), hy_start = as.Date("1999-01-01"))
-  add_hydro_year(dt)
-  expect_equal(dt$hydro_year, 2024L)
-  expect_equal(dt$hydro_year_day, 15L)
 })

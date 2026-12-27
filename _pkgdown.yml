@@ -68,7 +68,6 @@ reference:
       - write_provenance_record
   - title: Utilities
     contents:
-      - add_hydro_year
       - cumsum_na
       - snap_offgrid_timestamps
       - double_mass_plot

@@ -40,7 +40,7 @@ reach.io/
 │   ├── backfill.R       # run_backfill()
 │   ├── incremental.R    # run_incremental()
 │   ├── catalogue.R      # list_available_gauges(), summarise_coverage(), check_gaps(), Silver catalogue
-│   ├── hydro_utils.R, pe_sine.R, double_mass_plot.R   # utilities (plots will move to reach.viz)
+│   ├── pe_sine.R, double_mass_plot.R   # utilities (plots will move to reach.viz)
 │   └── silver.R         # promote_to_silver() and QC checks
 ├── tests/testthat/      # test-*.R; helper-bronze.R holds shared fixtures
 ├── vignettes/

@@ -403,30 +403,30 @@ cor(comparison$flow_a, comparison$flow_b, use = "complete.obs")
 
 ---
 
-## 6. Annual summaries and hydrological year
+## 6. Annual summaries by water year
 
-`add_hydro_year()` appends a `hydro_year` integer and `hydro_doy`
-(day-of-hydrological-year, starting 1 = 1 October) to any `data.table`
-containing a `date` column.
+`reach.utils::water_year()` gives the water year of each reading, named by the year
+it starts in: October 2023 to September 2024 is 2023. `water_year_label()` writes it
+as `2023/24`.
 
 ```{r hydro-year}
 dt <- result$flow@readings
 
-dt <- reach.io::add_hydro_year(dt)
+dt[, water_year := reach.utils::water_year(dateTime)]
 
-# Summarise at daily level first, then by hydro year
+# Summarise at daily level first, then by water year
 dt_daily <- dt[, .(mean_flow = mean(value, na.rm = TRUE),
-                   hydro_year = hydro_year[1L]),
+                   water_year = water_year[1L]),
                by = date]
 
 dt_daily[, .(
   mean_flow  = mean(mean_flow, na.rm = TRUE),
   total_days = data.table::uniqueN(date)
-), by = hydro_year]
-#>    hydro_year mean_flow total_days
-#> 1:       2022     23.14        365
-#> 2:       2023     18.92        365
-#> 3:       2024     29.71        366
+), by = .(water_year = reach.utils::water_year_label(water_year))]
+#>    water_year mean_flow total_days
+#> 1:    2021/22     23.14        365
+#> 2:    2022/23     18.92        365
+#> 3:    2023/24     29.71        366
 ```
 
 ---
@@ -512,7 +512,7 @@ check_gaps(
 | Download to disk | `download_hydrology(..., output = "disk", out_dir)` |
 | Extract data.table | `as_data_table(obj)` or `obj@readings` |
 | Long format | `as_long(obj)` |
-| Add hydrological year | `add_hydro_year(dt, start_month)` |
+| Water year of a reading | `reach.utils::water_year(dateTime)` |
 | Double-mass plot | `double_mass_plot(x_data, y_data, catchment_area_km2)` |
 | List Bronze gauges | `list_available_gauges(root)` |
 | Date coverage | `summarise_coverage(root)` |
