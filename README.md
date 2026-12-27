@@ -233,8 +233,8 @@ with(obj@readings, plot(dateTime, value, type = "l"))
 format_for_pdm(obj@readings, measure = "flow")
 format_for_fmp(list(MyGauge = obj), gauge_ids = "SS92F014")
 
-# The water year of each reading: 2023 for October 2023 to September 2024
-obj@readings[, .(water_year = reach.utils::water_year(dateTime), value)]
+# The water year of each reading: 2023 from 09:00 GMT on 1 October 2023
+obj@readings[, .(water_year = reach.utils::record_water_year(dateTime), value)]
 ```
 
 #### EA API fair-use note
