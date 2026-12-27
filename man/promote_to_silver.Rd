@@ -13,6 +13,8 @@ promote_to_silver(
   min_baseline = 0.1,
   absolute_spike_k = 5,
   min_spike_flow = 1,
+  min_spike_rise_ratio = 0.5,
+  absolute_spike_return_window = 3L,
   drop_ratio = 0.9,
   min_flow_for_drop = 1,
   fluctuation_window = 8L,
@@ -24,6 +26,7 @@ promote_to_silver(
   max_credible = Inf,
   spike_k = 5,
   spike_return_window = 3L,
+  min_spike_rise_m = 0.2,
   max_rise_per_step = 0.5,
   max_fall_per_step = 0.5,
   flatline_min_run = 4L,
@@ -34,6 +37,7 @@ promote_to_silver(
   steps_per_day = 96L,
   reset_spike_k = 10,
   reset_return_window = 2L,
+  min_reset_mm = 25,
   write_output = TRUE,
   dedup = TRUE,
   annotate_gaps = TRUE
@@ -65,6 +69,12 @@ detection. Default 5.}
 \item{min_spike_flow}{Numeric (m3/s). Minimum current value for absolute
 spike check to fire. Default 1.0.}
 
+\item{min_spike_rise_ratio}{Numeric. Smallest rise the absolute spike check
+flags, as a fraction of the preceding flow. Default 0.5.}
+
+\item{absolute_spike_return_window}{Integer. Steps within which at least half
+the rise must be lost again for an absolute spike. Default 3.}
+
 \item{drop_ratio}{Numeric (0–1). Fractional single-step decrease required
 to flag a drop. Default 0.9.}
 
@@ -95,6 +105,9 @@ Default 5.}
 \item{spike_return_window}{Integer. Steps within which a level must return
 to be treated as a spike. Default 3.}
 
+\item{min_spike_rise_m}{Numeric (m). Smallest rise the level spike check
+flags. Default 0.2.}
+
 \item{max_rise_per_step, max_fall_per_step}{Numeric. Maximum credible rise
 and fall per timestep for the level rate-of-change check. Default 0.5.}
 
@@ -120,6 +133,9 @@ threshold. Default 10.}
 
 \item{reset_return_window}{Integer. Steps within which a return to normal
 marks a gauge reset. Default 2.}
+
+\item{min_reset_mm}{Numeric (mm per 15 minutes). Smallest rainfall the
+gauge-reset check flags. Default 25.}
 
 \item{write_output}{Logical. If \code{TRUE} (default), write Silver Parquet to
 disk. Set \code{FALSE} to return the result without writing.}
@@ -191,6 +207,22 @@ plausible. Y-digit codes 2–7.}
 \item{4 — Rejected}{Value is almost certainly erroneous. Y-digit codes
 1 (negative), 8 (rel + abs spike), or 9 (drop + neg/trunc_low).}
 }
+}
+
+\section{What a flag does}{
+
+The checks flag readings; they do not hold up work. An anomaly never stops
+the promotion or raises a warning, however many there are. No reading is
+removed for its flag, and \code{value} always keeps the reading as received.
+
+A flag has two later effects. A Rejected reading has \code{NA} in \code{qc_value}; a
+Suspect one keeps its value there. And \code{\link[=read_silver]{read_silver()}} returns only Good
+readings by default: \code{min_quality = 3L} adds the Estimated and Suspect ones,
+and \code{min_quality = NULL} returns every row, with the readings as received in
+\code{raw_value}.
+
+Of the spike checks, one alone marks a reading Suspect. Only a flow that is
+both a relative and an absolute spike (code 8) is Rejected.
 }
 
 \examples{
