@@ -15,7 +15,7 @@ qc_y_code, and qc_flagged_at."><meta property="og:image" content="https://jonpay
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -262,10 +262,11 @@ disk. Set <code>FALSE</code> to return the result without writing.</p></dd>
 
 
 <dt id="arg-dedup">dedup<a class="anchor" aria-label="anchor" href="#arg-dedup"></a></dt>
-<dd><p>Logical. If <code>TRUE</code> (default), duplicate <code>(site_id, timestamp)</code>
-rows are removed before QC, keeping the last row per pair. A warning is
-issued if any duplicates are found. Set <code>FALSE</code> to skip deduplication
-(e.g. when the caller has already deduplicated).</p></dd>
+<dd><p>Logical. If <code>TRUE</code> (default), readings of one series that share a
+timestamp are reduced to one before QC: the one received last, or the last
+row where they were received together. A warning is issued if any
+duplicates are found. Set <code>FALSE</code> to skip this, for example when the caller
+has already done it.</p></dd>
 
 
 <dt id="arg-annotate-gaps">annotate_gaps<a class="anchor" aria-label="anchor" href="#arg-annotate-gaps"></a></dt>
@@ -288,17 +289,21 @@ counts keyed by <code>site_id</code>.</p>
 gauge is sorted by <code>timestamp</code> before checks are run.</p>
 <p>The steps run in a fixed order, and the order matters:</p><ol><li><p>Read the input (a Parquet path or a <code>data.table</code>; a table is copied so
 the caller's object is never modified).</p></li>
-<li><p>De-duplicate on <code>(site_id, timestamp)</code>, keeping the last row, so the QC
-checks never see two values for one instant.</p></li>
-<li><p>Validate that the Bronze columns are present.</p></li>
+<li><p>Validate that the Bronze columns are present and that there is one data
+type.</p></li>
+<li><p>De-duplicate each series on <code>timestamp</code>, keeping the row received last, so
+the QC checks never see two values for one instant. A series is the
+<code>dataset_id</code> without its received date, at one <code>period</code>, so two WISKI traces
+at a site, or its daily and 15-minute readings, are checked separately and
+both are kept.</p></li>
 <li><p>Resolve off-grid 15-minute timestamps with <code><a href="snap_offgrid_timestamps.html">snap_offgrid_timestamps()</a></code>;
 snapped rows are later downgraded from Good to Estimated.</p></li>
-<li><p>Sort by site and time and run the QC checks for the data type (see the
-sections below). The data type is read from the <em>first</em> row, so one
-call should contain a single data type.</p></li>
+<li><p>Sort by site, series and time and run the QC checks for the data type on
+each series (see the sections below).</p></li>
 <li><p>Derive <code>qc_value</code> (the accepted value, <code>NA</code> where Rejected) and stamp
 <code>qc_flagged_at</code>.</p></li>
-<li><p>Optionally estimate missing timesteps per site (<code>annotate_gaps</code>).</p></li>
+<li><p>Optionally estimate missing timesteps per site, summed over its series
+(<code>annotate_gaps</code>).</p></li>
 <li><p>Optionally write Silver files with <code><a href="silver_path.html">silver_path()</a></code>: one file per
 <code>dataset_id</code> and observation year (UTC), named after that dataset, so
 input covering several datasets or years is split accordingly. Existing

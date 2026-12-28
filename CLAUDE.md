@@ -80,9 +80,16 @@ Bronze paths follow:
 - WISKI stations can hold several series of one type; the trace code is
   part of the `dataset_id` (`WISKI_3401TH_H_sg_ds_20260115`) and
   selected with `read_bronze(trace = )`.
-  `download_hydrology(output = "disk")` adds a period + value-type trace
-  (e.g. `15min_instantaneous`) only when a station has several selected
-  measures of one data type.
+  `download_hydrology(output = "disk")` gives every measure but the
+  default one (15-minute; instantaneous for flow and level) a period +
+  value-type trace (e.g. `daily_mean`); the default keeps the plain id
+  (`trace = ""`).
+- A series is the `dataset_id` without its received date
+  (`.series_key()`). Overlap, quality checks and snapping all work per
+  series, never per site.
+- Site numbers are text. Read the register with `.read_register()` and
+  any other CSV that holds them with `colClasses`, or `031555` becomes
+  31555.
 - Every file written gets a provenance record in
   `<root>/register/hydrometric_data_register.csv`.
 
@@ -130,7 +137,7 @@ of which store tier data comes from.
 
 ### Read
 
-- `read_bronze(root, gauge_id, data_type, supplier_code, category, start, end, trace)`
+- `read_bronze(root, gauge_id, data_type, supplier_code, category, start, end, trace, period)`
   — Bronze → S7 object;
   [`read_bronze_multi()`](https://jonpaynea.github.io/reach.io/reference/read_bronze_multi.md),
   [`read_bronze_catchment()`](https://jonpaynea.github.io/reach.io/reference/read_bronze_catchment.md)

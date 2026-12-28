@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,33 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="reachio-030">reach.io 0.3.0<a class="anchor" aria-label="anchor" href="#reachio-030"></a></h2>
+<p>Six faults in which readings were lost, doubled, hidden or mixed.</p>
+<div class="section level3">
+<h3 id="fixes-0-3-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../reference/read_silver.html">read_silver()</a></code> returns each time once. A series received and promoted again came back with both copies. The latest receipt now wins, chosen before the quality filter. <code><a href="../reference/summarise_silver_coverage.html">summarise_silver_coverage()</a></code> counts the same way.</li>
+<li>Site numbers made only of digits keep a leading zero. <code>031555</code> became <code>31555</code> in <code><a href="../reference/build_gauge_registry.html">build_gauge_registry()</a></code> and in the catalogue functions.</li>
+<li>A download that fails part way says so in a warning, and the summary has a <code>missing</code> column with the dates. On disk, the download of that measure stops at the failure, so <code><a href="../reference/run_incremental.html">run_incremental()</a></code> carries on from there. It used to store the later years, and the gap was never filled.</li>
+<li>
+<code><a href="../reference/find_stations.html">find_stations()</a></code> finds stations whose EA identifier carries a reference, such as <code>&lt;uuid&gt;_589359</code>. That is 202 of the EA’s 4,739 15-minute series.</li>
+<li>Daily and 15-minute readings of one gauge are never filed as one series, even when downloaded in separate runs. A daily series no longer moves the start date of <code><a href="../reference/run_incremental.html">run_incremental()</a></code>.</li>
+<li>
+<code><a href="../reference/promote_to_silver.html">promote_to_silver()</a></code> works on one series at a time, so two WISKI traces at a site are both kept and checked separately. <code><a href="../reference/snap_offgrid_timestamps.html">snap_offgrid_timestamps()</a></code> does the same.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="what-changes-for-you-0-3-0">What changes for you<a class="anchor" aria-label="anchor" href="#what-changes-for-you-0-3-0"></a></h3>
+<ul><li>
+<strong>Rebuild any registry whose site numbers lost a zero.</strong> The stored file holds the short number.</li>
+<li>On disk, any measure but the default one (15-minute, and instantaneous for flow and level) now always has a trace, such as <code>"daily_mean"</code>. The default never does. Where a gauge holds both, use <code>read_bronze(trace = "")</code> for the default.</li>
+<li>A store that already holds both resolutions as one series stops with an error. Choose with the new <code>period</code> argument of <code><a href="../reference/read_bronze.html">read_bronze()</a></code> and <code><a href="../reference/read_silver.html">read_silver()</a></code>. Where both were downloaded on the same day the daily value replaced the 09:00 reading, so download that gauge again.</li>
+<li>
+<code><a href="../reference/read_silver.html">read_silver()</a></code> stops when a gauge holds several series, as <code><a href="../reference/read_bronze.html">read_bronze()</a></code> does. Choose with the new <code>trace</code> or <code>supplier_code</code>.</li>
+<li>
+<code><a href="../reference/promote_to_silver.html">promote_to_silver()</a></code> refuses a table with two data types.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.1" id="reachio-021">reach.io 0.2.1<a class="anchor" aria-label="anchor" href="#reachio-021"></a></h2>
 <ul><li>

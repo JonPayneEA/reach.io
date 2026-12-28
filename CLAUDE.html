@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,7 +97,9 @@
 <code>&lt;YYYY&gt;</code> is the <strong>observation</strong> year: every writer goes through <code>.write_bronze_by_year()</code> (<code>schema.R</code>), which splits by calendar year.</li>
 <li>Bronze is <strong>append-only</strong>. The <code>dataset_id</code> ends in the received date (<code>EA_39001_Q_20260115</code>), so re-ingesting on a later day adds files. <code><a href="reference/read_bronze.html">read_bronze()</a></code> resolves overlap by keeping the most recently received row per (series, timestamp). A second write of the same series and year on the SAME day lands on the same path and is <strong>merged</strong> into it (new rows win on duplicate timestamps), never replaced - an incremental run after a same-day backfill must not lose rows.</li>
 <li>Silver is filed by observation year too (<code>silver_path(..., year = )</code>); <code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> writes one file per <code>dataset_id</code> and year.</li>
-<li>WISKI stations can hold several series of one type; the trace code is part of the <code>dataset_id</code> (<code>WISKI_3401TH_H_sg_ds_20260115</code>) and selected with <code>read_bronze(trace = )</code>. <code>download_hydrology(output = "disk")</code> adds a period + value-type trace (e.g. <code>15min_instantaneous</code>) only when a station has several selected measures of one data type.</li>
+<li>WISKI stations can hold several series of one type; the trace code is part of the <code>dataset_id</code> (<code>WISKI_3401TH_H_sg_ds_20260115</code>) and selected with <code>read_bronze(trace = )</code>. <code>download_hydrology(output = "disk")</code> gives every measure but the default one (15-minute; instantaneous for flow and level) a period + value-type trace (e.g. <code>daily_mean</code>); the default keeps the plain id (<code>trace = ""</code>).</li>
+<li>A series is the <code>dataset_id</code> without its received date (<code>.series_key()</code>). Overlap, quality checks and snapping all work per series, never per site.</li>
+<li>Site numbers are text. Read the register with <code>.read_register()</code> and any other CSV that holds them with <code>colClasses</code>, or <code>031555</code> becomes 31555.</li>
 <li>Every file written gets a provenance record in <code>&lt;root&gt;/register/hydrometric_data_register.csv</code>.</li>
 </ul></div>
 <div class="section level3">
@@ -134,7 +136,7 @@
 <div class="section level3">
 <h3 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a></h3>
 <ul><li>
-<code>read_bronze(root, gauge_id, data_type, supplier_code, category, start, end, trace)</code> — Bronze → S7 object; <code><a href="reference/read_bronze_multi.html">read_bronze_multi()</a></code>, <code><a href="reference/read_bronze_catchment.html">read_bronze_catchment()</a></code>
+<code>read_bronze(root, gauge_id, data_type, supplier_code, category, start, end, trace, period)</code> — Bronze → S7 object; <code><a href="reference/read_bronze_multi.html">read_bronze_multi()</a></code>, <code><a href="reference/read_bronze_catchment.html">read_bronze_catchment()</a></code>
 </li>
 <li>
 <code><a href="reference/read_silver.html">read_silver()</a></code> / <code><a href="reference/read_silver_multi.html">read_silver_multi()</a></code> / <code><a href="reference/read_silver_catchment.html">read_silver_catchment()</a></code> — Silver → S7 object</li>

@@ -11,7 +11,7 @@ consistent with the output of download_hydrology()."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,8 @@ consistent with the output of <code><a href="download_hydrology.html">download_h
 <span>  category <span class="op">=</span> <span class="st">"hydrometric"</span>,</span>
 <span>  start <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  end <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  trace <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  trace <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  period <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -106,14 +107,22 @@ record.</p></dd>
 <dt id="arg-trace">trace<a class="anchor" aria-label="anchor" href="#arg-trace"></a></dt>
 <dd><p>Character or <code>NULL</code>. Series discriminator for gauges that hold
 several series of the same data type (e.g. WISKI <code>"sg"</code> and <code>"sg_ds"</code>
-stage). <code>NULL</code> is fine when the gauge has a single series; if several are
-present an error lists them.</p></dd>
+stage, or <code>"daily_mean"</code> from the EA). <code>""</code> is the series with no trace.
+<code>NULL</code> is fine when the gauge has a single series; if several are present an
+error lists them.</p></dd>
+
+
+<dt id="arg-period">period<a class="anchor" aria-label="anchor" href="#arg-period"></a></dt>
+<dd><p>Character or <code>NULL</code>. Keep only readings stored at this
+resolution, such as <code>"15min"</code> or <code>"daily"</code>. Needed only for stores written
+before version 0.3.0, where both could be filed as one series.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S7 object of the appropriate <code>FlodeHydroData</code> subclass
-(<a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeLevel_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeRainfall_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_Daily</a>, etc.),
+(<a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeFlow_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeLevel_15min</a>,
+<a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeRainfall_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeFlow_Daily</a>, etc.),
 depending on the data type and stored period. The <code>@readings</code> slot is
 a <code>data.table</code> with columns <code>dateTime</code>, <code>date</code>, <code>value</code>,
 <code>measure_notation</code>, <code>supplier_flag</code>, <code>site_id</code>, and <code>data_type</code>.</p>
@@ -148,8 +157,9 @@ another tier). Each failure to find data (no store, no such data type, no
 file for the gauge, nothing in the range) has its own message.</p>
 <p>If the series has more than one <code>trace</code> and none is chosen, the call stops
 and names the available traces rather than guessing. The S7 class comes from
-the stored <code>period</code> (or, if that is missing or inconsistent, the median
-timestep). Only 15-minute and daily series have a class; for any other
+the stored <code>period</code> (or, if that is missing, the median timestep). A series
+holding readings at two resolutions stops with an error until you choose one
+with <code>period</code>. Only 15-minute and daily series have a class; for any other
 period (e.g. hourly) a warning is issued and the plain <code>readings</code>
 <code>data.table</code> is returned instead of an S7 object. No QC or unit conversion
 is applied. See <code><a href="read_bronze_multi.html">read_bronze_multi()</a></code> and <code><a href="read_bronze_catchment.html">read_bronze_catchment()</a></code> to read

@@ -15,7 +15,10 @@ read_silver(
   start = NULL,
   end = NULL,
   min_quality = 1L,
-  cols = NULL
+  cols = NULL,
+  trace = NULL,
+  supplier_code = NULL,
+  period = NULL
 )
 ```
 
@@ -60,13 +63,24 @@ read_silver(
   to include in `@readings` beyond the defaults. `NULL` returns all
   columns.
 
+- trace, supplier_code:
+
+  Character or `NULL`. Which series to read, where the gauge holds
+  several of the data type. `trace = ""` is the series with no trace.
+
+- period:
+
+  Character or `NULL`. Keep only readings stored at this resolution,
+  such as `"15min"` or `"daily"`. Needed only where a store holds both
+  as one series.
+
 ## Value
 
 An S7 object of the appropriate `FlodeHydroData` subclass
-([FlodeFlow_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
-[FlodeLevel_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
-[FlodeRainfall_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
-[FlodeFlow_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+([reach.utils::FlodeFlow_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[reach.utils::FlodeLevel_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[reach.utils::FlodeRainfall_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[reach.utils::FlodeFlow_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
 etc.), depending on the data type and observed timestep. The `@readings`
 slot is a `data.table` containing `dateTime`, `date`, `value`
 (`qc_value`), `measure_notation`, `raw_value`, `supplier_flag`,
@@ -102,17 +116,19 @@ the series returned. `qc_value` is `NA` for Rejected rows, so with
 `min_quality = NULL` those rows have an `NA` `value` and the observation
 survives only in `raw_value`.
 
-Unlike
-[`read_bronze()`](https://jonpaynea.github.io/reach.io/reference/read_bronze.md),
-no de-duplication is performed: if a gauge has been promoted more than
-once, repeated timestamps will appear in `@readings`. Files are matched
-on the gauge ID alone, across all categories, since the Silver layout
-has no supplier level and there is no `trace` argument. The S7 class is
-chosen from the median timestep of the rows returned (15-minute or
-daily); for any other period a warning is issued and the plain
-`readings` `data.table` is returned instead of an S7 object. `cols` only
-chooses among the columns listed under Value; unknown names are ignored,
-and `dateTime`, `date`, `value` and `measure_notation` are always kept.
+If a series was received and promoted more than once, each time appears
+once, from the latest copy, as in
+[`read_bronze()`](https://jonpaynea.github.io/reach.io/reference/read_bronze.md).
+The latest copy is chosen before the quality filter, so a reading it
+rejects does not come back from an older one. Files are matched on the
+gauge ID and data type across all categories. A gauge that holds several
+series, from two WISKI traces or two suppliers, stops with an error that
+lists them until you choose one. The S7 class is chosen from the median
+timestep of the rows returned (15-minute or daily); for any other period
+a warning is issued and the plain `readings` `data.table` is returned
+instead of an S7 object. `cols` only chooses among the columns listed
+under Value; unknown names are ignored, and `dateTime`, `date`, `value`
+and `measure_notation` are always kept.
 
 ## Examples
 

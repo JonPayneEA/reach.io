@@ -11,7 +11,7 @@ on-grid readings already present for the same site:"><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,7 +87,8 @@ Unix time divided by 900 seconds, so every 15-minute boundary has a unique
 integer index and the comparison does not depend on time zone or on string
 formatting. For each off-grid row the nearest slot is found by rounding to
 the closest multiple of 900 seconds, and the slot is looked up (per
-<code>site_id</code>) in the set of slots already held by on-grid rows.</p>
+<code>site_id</code>, and per series where there is a <code>dataset_id</code>)
+in the set of slots already held by on-grid rows.</p>
 <p>Dropping rather than snapping when the slot is taken is deliberate: an
 off-grid reading next to a genuine on-grid reading is almost always a
 duplicate transmission or clock-drift copy, and keeping both would create

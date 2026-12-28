@@ -45,7 +45,8 @@ Unix time divided by 900 seconds, so every 15-minute boundary has a
 unique integer index and the comparison does not depend on time zone or
 on string formatting. For each off-grid row the nearest slot is found by
 rounding to the closest multiple of 900 seconds, and the slot is looked
-up (per `site_id`) in the set of slots already held by on-grid rows.
+up (per `site_id`, and per series where there is a `dataset_id`) in the
+set of slots already held by on-grid rows.
 
 Dropping rather than snapping when the slot is taken is deliberate: an
 off-grid reading next to a genuine on-grid reading is almost always a

@@ -206,10 +206,11 @@ promote_to_silver(
 
 - dedup:
 
-  Logical. If `TRUE` (default), duplicate `(site_id, timestamp)` rows
-  are removed before QC, keeping the last row per pair. A warning is
-  issued if any duplicates are found. Set `FALSE` to skip deduplication
-  (e.g. when the caller has already deduplicated).
+  Logical. If `TRUE` (default), readings of one series that share a
+  timestamp are reduced to one before QC: the one received last, or the
+  last row where they were received together. A warning is issued if any
+  duplicates are found. Set `FALSE` to skip this, for example when the
+  caller has already done it.
 
 - annotate_gaps:
 
@@ -235,23 +236,27 @@ The steps run in a fixed order, and the order matters:
 1.  Read the input (a Parquet path or a `data.table`; a table is copied
     so the caller's object is never modified).
 
-2.  De-duplicate on `(site_id, timestamp)`, keeping the last row, so the
-    QC checks never see two values for one instant.
+2.  Validate that the Bronze columns are present and that there is one
+    data type.
 
-3.  Validate that the Bronze columns are present.
+3.  De-duplicate each series on `timestamp`, keeping the row received
+    last, so the QC checks never see two values for one instant. A
+    series is the `dataset_id` without its received date, at one
+    `period`, so two WISKI traces at a site, or its daily and 15-minute
+    readings, are checked separately and both are kept.
 
 4.  Resolve off-grid 15-minute timestamps with
     [`snap_offgrid_timestamps()`](https://jonpaynea.github.io/reach.io/reference/snap_offgrid_timestamps.md);
     snapped rows are later downgraded from Good to Estimated.
 
-5.  Sort by site and time and run the QC checks for the data type (see
-    the sections below). The data type is read from the *first* row, so
-    one call should contain a single data type.
+5.  Sort by site, series and time and run the QC checks for the data
+    type on each series (see the sections below).
 
 6.  Derive `qc_value` (the accepted value, `NA` where Rejected) and
     stamp `qc_flagged_at`.
 
-7.  Optionally estimate missing timesteps per site (`annotate_gaps`).
+7.  Optionally estimate missing timesteps per site, summed over its
+    series (`annotate_gaps`).
 
 8.  Optionally write Silver files with
     [`silver_path()`](https://jonpaynea.github.io/reach.io/reference/silver_path.md):

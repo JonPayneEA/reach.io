@@ -191,11 +191,16 @@ Parameters are processed in the order given and, within a parameter,
 measures in the order returned by the lookup. A failed fetch for one
 measure (or one sync chunk) is reported as a message rather than an
 error: the loop carries on and the failure is recorded as `ok = FALSE`
-in `summary`. Errors while writing Parquet in disk mode are not caught.
-In sync mode a measure with one failed chunk still keeps the chunks that
-succeeded, so `ok = FALSE` can accompany partial data; always check
-`summary$ok` before treating a download as complete. `rows` counts rows
-fetched, and is `NA` for a failed batch job.
+in `summary`, with the dates not fetched in `missing`. A warning at the
+end names them. An error while writing Parquet is recorded in the same
+way.
+
+In sync mode a failed chunk leaves partial data. In memory you get every
+chunk that succeeded, with a gap. On disk the download of that measure
+stops at the failure and stores the record up to it, so that
+[`run_incremental()`](https://jonpaynea.github.io/reach.io/reference/run_incremental.md)
+carries on from there and leaves no gap. `rows` counts rows fetched, and
+is `NA` for a failed batch job.
 
 ### Memory mode
 
@@ -216,13 +221,12 @@ result list, so index it defensively; `summary` is always present.
   files (new values win for timestamps present in both).
 
 - A `dataset_id` carries the site and data type but not the period or
-  value type. When one run selects several measures of a data type at
-  the same station (for example with `period_name = "all"` or
-  `value_type = "all"`), each is given a trace built from its period and
-  value type (such as `"15min_instantaneous"`) so they are filed
-  separately instead of mixing in one file. Read one back with
-  `read_bronze(trace = )`. A station with a single selected measure
-  keeps the plain, trace-free `dataset_id`.
+  value type. The default measure (15-minute, and instantaneous for flow
+  and level) has the plain `dataset_id`. Any other has a trace built
+  from its period and value type, such as `"daily_mean"`, so the two are
+  never mixed in one file, whether you download them together or in
+  separate runs. Where a station holds more than one, choose with
+  `read_bronze(trace = )`; `trace = ""` is the plain series.
 
 - One provenance row per file written is appended to the Hydrometric
   Data Register at `register_path` (default

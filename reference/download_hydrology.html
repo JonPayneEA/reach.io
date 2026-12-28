@@ -15,7 +15,7 @@ is a very large request."><meta property="og:image" content="https://jonpaynea.g
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,10 +243,12 @@ name surfaces as "no measures" (or an error from <code><a href="get_measures.htm
 measures in the order returned by the lookup. A failed fetch for one
 measure (or one sync chunk) is reported as a message rather than an error:
 the loop carries on and the failure is recorded as <code>ok = FALSE</code> in
-<code>summary</code>. Errors while writing Parquet in disk mode are not caught. In
-sync mode a measure with one failed chunk still keeps the chunks that
-succeeded, so <code>ok = FALSE</code> can accompany partial data; always check
-<code>summary$ok</code> before treating a download as complete. <code>rows</code> counts rows
+<code>summary</code>, with the dates not fetched in <code>missing</code>. A warning at the end names
+them. An error while writing Parquet is recorded in the same way.</p>
+<p>In sync mode a failed chunk leaves partial data. In memory you get every chunk
+that succeeded, with a gap. On disk the download of that measure stops at the
+failure and stores the record up to it, so that <code><a href="run_incremental.html">run_incremental()</a></code> carries on
+from there and leaves no gap. <code>rows</code> counts rows
 fetched, and is <code>NA</code> for a failed batch job.</p>
 </div>
 
@@ -271,12 +273,12 @@ downloading the same series on a later day adds files, while repeating it
 on the same day merges the new rows into that day's files (new values
 win for timestamps present in both).</p></li>
 <li><p>A <code>dataset_id</code> carries the site and data type but not the period or value
-type. When one run selects several measures of a data type at the same
-station (for example with <code>period_name = "all"</code> or <code>value_type = "all"</code>),
-each is given a trace built from its period and value type (such as
-<code>"15min_instantaneous"</code>) so they are filed separately instead of mixing in
-one file. Read one back with <code>read_bronze(trace = )</code>. A station with a
-single selected measure keeps the plain, trace-free <code>dataset_id</code>.</p></li>
+type. The default measure (15-minute, and instantaneous for flow and level)
+has the plain <code>dataset_id</code>. Any other has a trace built from its period and
+value type, such as <code>"daily_mean"</code>, so the two are never mixed in one file,
+whether you download them together or in separate runs. Where a station holds
+more than one, choose with <code>read_bronze(trace = )</code>; <code>trace = ""</code> is the plain
+series.</p></li>
 <li><p>One provenance row per file written is appended to the Hydrometric Data
 Register at <code>register_path</code> (default
 <code>&lt;out_dir&gt;/register/hydrometric_data_register.csv</code>).</p></li>

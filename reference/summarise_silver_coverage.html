@@ -11,7 +11,7 @@ of QC flags (counts and percentage Good)."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,9 +84,9 @@ coverage summary. Returned invisibly.</p>
 read, then only <code>timestamp</code>, <code>site_id</code>, <code>data_type</code> and <code>qc_flag</code> are loaded.
 A file that cannot be read is skipped silently, so a corrupt file simply
 drops out of the totals.</p>
-<p>Counts are over the rows of every matching file. If the same observations
-were promoted more than once (Silver files are per received dataset) they
-are counted each time. <code>pct_good</code> is the share of all rows with <code>qc_flag == 1</code>
+<p>Each reading is counted once. If a series was received and promoted more than
+once, the latest copy counts, as in <code><a href="read_silver.html">read_silver()</a></code>. <code>pct_good</code> is the share of
+all rows with <code>qc_flag == 1</code>
 (rows with a missing flag stay in the denominator), rounded to one decimal.
 <code>start</code> and <code>end</code> are the first and last dates as <code>"YYYY-MM-DD"</code> text.
 Messages (not errors) are issued, with an empty table returned, when the
