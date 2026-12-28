@@ -34,6 +34,7 @@ install.packages(c("httr", "data.table", "arrow",
 
 # Optional: only needed for plotting helpers such as double_mass_plot()
 install.packages("ggplot2")
+remotes::install_github("JonPayneEA/reach.viz")
 
 # Install reach.io from source
 devtools::install("path/to/reach.io")
@@ -691,7 +692,7 @@ steps that cannot be automated.
 | `future.apply` | `future_lapply()` for backfill and incremental sync |
 | `parallel` | `detectCores()` default for `n_workers` |
 | `S7` | Typed classes for downloaded hydrometric data |
-| `ggplot2` *(suggested)* | Optional plots ([`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md), `compare_pe_sine(plot = TRUE)`) |
+| `ggplot2`, `reach.viz` *(suggested)* | Optional plots ([`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md), `compare_pe_sine(plot = TRUE)`) and their style |
 
 Dependency versions are pinned in `renv.lock`. Run `renv::restore()` to
 install the exact versions used during development.

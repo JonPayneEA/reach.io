@@ -13,7 +13,7 @@ and fitted series."><meta property="og:image" content="https://jonpaynea.github.
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,9 +82,9 @@ and fitted series.</p>
 
 
 <dt id="arg-plot">plot<a class="anchor" aria-label="anchor" href="#arg-plot"></a></dt>
-<dd><p>Logical. If <code>TRUE</code>, return a <code>ggplot2</code> plot instead of (in
-addition to) the numeric diagnostics. The plot is attached to the return
-list as element <code>$plot</code>. Default <code>FALSE</code>.</p></dd>
+<dd><p>Logical. If <code>TRUE</code>, also draw the two series with <code>ggplot2</code>, in
+the <code>reach.viz</code> style (both suggested packages). The plot is attached to
+the return list as element <code>$plot</code>. Default <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -120,12 +120,6 @@ observed mean, and <code>NA</code> when <code>pe</code> is constant. Dates need 
 or sorted, and <code>B</code>, <code>A</code> and <code>phi</code> are not validated beyond being used in the
 formula. The <code>fitted</code> element holds <code>date</code>, <code>observed</code> and the (floored)
 curve for every input row.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p>The <code>plot = TRUE</code> functionality will be moved to the <code>reach.viz</code>
-package in a future release. The diagnostic return values (<code>rmse</code>,
-<code>bias</code>, <code>r_squared</code>, <code>fitted</code>) will remain in <code>reach.io</code>.</p>
     </div>
 
     <div class="section level2">

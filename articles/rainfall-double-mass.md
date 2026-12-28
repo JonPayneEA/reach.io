@@ -76,7 +76,7 @@ p
 ![](rainfall-double-mass_files/figure-html/plot-1.png)
 
 The dotted blue line is a least-squares line through the origin, and the
-red point is a break date supplied by us (`markers`). Nothing is
+orange point is a break date supplied by us (`markers`). Nothing is
 detected automatically: the package draws the change you tell it about.
 
 ## Missing data are never zero

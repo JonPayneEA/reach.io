@@ -134,25 +134,20 @@ double_mass_plot(
 
 ## Value
 
-A `ggplot` object (requires the suggested package 'ggplot2'). The
-aligned, cumulative `data.table` used to build the plot is attached as
-`attr(p, "data")` (columns `dateTime`, `x_val`, `y_val`, `cum_x`,
-`cum_y`, the number of sources used `n_x`, `n_y`, and `local_slope` if
-requested). `attr(p, "diagnostics")` is a list describing the sources,
-the weights actually used, how many timestamps were left out and why,
-the overall gradient (final Y / final X), and any fitted line or marker
-segments.
+A `ggplot` object (requires the suggested packages 'ggplot2' and
+'reach.viz'). The aligned, cumulative `data.table` used to build the
+plot is attached as `attr(p, "data")` (columns `dateTime`, `x_val`,
+`y_val`, `cum_x`, `cum_y`, the number of sources used `n_x`, `n_y`, and
+`local_slope` if requested). `attr(p, "diagnostics")` is a list
+describing the sources, the weights actually used, how many timestamps
+were left out and why, the overall gradient (final Y / final X), and any
+fitted line or marker segments.
 
 ## Details
 
 Dashed reference lines are drawn at 1:1 and at ±(final Y − final X) to
 give a visual sense of overall balance and drift. They are visual
 guides, not a test of consistency.
-
-## Note
-
-This function will be moved to the `reach.viz` package in a future
-release and deprecated here once that package is available.
 
 ## Interpreting the curve
 
@@ -248,7 +243,7 @@ Convert level to flow before passing data to this function.
 ``` r
 # Rainfall-gauge double-mass check in millimetres: a target gauge against
 # the weighted mean of three reference gauges (synthetic data).
-if (requireNamespace("ggplot2", quietly = TRUE)) {
+if (requireNamespace("reach.viz", quietly = TRUE)) {
   set.seed(1)
   days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
   rain <- function(scale) {

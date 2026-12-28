@@ -19,7 +19,7 @@ and potential evaporation only, depth in millimetres (&quot;mm&quot;)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -181,7 +181,7 @@ They are supplied by you; no change points are detected automatically.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>ggplot</code> object (requires the suggested package 'ggplot2'). The
+    <p>A <code>ggplot</code> object (requires the suggested packages 'ggplot2' and 'reach.viz'). The
 aligned, cumulative <code>data.table</code> used to build the plot is attached as
 <code>attr(p, "data")</code> (columns <code>dateTime</code>, <code>x_val</code>, <code>y_val</code>, <code>cum_x</code>, <code>cum_y</code>,
 the number of sources used <code>n_x</code>, <code>n_y</code>, and <code>local_slope</code> if requested).
@@ -194,11 +194,6 @@ gradient (final Y / final X), and any fitted line or marker segments.</p>
     <p>Dashed reference lines are drawn at 1:1 and at ±(final Y − final X)
 to give a visual sense of overall balance and drift. They are visual guides,
 not a test of consistency.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p>This function will be moved to the <code>reach.viz</code> package in a future
-release and deprecated here once that package is available.</p>
     </div>
     <div class="section level2">
     <h2 id="interpreting-the-curve">Interpreting the curve<a class="anchor" aria-label="anchor" href="#interpreting-the-curve"></a></h2>
@@ -297,7 +292,7 @@ handled. Convert level to flow before passing data to this function.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Rainfall-gauge double-mass check in millimetres: a target gauge against</span></span></span>
 <span class="r-in"><span><span class="co"># the weighted mean of three reference gauges (synthetic data).</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"reach.viz"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="st">"2022-01-01"</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span> <span class="op">+</span> <span class="fl">86400</span> <span class="op">*</span> <span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">364</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">rain</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">scale</span><span class="op">)</span> <span class="op">{</span></span></span>

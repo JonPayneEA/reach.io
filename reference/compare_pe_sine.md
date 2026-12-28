@@ -38,9 +38,9 @@ compare_pe_sine(pe, dates, B, A, phi, plot = FALSE)
 
 - plot:
 
-  Logical. If `TRUE`, return a `ggplot2` plot instead of (in addition
-  to) the numeric diagnostics. The plot is attached to the return list
-  as element `$plot`. Default `FALSE`.
+  Logical. If `TRUE`, also draw the two series with `ggplot2`, in the
+  `reach.viz` style (both suggested packages). The plot is attached to
+  the return list as element `$plot`. Default `FALSE`.
 
 ## Value
 
@@ -83,12 +83,6 @@ observed mean, and `NA` when `pe` is constant. Dates need not be
 contiguous or sorted, and `B`, `A` and `phi` are not validated beyond
 being used in the formula. The `fitted` element holds `date`, `observed`
 and the (floored) curve for every input row.
-
-## Note
-
-The `plot = TRUE` functionality will be moved to the `reach.viz` package
-in a future release. The diagnostic return values (`rmse`, `bias`,
-`r_squared`, `fitted`) will remain in `reach.io`.
 
 ## Examples
 

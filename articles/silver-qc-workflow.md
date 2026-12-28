@@ -394,22 +394,23 @@ dt[qc_flag > 1L, .(timestamp, raw_value, qc_value, qc_flag, qc_y_code)]
 ``` r
 
 library(ggplot2)
+library(reach.viz)
 
 dt <- read_silver("data/hydrometric", "39001", "Q",
                   start = "2023-03-01", end = "2023-04-01",
                   min_quality = NULL)@readings
 
 ggplot(dt, aes(x = dateTime)) +
-  geom_line(aes(y = raw_value), colour = "#AAAAAA", linewidth = 0.4) +
-  geom_line(aes(y = qc_value),  colour = "#005EB8", linewidth = 0.8,
+  geom_line(aes(y = raw_value), colour = flood_colours("reference"), linewidth = 0.4) +
+  geom_line(aes(y = qc_value),  colour = flood_colours("observed"), linewidth = 0.8,
             na.rm = TRUE) +
   labs(
     title    = "Raw vs QC-accepted flow",
-    subtitle = "Grey = raw Bronze value; Blue = qc_value (NA gaps = Rejected)",
+    subtitle = "Grey: raw Bronze value. Black: qc_value (gaps are Rejected)",
     x        = NULL,
     y        = "Flow (m\u00b3/s)"
   ) +
-  theme_bw()
+  theme_flood()
 ```
 
 ------------------------------------------------------------------------
@@ -476,8 +477,9 @@ daily <- long_dt[, .(mean_flow = mean(value, na.rm = TRUE)), by = .(site_id, dat
 ggplot(daily, aes(x = date, y = mean_flow, colour = site_id)) +
   geom_line(linewidth = 0.6) +
   labs(title = "Daily mean flow — Thames Upper catchment",
-       x = NULL, y = "Flow (m\u00b3/s)", colour = "Gauge") +
-  theme_bw()
+       x = NULL, y = "Flow (m\u00b3/s)") +
+  scale_colour_flood() +
+  theme_flood()
 ```
 
 ------------------------------------------------------------------------
