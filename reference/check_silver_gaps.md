@@ -40,14 +40,14 @@ invisibly.
 
 Same method as
 [`check_gaps()`](https://jonpaynea.github.io/reach.io/reference/check_gaps.md)
-but for the Silver tier: timestamps are pooled from every file found
-under `<root>/silver` whose path contains `/<data_type>/` and
-`_<site_id>_` (any category), duplicates are removed, and a regular grid
-from the first to the last timestamp is compared with what was found.
-Differences from the Bronze version: the register is never consulted, so
-the interval comes from `expected_interval` or, failing that, the median
-observed spacing (reported in a message); and files that cannot be read
-are skipped silently.
+but for the Silver tier: timestamps are pooled from every Silver file of
+the site and data type (any category, supplier or trace), duplicates are
+removed, and a regular grid from the first to the last timestamp is
+compared with what was found. Differences from the Bronze version: the
+register is never consulted, so the interval comes from
+`expected_interval` or, failing that, the median observed spacing
+(reported in a message); and files that cannot be read are skipped
+silently.
 
 A grid step is present only on an exact timestamp match, so off-grid
 timestamps leave the steps around them reported as missing (see

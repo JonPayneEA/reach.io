@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,17 +46,13 @@
 <div class="section level3">
 <h3 id="silver-tier-processing">Silver Tier Processing<a class="anchor" aria-label="anchor" href="#silver-tier-processing"></a></h3>
 <blockquote>
-<p><code>silver.R</code> 🚧 <strong>In Development</strong> — skeleton implementation, not for operational use</p>
+<p><code>silver.R</code>: built. <code>DATA_CHECKS.md</code> lists every check, its limit and how the limits behave on real gauges.</p>
 </blockquote>
-<p>The Medallion Architecture is defined but only the Bronze tier is currently implemented. Silver tier processing introduces:</p>
-<ul><li>
-<code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> — Quality-controlled promotion of Bronze Parquet data</li>
-<li>
-<code><a href="reference/silver_path.html">silver_path()</a></code> — Framework-compliant Silver file path builder</li>
-<li>QC flagging: negative values, relative spikes, absolute spikes, sudden drops, recurrent fluctuations, low- and high-flow truncations</li>
-<li>Unit normalisation (e.g. stage → flow via rating curves) — planned</li>
-<li>Gap detection and annotation — planned</li>
-<li>Deduplication baked into the promotion step (currently deferred to read time) — planned</li>
+<p><code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> checks flow, level and rain, removes duplicates, carries over the EA’s own flags and counts gaps. What is left:</p>
+<ul><li>Unit normalisation, such as stage to flow by rating curve</li>
+<li>Limits not yet set against real data: spikes, drops, rates of change and rain depths</li>
+<li>Limits for hourly and daily level and flow</li>
+<li>The checks listed as planned below</li>
 </ul><div class="section level4">
 <h4 id="qc-flag-definitions-silver-schema">QC flag definitions (Silver schema)<a class="anchor" aria-label="anchor" href="#qc-flag-definitions-silver-schema"></a></h4>
 <table class="table"><colgroup><col width="21%"><col width="32%"><col width="46%"></colgroup><thead><tr><th>Flag</th>
@@ -66,10 +62,10 @@
 <td>No anomaly detected</td>
 <td><code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code></td>
 </tr><tr><td>2 — Estimated</td>
-<td>Manually corrected or gap-filled value</td>
-<td>Manual / downstream</td>
+<td>Timestamp snapped, gap filled, or marked Estimated by the supplier</td>
+<td><code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code></td>
 </tr><tr><td>3 — Suspect</td>
-<td>Anomaly detected; value may still be plausible</td>
+<td>Anomaly detected, or marked Suspect by the supplier; value may still be plausible</td>
 <td><code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code></td>
 </tr><tr><td>4 — Rejected</td>
 <td>Value almost certainly erroneous</td>
@@ -81,103 +77,27 @@
 <p>A set of automated checks applied per gauge, parameterised by data type. Checks are composable and threshold values are overridable.</p>
 <div class="section level5">
 <h5 id="flow-q">Flow (Q)<a class="anchor" aria-label="anchor" href="#flow-q"></a></h5>
-<table class="table"><colgroup><col width="22%"><col width="22%"><col width="25%"><col width="29%"></colgroup><thead><tr><th>Check</th>
-<th>Logic</th>
-<th>Y-code</th>
-<th>QC Flag</th>
-</tr></thead><tbody><tr><td>Negative value</td>
-<td>
-<code>value &lt; 0</code> where tidal influence absent</td>
-<td>1</td>
-<td>4 (Rejected)</td>
-</tr><tr><td>Relative spike</td>
-<td>
-<code>(value − lag) / lag ≥ ratio</code> where <code>lag &gt; min_baseline</code>
-</td>
-<td>2</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Absolute spike</td>
-<td>
-<code>diff &gt; median + k × MAD(diff series)</code> and <code>diff &gt; 50% of lag</code> where <code>value &gt; min_spike_flow</code>, then half lost again within 3 steps</td>
-<td>3</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Drop</td>
-<td>
-<code>(lag − value) / lag &gt; ratio</code> where <code>lag &gt; min_flow_for_drop</code>
-</td>
-<td>4</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Fluctuation</td>
-<td>≥ N direction reversals in rolling window of M steps</td>
-<td>5</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Truncated low</td>
-<td>Run of ≥ N identical values at or below Q10 of series</td>
-<td>6</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Truncated high</td>
-<td>Run of ≥ N identical values at or above Q90 of series</td>
-<td>7</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Rel + abs spike</td>
-<td>Codes 2 and 3 coincide</td>
-<td>8</td>
-<td>4 (Rejected)</td>
-</tr><tr><td>Drop + neg/trunc</td>
-<td>Code 4 coincides with code 1 or 6</td>
-<td>9</td>
-<td>4 (Rejected)</td>
-</tr></tbody></table><blockquote>
+<blockquote>
 <p><strong>Note on <code>allow_negative</code>:</strong> Negative flow is physically valid in some settings (ultrasonic gauges, tidal reaches). <code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> accepts <code>allow_negative = TRUE</code> to suppress the negative-value check; tests cover both cases.</p>
 </blockquote>
 <p>The Y-digit code scheme and priority rules follow the UK-Flow15 framework (see Option B below). Only the traditional Y-digit checks are automated; the X-digit (NRFA cross-validation) and Z-digit (high-flow plausibility) require external reference data and are reserved for manual or downstream annotation.</p>
 </div>
 <div class="section level5">
-<h5 id="stage--level-h--planned">Stage / Level (H) — planned<a class="anchor" aria-label="anchor" href="#stage--level-h--planned"></a></h5>
-<table class="table"><colgroup><col width="27%"><col width="31%"><col width="40%"></colgroup><thead><tr><th>Test</th>
+<h5 id="checks-still-planned">Checks still planned<a class="anchor" aria-label="anchor" href="#checks-still-planned"></a></h5>
+<table class="table"><colgroup><col width="21%"><col width="21%"><col width="25%"><col width="32%"></colgroup><thead><tr><th>Data</th>
+<th>Test</th>
 <th>Logic</th>
 <th>QC Flag</th>
-</tr></thead><tbody><tr><td>Plausible range</td>
-<td>Outside <code>[min_datum, max_credible]</code> for that station</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Spike detection</td>
-<td>Sudden large jump then return (debris, ice, sensor contact)</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Rate of change</td>
-<td>Rivers rise and fall at physically bounded rates</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Flat-lining</td>
-<td>Identical value over extended period (frozen/stuck sensor)</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Stage–flow consistency</td>
+</tr></thead><tbody><tr><td>Level and flow</td>
+<td>Stage–flow consistency</td>
 <td>Level rising while flow drops (or vice versa) sustained</td>
 <td>3 (Suspect)</td>
-</tr><tr><td>Datum shift detection</td>
-<td>Persistent step-change offset (sensor moved or recalibrated)</td>
-<td>3 (Suspect) / 2 (Estimated)</td>
-</tr></tbody></table></div>
-<div class="section level5">
-<h5 id="rainfall-p--planned">Rainfall (P) — planned<a class="anchor" aria-label="anchor" href="#rainfall-p--planned"></a></h5>
-<table class="table"><colgroup><col width="27%"><col width="31%"><col width="40%"></colgroup><thead><tr><th>Test</th>
-<th>Logic</th>
-<th>QC Flag</th>
-</tr></thead><tbody><tr><td>Non-negative</td>
-<td>
-<code>value &lt; 0</code> (reset or overflow artifact)</td>
-<td>4 (Rejected) or corrected</td>
-</tr><tr><td>Intensity cap</td>
-<td>15-min value &gt; credible intensity (e.g. &gt;50 mm/15 min)</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Daily accumulation cap</td>
-<td>Rolling 24 h total &gt; ~300 mm (UK context)</td>
-<td>3 (Suspect)</td>
-</tr><tr><td>Extended dry run</td>
+</tr><tr><td>Rainfall</td>
+<td>Extended dry run</td>
 <td>Long zero sequences during known wet periods (blocked gauge)</td>
 <td>3 (Suspect)</td>
-</tr><tr><td>Gauge reset handling</td>
-<td>Negative increments from tipping bucket counter overflow</td>
-<td>Correct or flag</td>
-</tr><tr><td>Temporal consistency</td>
+</tr><tr><td>Rainfall</td>
+<td>Temporal consistency</td>
 <td>Rain at site while all neighbouring gauges show zero</td>
 <td>3 (Suspect)</td>
 </tr></tbody></table></div>
@@ -505,7 +425,6 @@
 <blockquote>
 <p><strong>Status:</strong> <code><a href="reference/read_bronze.html">read_bronze()</a></code> / <code><a href="reference/read_bronze_multi.html">read_bronze_multi()</a></code> / <code><a href="reference/read_bronze_catchment.html">read_bronze_catchment()</a></code> and <code><a href="reference/read_silver.html">read_silver()</a></code> / <code><a href="reference/read_silver_multi.html">read_silver_multi()</a></code> / <code><a href="reference/read_silver_catchment.html">read_silver_catchment()</a></code> are implemented. <code>read_gold()</code> remains to do. Quality control stays in this package.</p>
 </blockquote>
-<p>Currently there is no way to read data back out of the Silver or Gold stores. The Bronze tier has <code><a href="reference/download_hydrology.html">download_hydrology()</a></code> for fetching from external APIs but nothing equivalent for reading QC’d or derived data from the local store. Retrieval functions should follow the same S7 class conventions as the rest of the package and support efficient lazy reads via Arrow for large date ranges.</p>
 <div class="section level4">
 <h4 id="silver-retrieval">Silver Retrieval<a class="anchor" aria-label="anchor" href="#silver-retrieval"></a></h4>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">

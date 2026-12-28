@@ -15,7 +15,7 @@ is a very large request."><meta property="og:image" content="https://jonpaynea.g
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -257,8 +257,9 @@ fetched, and is <code>NA</code> for a failed batch job.</p>
 
 
 <p>Each parameter's readings are combined across measures and wrapped in the
-S7 class for that parameter and period (see <code><a href="https://rdrr.io/pkg/reach.utils/man/series_class.html" class="external-link">reach.utils::series_class()</a></code>); if no class
-exists for the combination a plain <code>data.table</code> is returned with a warning.
+S7 class for that parameter and period (see <code><a href="https://rdrr.io/pkg/reach.utils/man/series_class.html" class="external-link">reach.utils::series_class()</a></code>), or a
+<a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeSeries</a> where none is named. With <code>period_name = "all"</code> a plain
+<code>data.table</code> is returned with a warning.
 A parameter with no data is simply absent from the result list, so index it
 defensively; <code>summary</code> is always present.</p>
 </div>

@@ -15,7 +15,7 @@ qc_y_code, and qc_flagged_at."><meta property="og:image" content="https://jonpay
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +72,8 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  min_flow_for_drop <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  fluctuation_window <span class="op">=</span> <span class="fl">8L</span>,</span>
 <span>  fluctuation_min_reversals <span class="op">=</span> <span class="fl">4L</span>,</span>
-<span>  truncation_min_run <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>  fluctuation_min_swing <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  truncation_min_run <span class="op">=</span> <span class="fl">96L</span>,</span>
 <span>  truncation_low_quantile <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  truncation_high_quantile <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  min_datum <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>,</span>
@@ -82,15 +83,17 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  min_spike_rise_m <span class="op">=</span> <span class="fl">0.2</span>,</span>
 <span>  max_rise_per_step <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  max_fall_per_step <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  flatline_min_run <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>  flatline_min_run <span class="op">=</span> <span class="fl">96L</span>,</span>
 <span>  shift_window <span class="op">=</span> <span class="fl">24L</span>,</span>
 <span>  shift_threshold <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  shift_max_range <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  max_intensity_15min <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  max_daily_mm <span class="op">=</span> <span class="fl">300</span>,</span>
-<span>  steps_per_day <span class="op">=</span> <span class="fl">96L</span>,</span>
+<span>  steps_per_day <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reset_spike_k <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  reset_return_window <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  min_reset_mm <span class="op">=</span> <span class="fl">25</span>,</span>
+<span>  use_supplier_flag <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  write_output <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  dedup <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  annotate_gaps <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -172,9 +175,14 @@ fluctuation detection. Default 8 (two hours).</p></dd>
 the window to flag fluctuation. Default 4.</p></dd>
 
 
+<dt id="arg-fluctuation-min-swing">fluctuation_min_swing<a class="anchor" aria-label="anchor" href="#arg-fluctuation-min-swing"></a></dt>
+<dd><p>Numeric. Smallest change that counts towards a
+fluctuation, as a fraction of the flow. Default 0.05.</p></dd>
+
+
 <dt id="arg-truncation-min-run">truncation_min_run<a class="anchor" aria-label="anchor" href="#arg-truncation-min-run"></a></dt>
 <dd><p>Integer. Minimum consecutive identical values
-to flag a truncation. Default 4 (one hour).</p></dd>
+to flag a truncation. Default 96 (24 hours). Zero is never flagged.</p></dd>
 
 
 <dt id="arg-truncation-low-quantile">truncation_low_quantile<a class="anchor" aria-label="anchor" href="#arg-truncation-low-quantile"></a></dt>
@@ -214,22 +222,27 @@ and fall per timestep for the level rate-of-change check. Default 0.5.</p></dd>
 
 <dt id="arg-flatline-min-run">flatline_min_run<a class="anchor" aria-label="anchor" href="#arg-flatline-min-run"></a></dt>
 <dd><p>Integer. Minimum run length of identical level
-values to flag as a flatline. Default 4.</p></dd>
+values to flag as a flatline. Default 96 (24 hours).</p></dd>
 
 
 <dt id="arg-shift-window">shift_window<a class="anchor" aria-label="anchor" href="#arg-shift-window"></a></dt>
-<dd><p>Integer. Width (timesteps) of each window compared by
-the datum-shift check. Default 24.</p></dd>
+<dd><p>Integer. Readings the datum-shift check looks at on each side
+of a step. Default 24.</p></dd>
 
 
 <dt id="arg-shift-threshold">shift_threshold<a class="anchor" aria-label="anchor" href="#arg-shift-threshold"></a></dt>
-<dd><p>Numeric. Minimum median difference between windows
-(same units as the stage) to flag a datum shift. Default 0.1.</p></dd>
+<dd><p>Numeric. Smallest single step (same units as the stage) to
+flag as a datum shift. Default 0.1.</p></dd>
+
+
+<dt id="arg-shift-max-range">shift_max_range<a class="anchor" aria-label="anchor" href="#arg-shift-max-range"></a></dt>
+<dd><p>Numeric. How far the level may range on each side of the
+step, as a fraction of it. Default 0.5.</p></dd>
 
 
 <dt id="arg-max-intensity-min">max_intensity_15min<a class="anchor" aria-label="anchor" href="#arg-max-intensity-min"></a></dt>
 <dd><p>Numeric. Credible maximum rainfall intensity
-(mm per 15 minutes). Default 50.</p></dd>
+(mm per 15 minutes). Default 50. Not applied to hourly or daily rain.</p></dd>
 
 
 <dt id="arg-max-daily-mm">max_daily_mm<a class="anchor" aria-label="anchor" href="#arg-max-daily-mm"></a></dt>
@@ -238,7 +251,9 @@ Default 300.</p></dd>
 
 
 <dt id="arg-steps-per-day">steps_per_day<a class="anchor" aria-label="anchor" href="#arg-steps-per-day"></a></dt>
-<dd><p>Integer. Timesteps per 24 hours. Default 96.</p></dd>
+<dd><p>Integer or <code>NULL</code>. Timesteps per 24 hours, for the daily
+rainfall limit. <code>NULL</code> (default) works it out from the series: 96 for 15-minute
+rain, 1 for daily.</p></dd>
 
 
 <dt id="arg-reset-spike-k">reset_spike_k<a class="anchor" aria-label="anchor" href="#arg-reset-spike-k"></a></dt>
@@ -253,7 +268,13 @@ marks a gauge reset. Default 2.</p></dd>
 
 <dt id="arg-min-reset-mm">min_reset_mm<a class="anchor" aria-label="anchor" href="#arg-min-reset-mm"></a></dt>
 <dd><p>Numeric (mm per 15 minutes). Smallest rainfall the
-gauge-reset check flags. Default 25.</p></dd>
+gauge-reset check flags. Default 25. Not applied to hourly or daily rain.</p></dd>
+
+
+<dt id="arg-use-supplier-flag">use_supplier_flag<a class="anchor" aria-label="anchor" href="#arg-use-supplier-flag"></a></dt>
+<dd><p>Logical. If <code>TRUE</code> (default), a reading whose
+<code>supplier_flag</code> is <code>"Suspect"</code> or <code>"Estimated"</code> gets at least that flag. Set
+<code>FALSE</code> to go by the checks alone.</p></dd>
 
 
 <dt id="arg-write-output">write_output<a class="anchor" aria-label="anchor" href="#arg-write-output"></a></dt>
@@ -299,7 +320,10 @@ both are kept.</p></li>
 <li><p>Resolve off-grid 15-minute timestamps with <code><a href="snap_offgrid_timestamps.html">snap_offgrid_timestamps()</a></code>;
 snapped rows are later downgraded from Good to Estimated.</p></li>
 <li><p>Sort by site, series and time and run the QC checks for the data type on
-each series (see the sections below).</p></li>
+each series (see the sections below).
+Where steps are missing, readings either side of the gap are not compared.</p></li>
+<li><p>Lower the flag of a reading its supplier marked Estimated or Suspect
+(<code>use_supplier_flag</code>).</p></li>
 <li><p>Derive <code>qc_value</code> (the accepted value, <code>NA</code> where Rejected) and stamp
 <code>qc_flagged_at</code>.</p></li>
 <li><p>Optionally estimate missing timesteps per site, summed over its series
@@ -336,7 +360,24 @@ plausible. Y-digit codes 2–7.</p></dd>
 1 (negative), 8 (rel + abs spike), or 9 (drop + neg/trunc_low).</p></dd>
 
 
-</dl></div>
+</dl><p>A missing reading (<code>NA</code>) has no flag and no anomaly code: it was not checked, so
+it is not Good.</p>
+<p>A flag of Estimated or Suspect with an anomaly code of 0 comes from the
+supplier, as <code>supplier_flag</code> shows, or from a snapped timestamp.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="where-the-limits-come-from">Where the limits come from<a class="anchor" aria-label="anchor" href="#where-the-limits-come-from"></a></h2>
+
+
+<p>The default limits for flat runs, datum shifts, fluctuations and daily rain were
+set in December 2026 on 30 level, 30 flow and 8 rain gauges picked at random from
+the EA Hydrology API, for the water years starting 2021 (a drought) and 2023 (a
+wet one). <code>DATA_CHECKS.md</code> in the repository has the results. The other limits
+have not been tested that widely.</p>
+<p>The level and flow limits count readings, not hours, and suit 15-minute data. Set
+<code>flatline_min_run</code>, <code>truncation_min_run</code> and the limits per step yourself for
+hourly or daily series.</p>
+    </div>
     <div class="section level2">
     <h2 id="what-a-flag-does">What a flag does<a class="anchor" aria-label="anchor" href="#what-a-flag-does"></a></h2>
 

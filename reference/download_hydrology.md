@@ -206,10 +206,12 @@ is `NA` for a failed batch job.
 
 Each parameter's readings are combined across measures and wrapped in
 the S7 class for that parameter and period (see
-[`reach.utils::series_class()`](https://rdrr.io/pkg/reach.utils/man/series_class.html));
-if no class exists for the combination a plain `data.table` is returned
-with a warning. A parameter with no data is simply absent from the
-result list, so index it defensively; `summary` is always present.
+[`reach.utils::series_class()`](https://rdrr.io/pkg/reach.utils/man/series_class.html)),
+or a
+[reach.utils::FlodeSeries](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html)
+where none is named. With `period_name = "all"` a plain `data.table` is
+returned with a warning. A parameter with no data is simply absent from
+the result list, so index it defensively; `summary` is always present.
 
 ### Disk mode
 

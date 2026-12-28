@@ -32,12 +32,11 @@ catalogue. Returned invisibly.
 Only file names and directories are inspected: no Parquet file is opened
 and the register is not used. Silver files are expected at
 `<root>/silver/<category>/<data_type>/<YYYY>/<dataset_id>.parquet`, and
-the year folder is the year the Bronze data was *received* (the end of
-the `dataset_id`), not an observation year, so `year_min` and `year_max`
-are ingest years. `site_id` is taken as the second underscore-separated
-field of the file name (`EA_39001_Q_20240101` gives `39001`), so site
-ids that themselves contain an underscore are mis-parsed. Paths of the
-wrong depth or with too few name fields are skipped without comment.
+the year folder is the year of the readings, so `year_min` and
+`year_max` are the first and last years observed. `site_id` is what
+stands between the supplier and the data type in the file name
+(`EA_39001_Q_20240101` gives `39001`), so it may hold underscores. Files
+of the wrong depth or with any other name are skipped without comment.
 
 `file_count` is the number of Parquet files, not rows. Messages (not
 errors) are issued, with an empty table returned, when there is no

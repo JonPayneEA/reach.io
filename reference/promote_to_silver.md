@@ -24,7 +24,8 @@ promote_to_silver(
   min_flow_for_drop = 1,
   fluctuation_window = 8L,
   fluctuation_min_reversals = 4L,
-  truncation_min_run = 4L,
+  fluctuation_min_swing = 0.05,
+  truncation_min_run = 96L,
   truncation_low_quantile = 0.1,
   truncation_high_quantile = 0.9,
   min_datum = -Inf,
@@ -34,15 +35,17 @@ promote_to_silver(
   min_spike_rise_m = 0.2,
   max_rise_per_step = 0.5,
   max_fall_per_step = 0.5,
-  flatline_min_run = 4L,
+  flatline_min_run = 96L,
   shift_window = 24L,
   shift_threshold = 0.1,
+  shift_max_range = 0.5,
   max_intensity_15min = 50,
   max_daily_mm = 300,
-  steps_per_day = 96L,
+  steps_per_day = NULL,
   reset_spike_k = 10,
   reset_return_window = 2L,
   min_reset_mm = 25,
+  use_supplier_flag = TRUE,
   write_output = TRUE,
   dedup = TRUE,
   annotate_gaps = TRUE
@@ -120,10 +123,15 @@ promote_to_silver(
   Integer. Minimum direction reversals in the window to flag
   fluctuation. Default 4.
 
+- fluctuation_min_swing:
+
+  Numeric. Smallest change that counts towards a fluctuation, as a
+  fraction of the flow. Default 0.05.
+
 - truncation_min_run:
 
   Integer. Minimum consecutive identical values to flag a truncation.
-  Default 4 (one hour).
+  Default 96 (24 hours). Zero is never flagged.
 
 - truncation_low_quantile:
 
@@ -159,22 +167,27 @@ promote_to_silver(
 - flatline_min_run:
 
   Integer. Minimum run length of identical level values to flag as a
-  flatline. Default 4.
+  flatline. Default 96 (24 hours).
 
 - shift_window:
 
-  Integer. Width (timesteps) of each window compared by the datum-shift
-  check. Default 24.
+  Integer. Readings the datum-shift check looks at on each side of a
+  step. Default 24.
 
 - shift_threshold:
 
-  Numeric. Minimum median difference between windows (same units as the
-  stage) to flag a datum shift. Default 0.1.
+  Numeric. Smallest single step (same units as the stage) to flag as a
+  datum shift. Default 0.1.
+
+- shift_max_range:
+
+  Numeric. How far the level may range on each side of the step, as a
+  fraction of it. Default 0.5.
 
 - max_intensity_15min:
 
   Numeric. Credible maximum rainfall intensity (mm per 15 minutes).
-  Default 50.
+  Default 50. Not applied to hourly or daily rain.
 
 - max_daily_mm:
 
@@ -182,7 +195,9 @@ promote_to_silver(
 
 - steps_per_day:
 
-  Integer. Timesteps per 24 hours. Default 96.
+  Integer or `NULL`. Timesteps per 24 hours, for the daily rainfall
+  limit. `NULL` (default) works it out from the series: 96 for 15-minute
+  rain, 1 for daily.
 
 - reset_spike_k:
 
@@ -197,7 +212,13 @@ promote_to_silver(
 - min_reset_mm:
 
   Numeric (mm per 15 minutes). Smallest rainfall the gauge-reset check
-  flags. Default 25.
+  flags. Default 25. Not applied to hourly or daily rain.
+
+- use_supplier_flag:
+
+  Logical. If `TRUE` (default), a reading whose `supplier_flag` is
+  `"Suspect"` or `"Estimated"` gets at least that flag. Set `FALSE` to
+  go by the checks alone.
 
 - write_output:
 
@@ -250,15 +271,19 @@ The steps run in a fixed order, and the order matters:
     snapped rows are later downgraded from Good to Estimated.
 
 5.  Sort by site, series and time and run the QC checks for the data
-    type on each series (see the sections below).
+    type on each series (see the sections below). Where steps are
+    missing, readings either side of the gap are not compared.
 
-6.  Derive `qc_value` (the accepted value, `NA` where Rejected) and
+6.  Lower the flag of a reading its supplier marked Estimated or Suspect
+    (`use_supplier_flag`).
+
+7.  Derive `qc_value` (the accepted value, `NA` where Rejected) and
     stamp `qc_flagged_at`.
 
-7.  Optionally estimate missing timesteps per site, summed over its
+8.  Optionally estimate missing timesteps per site, summed over its
     series (`annotate_gaps`).
 
-8.  Optionally write Silver files with
+9.  Optionally write Silver files with
     [`silver_path()`](https://jonpaynea.github.io/reach.io/reference/silver_path.md):
     one file per `dataset_id` and observation year (UTC), named after
     that dataset, so input covering several datasets or years is split
@@ -292,6 +317,25 @@ automatically; they can be added to the output manually via the
 
   Value is almost certainly erroneous. Y-digit codes 1 (negative), 8
   (rel + abs spike), or 9 (drop + neg/trunc_low).
+
+A missing reading (`NA`) has no flag and no anomaly code: it was not
+checked, so it is not Good.
+
+A flag of Estimated or Suspect with an anomaly code of 0 comes from the
+supplier, as `supplier_flag` shows, or from a snapped timestamp.
+
+## Where the limits come from
+
+The default limits for flat runs, datum shifts, fluctuations and daily
+rain were set in December 2026 on 30 level, 30 flow and 8 rain gauges
+picked at random from the EA Hydrology API, for the water years starting
+2021 (a drought) and 2023 (a wet one). `DATA_CHECKS.md` in the
+repository has the results. The other limits have not been tested that
+widely.
+
+The level and flow limits count readings, not hours, and suit 15-minute
+data. Set `flatline_min_run`, `truncation_min_run` and the limits per
+step yourself for hourly or daily series.
 
 ## What a flag does
 

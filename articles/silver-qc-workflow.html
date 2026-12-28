@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -210,6 +210,13 @@ stops the promotion, no reading is removed for its flag, and
 later: a Rejected reading has <code>NA</code> in <code>qc_value</code>,
 and <code><a href="../reference/read_silver.html">read_silver()</a></code> leaves out Suspect and Rejected readings
 unless you ask for them (section 4.1).</p>
+<p>The EA’s own flag counts too. A reading it marks Suspect or Estimated
+gets at least that flag here. Set <code>use_supplier_flag = FALSE</code>
+to go by the checks alone. A missing reading has no flag, because there
+was nothing to check.</p>
+<p>The level and flow limits suit 15-minute data.
+<code>DATA_CHECKS.md</code> shows how they behave on 60 real gauges, and
+what they miss.</p>
 <div class="section level3">
 <h3 id="flow-q-y-digit-codes">2.1 Flow (Q) — Y-digit codes<a class="anchor" aria-label="anchor" href="#flow-q-y-digit-codes"></a>
 </h3>
@@ -253,17 +260,17 @@ back)</td>
 </tr>
 <tr class="even">
 <td>5</td>
-<td>Rapid fluctuation (alternating)</td>
+<td>Rapid fluctuation (alternating by 5% of the flow or more)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="odd">
 <td>6</td>
-<td>Truncated low (stuck at sensor floor)</td>
+<td>Truncated low (one low value for 24 hours, zero excepted)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="even">
 <td>7</td>
-<td>Truncated high (stuck at sensor cap)</td>
+<td>Truncated high (one high value for 24 hours, zero excepted)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="odd">
@@ -330,12 +337,12 @@ catchment):</p>
 </tr>
 <tr class="odd">
 <td>4</td>
-<td>Flatline (≥4 identical consecutive values)</td>
+<td>Flatline (one value for 24 hours)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="even">
 <td>5</td>
-<td>Datum shift (persistent offset between windows)</td>
+<td>Datum shift (one step over 0.1 m that then holds)</td>
 <td>Suspect (3)</td>
 </tr>
 </tbody>
@@ -378,7 +385,7 @@ than flow and manual review is expected before rejection.</p>
 </tr>
 <tr class="odd">
 <td>2</td>
-<td>Intensity spike (&gt;50 mm/15min)</td>
+<td>Intensity spike (&gt;50 mm/15min, 15-minute rain only)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="even">
@@ -393,7 +400,8 @@ than flow and manual review is expected before rejection.</p>
 </tr>
 <tr class="even">
 <td>5</td>
-<td>Tipping-bucket reset spike (25 mm or more, then dry)</td>
+<td>Tipping-bucket reset spike (25 mm or more, then dry, 15-minute rain
+only)</td>
 <td>Suspect (3)</td>
 </tr>
 </tbody>

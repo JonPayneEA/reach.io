@@ -11,7 +11,7 @@ object consistent with the output of download_hydrology()."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -158,9 +158,9 @@ the quality filter, so a reading it rejects does not come back from an older
 one. Files are matched on the gauge ID and data type across all categories. A
 gauge that holds several series, from two WISKI traces or two suppliers, stops
 with an error that lists them until you choose one. The S7
-class is chosen from the median timestep of the rows returned (15-minute or
-daily); for any other period a warning is issued and the plain <code>readings</code>
-<code>data.table</code> is returned instead of an S7 object. <code>cols</code> only chooses among
+class comes from the stored <code>period</code> or, if that is missing, the median timestep
+of the rows returned. Hourly readings come back as a <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeSeries</a>.
+<code>cols</code> only chooses among
 the columns listed under Value; unknown names are ignored, and <code>dateTime</code>,
 <code>date</code>, <code>value</code> and <code>measure_notation</code> are always kept.</p>
     </div>

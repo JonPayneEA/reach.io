@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,41 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="reachio-040">reach.io 0.4.0<a class="anchor" aria-label="anchor" href="#reachio-040"></a></h2>
+<p>Quality control that leaves floods alone. The old limits marked 38% of a year’s level readings and 42% of flow, and 44% of the highest 1% of flows, which <code><a href="../reference/read_silver.html">read_silver()</a></code> then left out. Tested on 68 gauges picked at random; <code>DATA_CHECKS.md</code> has the results and what the new limits miss.</p>
+<div class="section level3">
+<h3 id="new-limits-in-promote_to_silver-0-4-0">New limits in <code>promote_to_silver()</code>
+<a class="anchor" aria-label="anchor" href="#new-limits-in-promote_to_silver-0-4-0"></a></h3>
+<ul><li>A flat level or a truncated flow is one that stands still for 24 hours (96 readings), not one hour. A flow of zero is never marked.</li>
+<li>A datum shift is one step of more than 0.1 m with the level steady either side. It was any change of 0.1 m between one six hours and the next, which is most floods. New <code>shift_max_range</code>.</li>
+<li>A fluctuation counts only swings of at least 5% of the flow. New <code>fluctuation_min_swing</code>.</li>
+<li>Daily and hourly rain are held to 300 mm in 24 hours at their own step. The limits set for 15 minutes no longer apply to them. <code>steps_per_day</code> is worked out from the series unless given.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="flags-0-4-0">Flags<a class="anchor" aria-label="anchor" href="#flags-0-4-0"></a></h3>
+<ul><li>A reading the EA marks Suspect or Estimated gets at least that flag. <code>use_supplier_flag = FALSE</code> goes by the checks alone.</li>
+<li>A missing reading has no flag. It was marked Good.</li>
+<li>Readings either side of a gap are not compared.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixes-0-4-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-4-0"></a></h3>
+<ul><li>
+<code><a href="../reference/list_silver_gauges.html">list_silver_gauges()</a></code> keeps underscores in a site number. <code><a href="../reference/check_gaps.html">check_gaps()</a></code> and <code><a href="../reference/check_silver_gaps.html">check_silver_gaps()</a></code> no longer take in a site whose number ends in the one asked for, such as <code>1903_w1TH</code> for <code>w1TH</code>.</li>
+<li>Hourly readings come back as a <code>FlodeSeries</code>. They were a plain table with a warning.</li>
+<li>
+<code><a href="../reference/read_silver.html">read_silver()</a></code> goes by the stored period, so a series with many readings left out keeps its class.</li>
+<li>Requests are tried up to three times when the connection drops or the service is busy.</li>
+<li>An empty table given to <code><a href="../reference/promote_to_silver.html">promote_to_silver()</a></code> is refused in plain words.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="what-changes-for-you-0-4-0">What changes for you<a class="anchor" aria-label="anchor" href="#what-changes-for-you-0-4-0"></a></h3>
+<ul><li>
+<strong>Promote your Silver data again.</strong> Files already written keep their old flags.</li>
+<li>
+<code><a href="../reference/read_silver.html">read_silver()</a></code> returns Good readings only by default, so it now leaves out what the EA marks Suspect or Estimated. Use <code>min_quality = 3L</code> to keep them.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="reachio-030">reach.io 0.3.0<a class="anchor" aria-label="anchor" href="#reachio-030"></a></h2>
 <p>Six faults in which readings were lost, doubled, hidden or mixed.</p>

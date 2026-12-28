@@ -123,12 +123,13 @@ The latest copy is chosen before the quality filter, so a reading it
 rejects does not come back from an older one. Files are matched on the
 gauge ID and data type across all categories. A gauge that holds several
 series, from two WISKI traces or two suppliers, stops with an error that
-lists them until you choose one. The S7 class is chosen from the median
-timestep of the rows returned (15-minute or daily); for any other period
-a warning is issued and the plain `readings` `data.table` is returned
-instead of an S7 object. `cols` only chooses among the columns listed
-under Value; unknown names are ignored, and `dateTime`, `date`, `value`
-and `measure_notation` are always kept.
+lists them until you choose one. The S7 class comes from the stored
+`period` or, if that is missing, the median timestep of the rows
+returned. Hourly readings come back as a
+[reach.utils::FlodeSeries](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html).
+`cols` only chooses among the columns listed under Value; unknown names
+are ignored, and `dateTime`, `date`, `value` and `measure_notation` are
+always kept.
 
 ## Examples
 

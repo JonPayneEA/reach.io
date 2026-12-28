@@ -11,7 +11,7 @@ consistent with the output of download_hydrology()."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -159,10 +159,9 @@ file for the gauge, nothing in the range) has its own message.</p>
 and names the available traces rather than guessing. The S7 class comes from
 the stored <code>period</code> (or, if that is missing, the median timestep). A series
 holding readings at two resolutions stops with an error until you choose one
-with <code>period</code>. Only 15-minute and daily series have a class; for any other
-period (e.g. hourly) a warning is issued and the plain <code>readings</code>
-<code>data.table</code> is returned instead of an S7 object. No QC or unit conversion
-is applied. See <code><a href="read_bronze_multi.html">read_bronze_multi()</a></code> and <code><a href="read_bronze_catchment.html">read_bronze_catchment()</a></code> to read
+with <code>period</code>. 15-minute and daily series have a class each; any other period,
+such as hourly, comes back as a <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeSeries</a>. No QC or unit
+conversion is applied. See <code><a href="read_bronze_multi.html">read_bronze_multi()</a></code> and <code><a href="read_bronze_catchment.html">read_bronze_catchment()</a></code> to read
 several gauges at once.</p>
     </div>
     <div class="section level2">

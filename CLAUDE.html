@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,7 +87,7 @@
 <td>Implemented</td>
 <td>Raw ingested data in partitioned Parquet, one file per gauge per year</td>
 </tr><tr><td><strong>Silver</strong></td>
-<td>Skeleton (<code>silver.R</code>)</td>
+<td>Implemented (<code>silver.R</code>)</td>
 <td>QC-flagged, deduplicated, unit-normalised data</td>
 </tr><tr><td><strong>Gold</strong></td>
 <td>Planned</td>
@@ -176,7 +176,7 @@
 <h3 id="silver-quality-control">Silver (quality control)<a class="anchor" aria-label="anchor" href="#silver-quality-control"></a></h3>
 <ul><li>
 <code>promote_to_silver(data, ...)</code> — QC-flag and promote Bronze data to Silver tier</li>
-<li>QC flags: 1=Good, 2=Estimated, 3=Suspect, 4=Rejected</li>
+<li>QC flags: 1=Good, 2=Estimated, 3=Suspect, 4=Rejected, <code>NA</code>=missing reading. The supplier’s own Suspect and Estimated count too</li>
 <li>
 <code><a href="reference/snap_offgrid_timestamps.html">snap_offgrid_timestamps()</a></code> — standalone 15-min grid resolution (15-min data only)</li>
 </ul><hr></div>
@@ -190,7 +190,7 @@
 <li>
 <code>future</code> / <code>future.apply</code> for parallelism</li>
 <li>
-<code>httr</code> for API calls. <code>ggplot2</code> and <code>reach.viz</code> are <em>suggested</em> only (optional plots); dates use base R and data.table (<code>lubridate</code> is confined to reach.utils)</li>
+<code>httr</code> for API calls, always through <code>.get()</code> (<code>package.R</code>), which tries again when the service is busy. <code>ggplot2</code> and <code>reach.viz</code> are <em>suggested</em> only (optional plots); dates use base R and data.table (<code>lubridate</code> is confined to reach.utils)</li>
 </ul></div>
 <div class="section level3">
 <h3 id="testing">Testing<a class="anchor" aria-label="anchor" href="#testing"></a></h3>
@@ -228,7 +228,7 @@
 <h2 id="active-development-areas">Active Development Areas<a class="anchor" aria-label="anchor" href="#active-development-areas"></a></h2>
 <p>See <code>UPCOMING_FEATURES.md</code> for full detail. High-priority items:</p>
 <ol style="list-style-type: decimal"><li>
-<strong>Finish quality control</strong> — review the other thresholds in <code>silver.R</code> against real data.</li>
+<strong>Finish quality control</strong> — the flat-run, datum, fluctuation and daily rain limits are set (<code>DATA_CHECKS.md</code>); review the other thresholds in <code>silver.R</code> against real data.</li>
 <li>
 <strong>MOSES PE ingestion</strong> — <code>ingest_moses_table()</code> / <code>ingest_moses_netcdf()</code> / <code>pe_sine.R</code> — requires schema changes first (add <code>PE</code> to <code>DATA_TYPE_CODES</code>)</li>
 <li>

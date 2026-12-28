@@ -11,7 +11,7 @@ has been promoted from Bronze."><meta property="og:image" content="https://jonpa
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,12 +79,11 @@ catalogue. Returned invisibly.</p>
     <p>Only file names and directories are inspected: no Parquet file is opened and
 the register is not used. Silver files are expected at
 <code>&lt;root&gt;/silver/&lt;category&gt;/&lt;data_type&gt;/&lt;YYYY&gt;/&lt;dataset_id&gt;.parquet</code>, and the
-year folder is the year the Bronze data was <em>received</em> (the end of the
-<code>dataset_id</code>), not an observation year, so <code>year_min</code> and <code>year_max</code> are
-ingest years. <code>site_id</code> is taken as the second underscore-separated field of
-the file name (<code>EA_39001_Q_20240101</code> gives <code>39001</code>), so site ids that
-themselves contain an underscore are mis-parsed. Paths of the wrong depth or
-with too few name fields are skipped without comment.</p>
+year folder is the year of the readings, so <code>year_min</code> and <code>year_max</code> are the
+first and last years observed. <code>site_id</code> is what stands between the supplier and
+the data type in the file name (<code>EA_39001_Q_20240101</code> gives <code>39001</code>), so it may
+hold underscores. Files of the wrong depth or with any other name are skipped
+without comment.</p>
 <p><code>file_count</code> is the number of Parquet files, not rows. Messages (not errors)
 are issued, with an empty table returned, when there is no Silver store, no
 files, or nothing matches. Related: <code><a href="promote_to_silver.html">promote_to_silver()</a></code>,

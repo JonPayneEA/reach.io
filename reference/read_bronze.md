@@ -131,10 +131,10 @@ If the series has more than one `trace` and none is chosen, the call
 stops and names the available traces rather than guessing. The S7 class
 comes from the stored `period` (or, if that is missing, the median
 timestep). A series holding readings at two resolutions stops with an
-error until you choose one with `period`. Only 15-minute and daily
-series have a class; for any other period (e.g. hourly) a warning is
-issued and the plain `readings` `data.table` is returned instead of an
-S7 object. No QC or unit conversion is applied. See
+error until you choose one with `period`. 15-minute and daily series
+have a class each; any other period, such as hourly, comes back as a
+[reach.utils::FlodeSeries](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html).
+No QC or unit conversion is applied. See
 [`read_bronze_multi()`](https://jonpaynea.github.io/reach.io/reference/read_bronze_multi.md)
 and
 [`read_bronze_catchment()`](https://jonpaynea.github.io/reach.io/reference/read_bronze_catchment.md)
