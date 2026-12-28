@@ -39,6 +39,7 @@ result to the Silver store.
 ``` r
 
 library(reach.io)
+library(reach.utils)
 
 # Promote a single Bronze file
 result <- promote_to_silver(
@@ -312,7 +313,7 @@ flow_obj <- read_silver(
 )
 
 flow_obj
-#> <reach.io::FlodeFlow_15min>
+#> <reach.utils::FlodeFlow_15min>
 #> Slots (@):
 #>   @parameter      flow
 #>   @period_name    15min

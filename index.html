@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -105,7 +105,6 @@
 │   ├── package.R      # constants, PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES
 │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
 │   ├── setup.R        # setup_hydro_store()
-│   ├── classes.R      # S7 FlodeHydroData classes (FlodeRainfall_Daily etc.)
 │   ├── lookup.R       # find_stations(), get_measures()
 │   ├── download.R     # download_hydrology()
 │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
@@ -218,8 +217,8 @@
 <span></span>
 <span><span class="va">result</span><span class="op">$</span><span class="va">flow</span>              <span class="co"># &lt;FlodeFlow_15min&gt; object</span></span>
 <span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">readings</span>     <span class="co"># the readings data.table</span></span>
-<span><span class="fu"><a href="reference/as_data_table.html">as_data_table</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span>   <span class="co"># same, via generic</span></span>
-<span><span class="fu"><a href="reference/as_long.html">as_long</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span>         <span class="co"># adds a parameter column</span></span>
+<span><span class="fu">reach.utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_data_table.html" class="external-link">as_data_table</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span>   <span class="co"># same, via generic</span></span>
+<span><span class="fu">reach.utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_long.html" class="external-link">as_long</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span>         <span class="co"># adds a parameter column</span></span>
 <span><span class="va">result</span><span class="op">$</span><span class="va">summary</span></span>
 <span></span>
 <span><span class="co"># To disk</span></span>
@@ -282,7 +281,7 @@
 </tr>
 </tbody>
 </table>
-<p>All six inherit from the abstract <code>FlodeHydroData</code> class. Downstream code can dispatch on the class name to handle daily and sub-daily data differently.</p>
+<p>The classes come from <code>reach.utils</code>, so load it to make one yourself or to use the helpers below. All six inherit from the abstract <code>FlodeHydroData</code> class. Downstream code can dispatch on the class name to handle daily and sub-daily data differently.</p>
 <div class="section level4">
 <h4 id="working-with-s7-objects">Working with S7 objects<a class="anchor" aria-label="anchor" href="#working-with-s7-objects"></a>
 </h4>
@@ -305,8 +304,9 @@
 <span><span class="va">obj</span><span class="op">@</span><span class="va">downloaded_at</span></span></code></pre></div>
 <p>Two helper generics avoid touching <code>@readings</code> directly:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/as_data_table.html">as_data_table</a></span><span class="op">(</span><span class="va">obj</span><span class="op">)</span>          <span class="co"># returns readings as a plain data.table</span></span>
-<span><span class="fu"><a href="reference/as_long.html">as_long</a></span><span class="op">(</span><span class="va">obj</span><span class="op">)</span>                <span class="co"># same, with a leading `parameter` column</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/JonPayneEA/reach.utils" class="external-link">reach.utils</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_data_table.html" class="external-link">as_data_table</a></span><span class="op">(</span><span class="va">obj</span><span class="op">)</span>          <span class="co"># returns readings as a plain data.table</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_long.html" class="external-link">as_long</a></span><span class="op">(</span><span class="va">obj</span><span class="op">)</span>                <span class="co"># same, with a leading `parameter` column</span></span>
 <span>                            <span class="co"># useful for rbind() across multiple objects</span></span></code></pre></div>
 <p>Common patterns:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">

@@ -1,14 +1,14 @@
 # Double-mass plot for hydrological volume or rainfall-depth comparison (trial)
 
 Builds two cumulative series, one for each axis, from any combination of
-[FlodeRainfall_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md),
-[FlodeRainfall_15min](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_15min.md),
-[FlodeFlow_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_Daily.md),
-[FlodeFlow_15min](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_15min.md),
-[FlodePotEvap_Daily](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Daily.md),
-[FlodePotEvap_Hourly](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Hourly.md),
+[FlodeRainfall_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodeRainfall_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodeFlow_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodeFlow_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodePotEvap_Daily](https://rdrr.io/pkg/reach.utils/man/pe_classes.html),
+[FlodePotEvap_Hourly](https://rdrr.io/pkg/reach.utils/man/pe_classes.html),
 or
-[FlodePotEvap_15min](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_15min.md)
+[FlodePotEvap_15min](https://rdrr.io/pkg/reach.utils/man/pe_classes.html)
 objects, then plots the cumulative X series against the cumulative Y
 series. A constant ratio between the two records plots as a straight
 line. Values are volumes (`"m3"`, `"Ml"`, `"Gl"`) or, for rainfall and
@@ -70,7 +70,7 @@ double_mass_plot(
 - pe:
 
   An optional
-  [FlodePotEvap_Daily](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Daily.md)
+  [FlodePotEvap_Daily](https://rdrr.io/pkg/reach.utils/man/pe_classes.html)
   object. When provided, the PE signal is subtracted from every rainfall
   source on both axes before any scaling or weighting is applied.
 
@@ -247,7 +247,7 @@ if (requireNamespace("reach.viz", quietly = TRUE)) {
   set.seed(1)
   days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
   rain <- function(scale) {
-    FlodeRainfall_Daily(
+    reach.utils::FlodeRainfall_Daily(
       readings = data.table::data.table(
         dateTime = days, date = as.Date(days),
         value = round(rexp(365, 1 / 3) * scale, 1), measure_notation = "demo"

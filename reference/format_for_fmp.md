@@ -1,9 +1,9 @@
 # Export flow time series to Flood Modeller Pro Bespoke Format 1
 
 Writes one or more
-[FlodeFlow_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_Daily.md)
+[FlodeFlow_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html)
 or
-[FlodeFlow_15min](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_15min.md)
+[FlodeFlow_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html)
 objects to the four-header-row CSV format used by Flood Modeller Pro
 (FMP) to assign flow boundary conditions to named 1D IED (node)
 references at simulation runtime.
@@ -28,9 +28,9 @@ format_for_fmp(
 - flows:
 
   A named `list` of
-  [FlodeFlow_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_Daily.md)
+  [FlodeFlow_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html)
   or
-  [FlodeFlow_15min](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_15min.md)
+  [FlodeFlow_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html)
   objects, one per gauge. A single (unnamed) object is also accepted and
   wrapped automatically. List names are used to construct IED references
   when `ied_refs` is `NULL`.

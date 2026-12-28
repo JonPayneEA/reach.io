@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,6 +138,7 @@ checks appropriate to the data type, and writes the result to the Silver
 store.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jonpaynea.github.io/reach.io/">reach.io</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/JonPayneEA/reach.utils" class="external-link">reach.utils</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Promote a single Bronze file</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/promote_to_silver.html">promote_to_silver</a></span><span class="op">(</span></span>
@@ -504,7 +505,7 @@ and quality filters, and returns a typed S7 object consistent with
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">flow_obj</span></span>
-<span><span class="co">#&gt; &lt;reach.io::FlodeFlow_15min&gt;</span></span>
+<span><span class="co">#&gt; &lt;reach.utils::FlodeFlow_15min&gt;</span></span>
 <span><span class="co">#&gt; Slots (@):</span></span>
 <span><span class="co">#&gt;   @parameter      flow</span></span>
 <span><span class="co">#&gt;   @period_name    15min</span></span>

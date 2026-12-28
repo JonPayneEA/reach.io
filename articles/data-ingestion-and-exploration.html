@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,6 +97,7 @@ search by WISKI ID, River Levels on the Internet (RLOIid), station name,
 notation, or geographic proximity.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jonpaynea.github.io/reach.io/">reach.io</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/JonPayneEA/reach.utils" class="external-link">reach.utils</a></span><span class="op">)</span>   <span class="co"># the classes, as_data_table() and as_long()</span></span>
 <span></span>
 <span><span class="co"># Look up a single station by its WISKI ID</span></span>
 <span><span class="va">stns</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/find_stations.html">find_stations</a></span><span class="op">(</span>wiski_ids <span class="op">=</span> <span class="st">"SS92F014"</span><span class="op">)</span></span>
@@ -270,7 +271,7 @@ one at the console shows all available slots and the column names of
 <code>@readings</code>:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result</span><span class="op">$</span><span class="va">flow</span></span>
-<span><span class="co">#&gt; &lt;reach.io::FlodeFlow_15min&gt;</span></span>
+<span><span class="co">#&gt; &lt;reach.utils::FlodeFlow_15min&gt;</span></span>
 <span><span class="co">#&gt; Slots (@):</span></span>
 <span><span class="co">#&gt;   @parameter      flow</span></span>
 <span><span class="co">#&gt;   @period_name    15min</span></span>
@@ -279,7 +280,7 @@ one at the console shows all available slots and the column names of
 <span><span class="co">#&gt;   @n_measures     1</span></span>
 <span><span class="co">#&gt;   @n_rows         140,256</span></span>
 <span><span class="co">#&gt;   @downloaded_at  2026-04-15 09:30:00 UTC</span></span>
-<span><span class="co">#&gt;   @readings       data.table [140,256 × 5]</span></span>
+<span><span class="co">#&gt;   @readings       data.table [140,256 × 5], 0 missing</span></span>
 <span><span class="co">#&gt;       $dateTime                POSIXct</span></span>
 <span><span class="co">#&gt;       $date                    Date</span></span>
 <span><span class="co">#&gt;       $value                   numeric</span></span>
@@ -325,16 +326,16 @@ standard <code>data.table</code> operations apply directly.</p>
 </h3>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Equivalent to result$flow@readings but more explicit</span></span>
-<span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_data_table.html">as_data_table</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_data_table.html" class="external-link">as_data_table</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="reshape-to-long-format">4.2 Reshape to long format<a class="anchor" aria-label="anchor" href="#reshape-to-long-format"></a>
 </h3>
-<p><code><a href="../reference/as_long.html">as_long()</a></code> prepends a <code>parameter</code> column,
+<p><code><a href="https://rdrr.io/pkg/reach.utils/man/as_long.html" class="external-link">as_long()</a></code> prepends a <code>parameter</code> column,
 making it easy to bind different parameter types into one table:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">flow_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_long.html">as_long</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span></span>
-<span><span class="va">rain_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_long.html">as_long</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">rainfall</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">flow_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_long.html" class="external-link">as_long</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">)</span></span>
+<span><span class="va">rain_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/as_long.html" class="external-link">as_long</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">rainfall</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">all_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">flow_long</span>, <span class="va">rain_long</span>, fill <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">all_data</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>rows <span class="op">=</span> <span class="va">.N</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">parameter</span><span class="op">]</span></span>
@@ -429,19 +430,19 @@ the matching station UUID prefix.</p>
 <h3 id="split-into-per-gauge-s7-objects">5.2 Split into per-gauge S7 objects<a class="anchor" aria-label="anchor" href="#split-into-per-gauge-s7-objects"></a>
 </h3>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">flow_a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/FlodeFlow_15min.html">FlodeFlow_15min</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">flow_a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_15min</a></span><span class="op">(</span></span>
 <span>  readings  <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">readings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">measure_notation</span>, <span class="va">uuid_flow_a</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>  from_date <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">from_date</span>,</span>
 <span>  to_date   <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">to_date</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">flow_b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/FlodeFlow_15min.html">FlodeFlow_15min</a></span><span class="op">(</span></span>
+<span><span class="va">flow_b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_15min</a></span><span class="op">(</span></span>
 <span>  readings  <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">readings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">measure_notation</span>, <span class="va">uuid_flow_b</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>  from_date <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">from_date</span>,</span>
 <span>  to_date   <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">to_date</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">rain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/FlodeRainfall_15min.html">FlodeRainfall_15min</a></span><span class="op">(</span></span>
+<span><span class="va">rain</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeRainfall_15min</a></span><span class="op">(</span></span>
 <span>  readings  <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">rainfall</span><span class="op">@</span><span class="va">readings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">measure_notation</span>, <span class="va">uuid_rain</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>  from_date <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">rainfall</span><span class="op">@</span><span class="va">from_date</span>,</span>
 <span>  to_date   <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">rainfall</span><span class="op">@</span><span class="va">to_date</span></span>
@@ -473,7 +474,7 @@ date:</p>
 <p><code><a href="https://rdrr.io/pkg/reach.utils/man/record_water_year.html" class="external-link">reach.utils::record_water_year()</a></code> gives the water year of
 each reading, named by the year it starts in: 09:00 GMT on 1 October
 2023 starts 2023. Daily values go by their date, as here.
-<code>water_year_label()</code> writes it as <code>2023/24</code>.</p>
+<code><a href="https://rdrr.io/pkg/reach.utils/man/water_year_label.html" class="external-link">water_year_label()</a></code> writes it as <code>2023/24</code>.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="va">result</span><span class="op">$</span><span class="va">flow</span><span class="op">@</span><span class="va">readings</span></span>
 <span></span>

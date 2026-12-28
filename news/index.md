@@ -1,5 +1,32 @@
 # Changelog
 
+## reach.io 0.2.0
+
+### Breaking changes
+
+- **The series classes now live in reach.utils.**
+  [`FlodeFlow_15min()`](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+  [`FlodeRainfall_Daily()`](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html)
+  and the rest, with
+  [`as_data_table()`](https://rdrr.io/pkg/reach.utils/man/as_data_table.html),
+  [`as_long()`](https://rdrr.io/pkg/reach.utils/man/as_long.html) and
+  [`disagg_to_15min()`](https://rdrr.io/pkg/reach.utils/man/disagg_to_15min.html),
+  are gone from here, with no wrappers. Load `reach.utils`, or write
+  [`reach.utils::FlodeFlow_15min()`](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html).
+  Downloads and
+  [`read_bronze()`](https://jonpaynea.github.io/reach.io/reference/read_bronze.md)
+  and
+  [`read_silver()`](https://jonpaynea.github.io/reach.io/reference/read_silver.md)
+  return the same objects as before. Stored data are unchanged.
+- An object saved to an `.rds` file by an older version keeps its old
+  class name, so nothing recognises it. Read the data from the store
+  again.
+
+### Changes
+
+- Printing a series also gives the number of missing values.
+- `reach.utils` 0.10.0 or later is needed.
+
 ## reach.io 0.1.3.9001
 
 - [`double_mass_plot()`](https://jonpaynea.github.io/reach.io/reference/double_mass_plot.md)

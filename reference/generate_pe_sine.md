@@ -40,14 +40,14 @@ generate_pe_sine(B, A, phi, start, end, as_s7 = TRUE)
 - as_s7:
 
   Logical. If `TRUE` (default), wrap the result in a
-  [FlodePotEvap_Daily](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Daily.md)
+  [FlodePotEvap_Daily](https://rdrr.io/pkg/reach.utils/man/pe_classes.html)
   S7 object with `source_name = "sine_curve"`. If `FALSE`, return a
   plain `data.table` with columns `date` and `pe`.
 
 ## Value
 
 A
-[FlodePotEvap_Daily](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Daily.md)
+[FlodePotEvap_Daily](https://rdrr.io/pkg/reach.utils/man/pe_classes.html)
 S7 object (when `as_s7 = TRUE`) or a `data.table` with columns `date`
 (Date) and `pe` (numeric, mm day\\^{-1}\\) (when `as_s7 = FALSE`).
 
@@ -65,7 +65,7 @@ With `as_s7 = TRUE` the readings table has columns `dateTime` (midnight
 UTC of each date), `date` and `value`; with `as_s7 = FALSE` the same
 numbers come back as `date` and `pe`. `from_date` / `to_date` on the S7
 object are the requested range. Nothing is written to disk. Use
-[`disagg_to_15min()`](https://jonpaynea.github.io/reach.io/reference/disagg_to_15min.md)
+[`disagg_to_15min()`](https://rdrr.io/pkg/reach.utils/man/disagg_to_15min.html)
 on the S7 result for a finer timestep.
 
 ## Examples
@@ -76,15 +76,15 @@ params <- list(B = 2.5, A = 2.0, phi = 172)
 pe_obj <- generate_pe_sine(params$B, params$A, params$phi,
                            start = "2010-01-01", end = "2014-12-31")
 pe_obj  # FlodePotEvap_Daily S7 object
-#> <reach.io::FlodePotEvap_Daily>
+#> <reach.utils::FlodePotEvap_Daily>
 #> Slots (@):
 #>   @source_name    sine_curve
 #>   @period_name    daily
 #>   @from_date      2010-01-01
 #>   @to_date        2014-12-31
 #>   @n_rows         1,826
-#>   @created_at     2026-12-28 06:09:46 UTC
-#>   @readings       data.table [1,826 × 3]
+#>   @created_at     2026-12-28 12:16:15 UTC
+#>   @readings       data.table [1,826 × 3], 0 missing
 #>       $dateTime                POSIXct
 #>       $date                    Date
 #>       $value                   numeric

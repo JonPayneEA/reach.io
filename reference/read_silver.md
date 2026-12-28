@@ -63,10 +63,10 @@ read_silver(
 ## Value
 
 An S7 object of the appropriate `FlodeHydroData` subclass
-([FlodeFlow_15min](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_15min.md),
-[FlodeLevel_15min](https://jonpaynea.github.io/reach.io/reference/FlodeLevel_15min.md),
-[FlodeRainfall_15min](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_15min.md),
-[FlodeFlow_Daily](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_Daily.md),
+([FlodeFlow_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodeLevel_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodeRainfall_15min](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
+[FlodeFlow_Daily](https://rdrr.io/pkg/reach.utils/man/hydro_classes.html),
 etc.), depending on the data type and observed timestep. The `@readings`
 slot is a `data.table` containing `dateTime`, `date`, `value`
 (`qc_value`), `measure_notation`, `raw_value`, `supplier_flag`,

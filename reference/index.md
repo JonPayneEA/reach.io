@@ -69,33 +69,6 @@
 - [`check_silver_gaps()`](https://jonpaynea.github.io/reach.io/reference/check_silver_gaps.md)
   : Identify missing timesteps for a Silver gauge series
 
-## Data classes
-
-- [`FlodeFlow_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_15min.md)
-  : S7 class for 15-minute river flow readings
-- [`FlodeFlow_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_Daily.md)
-  : S7 class for daily river flow readings
-- [`FlodeLevel_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodeLevel_15min.md)
-  : S7 class for 15-minute water level readings
-- [`FlodeLevel_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeLevel_Daily.md)
-  : S7 class for daily water level readings
-- [`FlodePotEvap_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_15min.md)
-  : S7 class for 15-minute potential evaporation (calculated)
-- [`FlodePotEvap_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Daily.md)
-  : S7 class for daily potential evaporation readings
-- [`FlodePotEvap_Hourly()`](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Hourly.md)
-  : S7 class for hourly potential evaporation readings
-- [`FlodeRainfall_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_15min.md)
-  : S7 class for 15-minute rainfall readings
-- [`FlodeRainfall_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md)
-  : S7 class for daily rainfall readings
-- [`as_data_table()`](https://jonpaynea.github.io/reach.io/reference/as_data_table.md)
-  : Extract the readings data.table from a FlodeHydroData object
-- [`as_long()`](https://jonpaynea.github.io/reach.io/reference/as_long.md)
-  : Reshape a FlodeHydroData object to long format
-- [`disagg_to_15min()`](https://jonpaynea.github.io/reach.io/reference/disagg_to_15min.md)
-  : Disaggregate potential evaporation to 15-minute intervals
-
 ## Potential evaporation
 
 - [`fit_pe_sine()`](https://jonpaynea.github.io/reach.io/reference/fit_pe_sine.md)

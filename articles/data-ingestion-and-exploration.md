@@ -30,6 +30,7 @@ carries. You can search by WISKI ID, River Levels on the Internet
 ``` r
 
 library(reach.io)
+library(reach.utils)   # the classes, as_data_table() and as_long()
 
 # Look up a single station by its WISKI ID
 stns <- find_stations(wiski_ids = "SS92F014")
@@ -193,7 +194,7 @@ console shows all available slots and the column names of `@readings`:
 ``` r
 
 result$flow
-#> <reach.io::FlodeFlow_15min>
+#> <reach.utils::FlodeFlow_15min>
 #> Slots (@):
 #>   @parameter      flow
 #>   @period_name    15min
@@ -202,7 +203,7 @@ result$flow
 #>   @n_measures     1
 #>   @n_rows         140,256
 #>   @downloaded_at  2026-04-15 09:30:00 UTC
-#>   @readings       data.table [140,256 × 5]
+#>   @readings       data.table [140,256 × 5], 0 missing
 #>       $dateTime                POSIXct
 #>       $date                    Date
 #>       $value                   numeric
@@ -265,9 +266,9 @@ dt <- as_data_table(result$flow)
 
 ### 4.2 Reshape to long format
 
-[`as_long()`](https://jonpaynea.github.io/reach.io/reference/as_long.md)
-prepends a `parameter` column, making it easy to bind different
-parameter types into one table:
+[`as_long()`](https://rdrr.io/pkg/reach.utils/man/as_long.html) prepends
+a `parameter` column, making it easy to bind different parameter types
+into one table:
 
 ``` r
 
@@ -423,7 +424,9 @@ cor(comparison$flow_a, comparison$flow_b, use = "complete.obs")
 [`reach.utils::record_water_year()`](https://rdrr.io/pkg/reach.utils/man/record_water_year.html)
 gives the water year of each reading, named by the year it starts in:
 09:00 GMT on 1 October 2023 starts 2023. Daily values go by their date,
-as here. `water_year_label()` writes it as `2023/24`.
+as here.
+[`water_year_label()`](https://rdrr.io/pkg/reach.utils/man/water_year_label.html)
+writes it as `2023/24`.
 
 ``` r
 

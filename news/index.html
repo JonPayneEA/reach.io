@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,21 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="reachio-020">reach.io 0.2.0<a class="anchor" aria-label="anchor" href="#reachio-020"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-2-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-2-0"></a></h3>
+<ul><li>
+<strong>The series classes now live in reach.utils.</strong> <code><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_15min()</a></code>, <code><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeRainfall_Daily()</a></code> and the rest, with <code><a href="https://rdrr.io/pkg/reach.utils/man/as_data_table.html" class="external-link">as_data_table()</a></code>, <code><a href="https://rdrr.io/pkg/reach.utils/man/as_long.html" class="external-link">as_long()</a></code> and <code><a href="https://rdrr.io/pkg/reach.utils/man/disagg_to_15min.html" class="external-link">disagg_to_15min()</a></code>, are gone from here, with no wrappers. Load <code>reach.utils</code>, or write <code><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">reach.utils::FlodeFlow_15min()</a></code>. Downloads and <code><a href="../reference/read_bronze.html">read_bronze()</a></code> and <code><a href="../reference/read_silver.html">read_silver()</a></code> return the same objects as before. Stored data are unchanged.</li>
+<li>An object saved to an <code>.rds</code> file by an older version keeps its old class name, so nothing recognises it. Read the data from the store again.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-0-2-0">Changes<a class="anchor" aria-label="anchor" href="#changes-0-2-0"></a></h3>
+<ul><li>Printing a series also gives the number of missing values.</li>
+<li>
+<code>reach.utils</code> 0.10.0 or later is needed.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.3.9001" id="reachio-0139001">reach.io 0.1.3.9001<a class="anchor" aria-label="anchor" href="#reachio-0139001"></a></h2>
 <ul><li>

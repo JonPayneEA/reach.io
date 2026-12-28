@@ -19,7 +19,7 @@ and potential evaporation only, depth in millimetres (&quot;mm&quot;)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,9 +53,9 @@ and potential evaporation only, depth in millimetres (&quot;mm&quot;)."><meta pr
 
     <div class="ref-description section level2">
     <p>Builds two cumulative series, one for each axis, from any combination of
-<a href="FlodeRainfall_Daily.html">FlodeRainfall_Daily</a>, <a href="FlodeRainfall_15min.html">FlodeRainfall_15min</a>, <a href="FlodeFlow_Daily.html">FlodeFlow_Daily</a>,
-<a href="FlodeFlow_15min.html">FlodeFlow_15min</a>, <a href="FlodePotEvap_Daily.html">FlodePotEvap_Daily</a>, <a href="FlodePotEvap_Hourly.html">FlodePotEvap_Hourly</a>, or
-<a href="FlodePotEvap_15min.html">FlodePotEvap_15min</a> objects, then plots the cumulative X series against the
+<a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeRainfall_Daily</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeRainfall_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_Daily</a>,
+<a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeFlow_15min</a>, <a href="https://rdrr.io/pkg/reach.utils/man/pe_classes.html" class="external-link">FlodePotEvap_Daily</a>, <a href="https://rdrr.io/pkg/reach.utils/man/pe_classes.html" class="external-link">FlodePotEvap_Hourly</a>, or
+<a href="https://rdrr.io/pkg/reach.utils/man/pe_classes.html" class="external-link">FlodePotEvap_15min</a> objects, then plots the cumulative X series against the
 cumulative Y series. A constant ratio between the two records plots as a
 straight line. Values are volumes (<code>"m3"</code>, <code>"Ml"</code>, <code>"Gl"</code>) or, for rainfall
 and potential evaporation only, depth in millimetres (<code>"mm"</code>).</p>
@@ -116,7 +116,7 @@ for the Y sources.</p></dd>
 
 
 <dt id="arg-pe">pe<a class="anchor" aria-label="anchor" href="#arg-pe"></a></dt>
-<dd><p>An optional <a href="FlodePotEvap_Daily.html">FlodePotEvap_Daily</a> object. When provided, the PE
+<dd><p>An optional <a href="https://rdrr.io/pkg/reach.utils/man/pe_classes.html" class="external-link">FlodePotEvap_Daily</a> object. When provided, the PE
 signal is subtracted from every rainfall source on both axes before
 any scaling or weighting is applied.</p></dd>
 
@@ -296,7 +296,7 @@ handled. Convert level to flow before passing data to this function.</p>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="st">"2022-01-01"</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span> <span class="op">+</span> <span class="fl">86400</span> <span class="op">*</span> <span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">364</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">rain</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">scale</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="FlodeRainfall_Daily.html">FlodeRainfall_Daily</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu">reach.utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reach.utils/man/hydro_classes.html" class="external-link">FlodeRainfall_Daily</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      readings <span class="op">=</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>        dateTime <span class="op">=</span> <span class="va">days</span>, date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="va">days</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>        value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Exponential.html" class="external-link">rexp</a></span><span class="op">(</span><span class="fl">365</span>, <span class="fl">1</span> <span class="op">/</span> <span class="fl">3</span><span class="op">)</span> <span class="op">*</span> <span class="va">scale</span>, <span class="fl">1</span><span class="op">)</span>, measure_notation <span class="op">=</span> <span class="st">"demo"</span></span></span>

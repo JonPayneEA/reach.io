@@ -52,7 +52,6 @@ renv::restore()
     │   ├── package.R      # constants, PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES
     │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
     │   ├── setup.R        # setup_hydro_store()
-    │   ├── classes.R      # S7 FlodeHydroData classes (FlodeRainfall_Daily etc.)
     │   ├── lookup.R       # find_stations(), get_measures()
     │   ├── download.R     # download_hydrology()
     │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
@@ -162,8 +161,8 @@ result <- download_hydrology(
 
 result$flow              # <FlodeFlow_15min> object
 result$flow@readings     # the readings data.table
-as_data_table(result$flow)   # same, via generic
-as_long(result$flow)         # adds a parameter column
+reach.utils::as_data_table(result$flow)   # same, via generic
+reach.utils::as_long(result$flow)         # adds a parameter column
 result$summary
 
 # To disk
@@ -199,9 +198,10 @@ download_hydrology(
 | `rainfall` | `15min` | `FlodeRainfall_15min` |
 | `rainfall` | `daily` | `FlodeRainfall_Daily` |
 
-All six inherit from the abstract `FlodeHydroData` class. Downstream
-code can dispatch on the class name to handle daily and sub-daily data
-differently.
+The classes come from `reach.utils`, so load it to make one yourself or
+to use the helpers below. All six inherit from the abstract
+`FlodeHydroData` class. Downstream code can dispatch on the class name
+to handle daily and sub-daily data differently.
 
 #### Working with S7 objects
 
@@ -230,6 +230,7 @@ Two helper generics avoid touching `@readings` directly:
 
 ``` r
 
+library(reach.utils)
 as_data_table(obj)          # returns readings as a plain data.table
 as_long(obj)                # same, with a leading `parameter` column
                             # useful for rbind() across multiple objects
@@ -808,33 +809,6 @@ Framework v1.2. All ingested data follows the **Medallion Architecture**
   : Summarise QC coverage for Silver store gauges
 - [`check_silver_gaps()`](https://jonpaynea.github.io/reach.io/reference/check_silver_gaps.md)
   : Identify missing timesteps for a Silver gauge series
-
-## Data classes
-
-- [`FlodeFlow_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_15min.md)
-  : S7 class for 15-minute river flow readings
-- [`FlodeFlow_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeFlow_Daily.md)
-  : S7 class for daily river flow readings
-- [`FlodeLevel_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodeLevel_15min.md)
-  : S7 class for 15-minute water level readings
-- [`FlodeLevel_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeLevel_Daily.md)
-  : S7 class for daily water level readings
-- [`FlodePotEvap_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_15min.md)
-  : S7 class for 15-minute potential evaporation (calculated)
-- [`FlodePotEvap_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Daily.md)
-  : S7 class for daily potential evaporation readings
-- [`FlodePotEvap_Hourly()`](https://jonpaynea.github.io/reach.io/reference/FlodePotEvap_Hourly.md)
-  : S7 class for hourly potential evaporation readings
-- [`FlodeRainfall_15min()`](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_15min.md)
-  : S7 class for 15-minute rainfall readings
-- [`FlodeRainfall_Daily()`](https://jonpaynea.github.io/reach.io/reference/FlodeRainfall_Daily.md)
-  : S7 class for daily rainfall readings
-- [`as_data_table()`](https://jonpaynea.github.io/reach.io/reference/as_data_table.md)
-  : Extract the readings data.table from a FlodeHydroData object
-- [`as_long()`](https://jonpaynea.github.io/reach.io/reference/as_long.md)
-  : Reshape a FlodeHydroData object to long format
-- [`disagg_to_15min()`](https://jonpaynea.github.io/reach.io/reference/disagg_to_15min.md)
-  : Disaggregate potential evaporation to 15-minute intervals
 
 ## Potential evaporation
 
