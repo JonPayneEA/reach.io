@@ -20,15 +20,15 @@ make_readings <- function(values, ts, extra = NULL) {
 }
 
 rain_daily <- function(values, ts = day_ts(length(values)), extra = NULL) {
-  FlodeRainfall_Daily(readings = make_readings(values, ts, extra))
+  reach.utils::FlodeRainfall_Daily(readings = make_readings(values, ts, extra))
 }
 
 rain_15min <- function(values, ts = min15_ts(length(values))) {
-  FlodeRainfall_15min(readings = make_readings(values, ts))
+  reach.utils::FlodeRainfall_15min(readings = make_readings(values, ts))
 }
 
 flow_daily <- function(values, ts = day_ts(length(values))) {
-  FlodeFlow_Daily(readings = make_readings(values, ts))
+  reach.utils::FlodeFlow_Daily(readings = make_readings(values, ts))
 }
 
 dm <- function(...) .double_mass_data(...)
@@ -246,7 +246,7 @@ test_that("flow versus rainfall volume is unchanged for complete data", {
 
 test_that("daily PE is subtracted from rainfall, and missing PE days are counted", {
   r  <- rain_daily(c(5, 5, 5))
-  pe <- FlodePotEvap_Daily(readings = data.table::data.table(
+  pe <- reach.utils::FlodePotEvap_Daily(readings = data.table::data.table(
     dateTime = day_ts(3)[1:2], date = as.Date(day_ts(3)[1:2]), value = c(2, 1),
     measure_notation = "pe"
   ))
@@ -332,7 +332,7 @@ test_that("no overlap between the axes is an error", {
 test_that("only hydrometric and PE objects are accepted, and not level", {
   r <- rain_daily(c(1, 2))
   expect_error(dm(list(1, 2), r, output_units = "mm"), "must be a FlodeHydroData")
-  lev <- FlodeLevel_Daily(readings = make_readings(c(1, 2), day_ts(2)))
+  lev <- reach.utils::FlodeLevel_Daily(readings = make_readings(c(1, 2), day_ts(2)))
   expect_error(dm(lev, r, catchment_area_km2 = 1, output_units = "Ml"), "level gauge data")
   expect_error(dm(list(), r, output_units = "mm"), "at least one")
 })

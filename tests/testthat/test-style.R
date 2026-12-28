@@ -27,7 +27,7 @@ test_that("records are the measured colour and fitted lines the model's", {
   drawn <- function(p, i) unique(ggplot2::layer_data(p, i)$colour)
 
   days <- as.POSIXct("2023-01-01", tz = "UTC") + 86400 * 0:5
-  rain <- FlodeRainfall_Daily(readings = data.table::data.table(
+  rain <- reach.utils::FlodeRainfall_Daily(readings = data.table::data.table(
     dateTime = days, date = as.Date(days), value = c(1, 2, 3, 4, 5, 6), measure_notation = "m"
   ))
   p <- double_mass_plot(rain, rain, output_units = "mm", fit = "origin",

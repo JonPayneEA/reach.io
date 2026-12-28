@@ -1,3 +1,20 @@
+# reach.io 0.2.0
+
+## Breaking changes
+
+* **The series classes now live in reach.utils.** `FlodeFlow_15min()`, `FlodeRainfall_Daily()` and
+  the rest, with `as_data_table()`, `as_long()` and `disagg_to_15min()`, are gone from here, with no
+  wrappers. Load `reach.utils`, or write `reach.utils::FlodeFlow_15min()`. Downloads and
+  `read_bronze()` and `read_silver()` return the same objects as before. Stored data are
+  unchanged.
+* An object saved to an `.rds` file by an older version keeps its old class name, so nothing
+  recognises it. Read the data from the store again.
+
+## Changes
+
+* Printing a series also gives the number of missing values.
+* `reach.utils` 0.10.0 or later is needed.
+
 # reach.io 0.1.3.9001
 
 * `double_mass_plot()` and `compare_pe_sine(plot = TRUE)` are drawn in the `reach.viz` style, and

@@ -128,7 +128,7 @@ test_that("download_hydrology (sync, disk) writes Bronze Parquet by observation 
   expect_true(file.exists(file.path(root, "download_summary.csv")))
 
   obj <- read_bronze(root, "SS92F014", "P")
-  expect_true(S7::S7_inherits(obj, FlodeRainfall_15min))
+  expect_true(S7::S7_inherits(obj, reach.utils::FlodeRainfall_15min))
   expect_equal(obj@readings$value, c(0.2, 0.4))
   # No stray CSV tree from the old behaviour
   expect_false(dir.exists(file.path(root, "rainfall")))
@@ -404,8 +404,8 @@ test_that("download_hydrology (disk) files several measures at one station separ
   expect_equal(daily@readings$value, c(10, 20))
   # Each series records its OWN resolution, not the "all" filter setting, so the
   # right S7 class comes back
-  expect_true(S7::S7_inherits(fine,  FlodeRainfall_15min))
-  expect_true(S7::S7_inherits(daily, FlodeRainfall_Daily))
+  expect_true(S7::S7_inherits(fine,  reach.utils::FlodeRainfall_15min))
+  expect_true(S7::S7_inherits(daily, reach.utils::FlodeRainfall_Daily))
   # reading without a trace is ambiguous and says so
   expect_error(read_bronze(root, "SS92F014", "P"), "several series")
 })
@@ -430,7 +430,7 @@ test_that("handle_output records the source system, not a hard-coded HDE", {
 
 test_that("format_for_fmp lays out several sites correctly when there is one timestamp", {
   mk <- function(v) {
-    FlodeFlow_15min(readings = data.table::data.table(
+    reach.utils::FlodeFlow_15min(readings = data.table::data.table(
       dateTime = as.POSIXct("2023-01-01 00:00:00", tz = "UTC"),
       date = as.Date("2023-01-01"),
       value = v,
@@ -457,7 +457,7 @@ test_that("download_hydrology accepts Date arguments and rejects bad ones before
     to_date = as.Date("2023-06-01"), method = "sync", output = "memory",
     period_name = "15min", wiski_ids = "SS92F014"
   ))
-  expect_true(S7::S7_inherits(res$rainfall, FlodeRainfall_15min))
+  expect_true(S7::S7_inherits(res$rainfall, reach.utils::FlodeRainfall_15min))
   expect_equal(c(res$rainfall@from_date, res$rainfall@to_date), c("2022-06-01", "2023-06-01"))
 
   # a bad date fails up front: nothing is looked up or fetched

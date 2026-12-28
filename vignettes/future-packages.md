@@ -45,7 +45,7 @@ Replaces and extends the analysis functions currently in `riskyData`.
 
 ### Design Notes
 
-- All functions accept reach.io S7 objects (`FlodeRainfall_Daily`, `FlodeRainfall_15min`, etc.)
+- All functions accept series objects from `reach.utils` (`FlodeRainfall_Daily`, `FlodeRainfall_15min`, etc.)
   and return either new S7 objects or plain `data.table`s as appropriate
 - `exceed()` should match `riskyData::exceed()` behaviour for backward compatibility:
   events closer together than `gap_width` timesteps are merged into one
@@ -166,7 +166,7 @@ argument:
 |---|---|
 | `riskyData::loadAPI()` | `reach.io::download_hydrology()` + `find_stations()` |
 | `riskyData::exceed()` | `reach.hydro::exceed()` |
-| `HydroImportFactory$new()` | reach.io S7 constructors (`FlodeRainfall_15min()` etc.) |
+| `HydroImportFactory$new()` | reach.utils S7 constructors (`FlodeRainfall_15min()` etc.) |
 | `$hydroYearDay()` | `as.Date(dateTime) - as.Date(water_year_bounds(water_year(dateTime))$start) + 1`, with `reach.utils` |
 | `$postOrder()` | `data.table::setorder(dt, dateTime)` |
 | `riskyData::cumsumNA()` | `reach.io::cumsum_na()` |

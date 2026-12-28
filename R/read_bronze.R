@@ -34,7 +34,7 @@
 # =============================================================================
 
 # Framework data type code -> parameter name used to pick the S7 class from
-# HYDRO_CLASS. Deliberately a private copy of .data_type_to_param() in
+# series_class(). Deliberately a private copy of .data_type_to_param() in
 # read_silver.R so this file has no dependency on the Silver reader. Only the
 # three types with an S7 class are supported: SM, SWE and PE are valid codes in
 # the store (DATA_TYPE_CODES) but cannot be read back through read_bronze() yet.
@@ -272,7 +272,8 @@
 #' several gauges at once.
 #'
 #' @return An S7 object of the appropriate `FlodeHydroData` subclass
-#'   ([FlodeFlow_15min], [FlodeLevel_15min], [FlodeRainfall_15min], [FlodeFlow_Daily], etc.),
+#'   ([reach.utils::FlodeFlow_15min], [reach.utils::FlodeLevel_15min],
+#'   [reach.utils::FlodeRainfall_15min], [reach.utils::FlodeFlow_Daily], etc.),
 #'   depending on the data type and stored period. The `@readings` slot is
 #'   a `data.table` with columns `dateTime`, `date`, `value`,
 #'   `measure_notation`, `supplier_flag`, `site_id`, and `data_type`.
@@ -382,9 +383,9 @@ read_bronze <- function(root, gauge_id, data_type,
   # -- Build the S7 object -----------------------------------------------------
   readings <- .build_bronze_readings(dt)
   period   <- .resolve_period_b(dt)
-  cls      <- HYDRO_CLASS[[param]][[period]]
+  cls      <- series_class(param, period)
 
-  # HYDRO_CLASS has no entry for some periods (e.g. "hourly"); hand back the
+  # series_class() has no entry for some periods (e.g. "hourly"); hand back the
   # bare readings so the caller still gets the data, with a warning rather
   # than an error
   if (is.null(cls)) {

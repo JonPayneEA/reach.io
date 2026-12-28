@@ -25,7 +25,6 @@ reach.io/
 │   ├── package.R        # Package constants: PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES; shared helpers
 │   ├── schema.R         # Bronze schema, dataset IDs, supplier codes, provenance, year-partitioned Bronze writer
 │   ├── setup.R          # setup_hydro_store()
-│   ├── classes.R        # S7 FlodeHydroData classes (FlodeRainfall_Daily, FlodeFlow_15min, etc.)
 │   ├── lookup.R         # find_stations(), get_measures()
 │   ├── download.R       # download_hydrology()
 │   ├── sync.R           # fetch_readings(), make_date_chunks(), run_sync()
@@ -95,7 +94,8 @@ to the correct source.
 
 ### S7 Classes
 
-All returned data objects are typed S7 classes defined in `classes.R`.
+All returned data objects are typed S7 classes defined in `reach.utils` (`series_classes.R`),
+which every package shares. `series_class()` there says which class a quantity and step go in.
 Classes encode parameter (Rainfall, Flow, Level), period (Daily, 15min, Hourly),
 and supply metadata slots. Downstream code should work with S7 objects
 regardless of which store tier data comes from.
@@ -178,7 +178,7 @@ devtools::build_vignettes()
 ```
 
 ### Code Style
-- Follow existing S7 class patterns in `classes.R` when adding new data types
+- Follow existing S7 class patterns in `reach.utils` (`series_classes.R`) when adding new data types
 - New data types require entries in `DATA_TYPE_CODES` (schema.R) and
   `setup_hydro_store()` (setup.R) before ingestion tools can be written
 - Bronze schema columns: `timestamp`, `value`, `supplier_flag`, `dataset_id`,

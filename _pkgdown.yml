@@ -41,12 +41,6 @@ reference:
       - list_silver_gauges
       - summarise_silver_coverage
       - check_silver_gaps
-  - title: Data classes
-    contents:
-      - starts_with("Flode")
-      - as_data_table
-      - as_long
-      - disagg_to_15min
   - title: Potential evaporation
     contents:
       - fit_pe_sine

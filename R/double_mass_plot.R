@@ -556,9 +556,9 @@ cumsum_na <- function(x) {
 #' Double-mass plot for hydrological volume or rainfall-depth comparison (trial)
 #'
 #' Builds two cumulative series, one for each axis, from any combination of
-#' [FlodeRainfall_Daily], [FlodeRainfall_15min], [FlodeFlow_Daily],
-#' [FlodeFlow_15min], [FlodePotEvap_Daily], [FlodePotEvap_Hourly], or
-#' [FlodePotEvap_15min] objects, then plots the cumulative X series against the
+#' [reach.utils::FlodeRainfall_Daily], [reach.utils::FlodeRainfall_15min], [reach.utils::FlodeFlow_Daily],
+#' [reach.utils::FlodeFlow_15min], [reach.utils::FlodePotEvap_Daily], [reach.utils::FlodePotEvap_Hourly], or
+#' [reach.utils::FlodePotEvap_15min] objects, then plots the cumulative X series against the
 #' cumulative Y series. A constant ratio between the two records plots as a
 #' straight line. Values are volumes (`"m3"`, `"Ml"`, `"Gl"`) or, for rainfall
 #' and potential evaporation only, depth in millimetres (`"mm"`).
@@ -647,7 +647,7 @@ cumsum_na <- function(x) {
 #'   equal weights when `weights_mode = "normalised"`.
 #' @param weights_y Numeric vector, length `length(y_data)`. As `weights_x`
 #'   for the Y sources.
-#' @param pe An optional [FlodePotEvap_Daily] object. When provided, the PE
+#' @param pe An optional [reach.utils::FlodePotEvap_Daily] object. When provided, the PE
 #'   signal is subtracted from every rainfall source on both axes before
 #'   any scaling or weighting is applied.
 #' @param output_units Character scalar. `"m3"` (cubic metres), `"Ml"`
@@ -696,7 +696,7 @@ cumsum_na <- function(x) {
 #'   set.seed(1)
 #'   days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
 #'   rain <- function(scale) {
-#'     FlodeRainfall_Daily(
+#'     reach.utils::FlodeRainfall_Daily(
 #'       readings = data.table::data.table(
 #'         dateTime = days, date = as.Date(days),
 #'         value = round(rexp(365, 1 / 3) * scale, 1), measure_notation = "demo"

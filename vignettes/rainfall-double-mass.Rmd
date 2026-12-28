@@ -12,6 +12,7 @@ has_charts <- requireNamespace("reach.viz", quietly = TRUE)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_charts,
                       fig.width = 6.5, fig.height = 4.5)
 library(reach.io)
+library(reach.utils)
 library(data.table)
 ```
 

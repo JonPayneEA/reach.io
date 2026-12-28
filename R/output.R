@@ -210,7 +210,7 @@ format_for_pdm <- function(dt, measure = c("rainfall", "flow", "level"),
 
 #' Export flow time series to Flood Modeller Pro Bespoke Format 1
 #'
-#' Writes one or more [FlodeFlow_Daily] or [FlodeFlow_15min] objects to the four-header-row
+#' Writes one or more [reach.utils::FlodeFlow_Daily] or [reach.utils::FlodeFlow_15min] objects to the four-header-row
 #' CSV format used by Flood Modeller Pro (FMP) to assign flow boundary conditions
 #' to named 1D IED (node) references at simulation runtime.
 #'
@@ -275,7 +275,7 @@ format_for_pdm <- function(dt, measure = c("rainfall", "flow", "level"),
 #' field for the time column plus one per site. Use [read_bronze()] to obtain
 #' flow objects from the store, and [format_for_pdm()] for PDM for PCs.
 #'
-#' @param flows A named `list` of [FlodeFlow_Daily] or [FlodeFlow_15min] objects, one per
+#' @param flows A named `list` of [reach.utils::FlodeFlow_Daily] or [reach.utils::FlodeFlow_15min] objects, one per
 #'   gauge. A single (unnamed) object is also accepted and wrapped automatically.
 #'   List names are used to construct IED references when `ied_refs` is `NULL`.
 #' @param title Character scalar. File title placed in Row 1. Default
