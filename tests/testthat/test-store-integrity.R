@@ -4,10 +4,6 @@
 
 steps <- function(from, n, by = 900) as.POSIXct(from, tz = "UTC") + (seq_len(n) - 1) * by
 
-flow_rows <- function(ts, value, received = "2026-01-15", ...) {
-  bronze_fixture(ts, value, site = "39001", type = "Q", received = received, ...)
-}
-
 promote <- function(dt, root = NULL) {
   suppressMessages(suppressWarnings(
     promote_to_silver(dt, output_dir = root, write_output = !is.null(root))

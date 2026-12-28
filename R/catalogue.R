@@ -797,7 +797,8 @@ list_silver_gauges <- function(root, data_type = NULL) {
 #' drops out of the totals.
 #'
 #' Each reading is counted once. If a series was received and promoted more than
-#' once, the latest copy counts, as in [read_silver()]. `pct_good` is the share of all rows with `qc_flag == 1`
+#' once, the latest copy counts, as in [read_silver()]. `pct_good` is the share of
+#' all rows with `qc_flag == 1`
 #' (rows with a missing flag stay in the denominator), rounded to one decimal.
 #' `start` and `end` are the first and last dates as `"YYYY-MM-DD"` text.
 #' Messages (not errors) are issued, with an empty table returned, when the
