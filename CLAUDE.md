@@ -76,9 +76,14 @@ Bronze paths follow: `bronze/<CATEGORY>/<SUPPLIER>/<DATA_TYPE>/<YYYY>/<dataset_i
   `promote_to_silver()` writes one file per `dataset_id` and year.
 - WISKI stations can hold several series of one type; the trace code is part of
   the `dataset_id` (`WISKI_3401TH_H_sg_ds_20260115`) and selected with
-  `read_bronze(trace = )`. `download_hydrology(output = "disk")` adds a
-  period + value-type trace (e.g. `15min_instantaneous`) only when a station
-  has several selected measures of one data type.
+  `read_bronze(trace = )`. `download_hydrology(output = "disk")` gives
+  every measure but the default one (15-minute; instantaneous for flow and level) a
+  period + value-type trace (e.g. `daily_mean`); the default keeps the plain id
+  (`trace = ""`).
+- A series is the `dataset_id` without its received date (`.series_key()`). Overlap,
+  quality checks and snapping all work per series, never per site.
+- Site numbers are text. Read the register with `.read_register()` and any other CSV
+  that holds them with `colClasses`, or `031555` becomes 31555.
 - Every file written gets a provenance record in
   `<root>/register/hydrometric_data_register.csv`.
 
@@ -119,7 +124,7 @@ regardless of which store tier data comes from.
 - `run_sync()` / `run_batch()` are internal per-measure workers.
 
 ### Read
-- `read_bronze(root, gauge_id, data_type, supplier_code, category, start, end, trace)` —
+- `read_bronze(root, gauge_id, data_type, supplier_code, category, start, end, trace, period)` —
   Bronze → S7 object; `read_bronze_multi()`, `read_bronze_catchment()`
 - `read_silver()` / `read_silver_multi()` / `read_silver_catchment()` — Silver → S7 object
 - `*_catchment()` readers accept the registry that `build_gauge_registry()` writes

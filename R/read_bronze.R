@@ -231,8 +231,12 @@
 #'   record.
 #' @param trace Character or `NULL`. Series discriminator for gauges that hold
 #'   several series of the same data type (e.g. WISKI `"sg"` and `"sg_ds"`
-#'   stage). `NULL` is fine when the gauge has a single series; if several are
-#'   present an error lists them.
+#'   stage, or `"daily_mean"` from the EA). `""` is the series with no trace.
+#'   `NULL` is fine when the gauge has a single series; if several are present an
+#'   error lists them.
+#' @param period Character or `NULL`. Keep only readings stored at this
+#'   resolution, such as `"15min"` or `"daily"`. Needed only for stores written
+#'   before version 0.3.0, where both could be filed as one series.
 #'
 #' @details
 #' Bronze is append-only, so re-downloading a gauge adds new files rather than
@@ -264,8 +268,9 @@
 #'
 #' If the series has more than one `trace` and none is chosen, the call stops
 #' and names the available traces rather than guessing. The S7 class comes from
-#' the stored `period` (or, if that is missing or inconsistent, the median
-#' timestep). Only 15-minute and daily series have a class; for any other
+#' the stored `period` (or, if that is missing, the median timestep). A series
+#' holding readings at two resolutions stops with an error until you choose one
+#' with `period`. Only 15-minute and daily series have a class; for any other
 #' period (e.g. hourly) a warning is issued and the plain `readings`
 #' `data.table` is returned instead of an S7 object. No QC or unit conversion
 #' is applied. See [read_bronze_multi()] and [read_bronze_catchment()] to read
@@ -295,7 +300,8 @@ read_bronze <- function(root, gauge_id, data_type,
                         category      = "hydrometric",
                         start         = NULL,
                         end           = NULL,
-                        trace         = NULL) {
+                        trace         = NULL,
+                        period        = NULL) {
 
   # -- Locate files ------------------------------------------------------------
   # Validate the data type before touching the file system
@@ -345,6 +351,9 @@ read_bronze <- function(root, gauge_id, data_type,
     stop(sprintf("No data could be read for gauge '%s' / '%s'.",
                  gauge_id, data_type))
 
+  # -- One resolution only -----------------------------------------------------
+  dt <- .one_period(dt, period, gauge_id, data_type)
+
   # -- Resolve overlap between files -------------------------------------------
   # Resolve overlap between files: files are ordered oldest-received first, so
   # keeping the last occurrence keeps the most recently received row
@@ -352,7 +361,7 @@ read_bronze <- function(root, gauge_id, data_type,
   # The series key is the dataset_id minus its received date, so a trace stays
   # part of the key. The key is taken from the stored dataset_id column rather
   # than the file name.
-  dt[, .series := sub("_[0-9]{8}$", "", dataset_id)]
+  dt[, .series := .series_key(dataset_id)]
   dt <- unique(dt, by = c(".series", "timestamp"), fromLast = TRUE)
   dt[, .series := NULL]
 

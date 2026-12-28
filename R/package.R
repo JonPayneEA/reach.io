@@ -124,6 +124,7 @@ VALID_SOURCES <- c("HDE", "WISKI", "WISKI_ALL")
 # argument. Use .filter_rows() or which() first in those cases.
 # Add a name here when new data.table code introduces another bare column name.
 utils::globalVariables(c(
+  ".snap_group", "gaps",
   ".", "..present_cols", "..val_cols", ".covered", ".dist", ".rank", ".series", ".snap_key",
   ".snapped", "C", "Time.stamp", "a", "active", "b", "backfill_done",
   "catchment", "category", "cum_x", "cum_y", "data_type", "dataset_id",

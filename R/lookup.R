@@ -21,7 +21,9 @@
 #' `<station-uuid>-<parameter>-<valuetype>-<period>-<unit>-<quality>`, e.g.
 #' `c46d1245-e34a-4ea9-8c4c-410357e80e15-flow-i-900-m3s-qualified`. The
 #' station UUID is matched explicitly so the parse does not depend on the
-#' position of hyphens; notations that do not match give `NA` (with a warning)
+#' position of hyphens. Where stations share a site the EA adds the station
+#' reference to the UUID (`<uuid>_589359-rainfall-t-900-mm-qualified`), and that
+#' is accepted too. Notations that do not match give `NA` (with a warning)
 #' rather than silently wrong values.
 #'
 #' @param x Character vector of measure notations.
@@ -31,7 +33,7 @@
 .parse_measure_notation <- function(x) {
   # Anchoring on the 8-4-4-4-12 UUID prefix means the UUID's own hyphens are
   # never mistaken for field separators; everything after it is split on "-".
-  uuid  <- "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}-"
+  uuid  <- "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(_[^-]+)?-"
   ok    <- grepl(uuid, x)
   # Warn once for the whole vector (not per element) and carry on with NA for
   # the offending entries; callers filter on parameter, so NA rows drop out.

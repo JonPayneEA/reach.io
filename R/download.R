@@ -41,6 +41,56 @@
   make.unique(tr, sep = "_")
 }
 
+#' Which measures need a trace, and what it is
+#'
+#' A `dataset_id` names the site and data type only. The measure the package
+#' downloads by default (15-minute; instantaneous for flow and level) keeps the
+#' plain id. Any other, such as a daily mean, always carries a trace, whether or
+#' not the default is downloaded in the same run. Two runs on one day would
+#' otherwise write both to one file. If a site has two default measures, neither
+#' can have the plain id, so both are traced.
+#'
+#' @param measures A `data.table` of measures with a `site_id` column.
+#' @param config The parameter's entry in `PARAMETER_CONFIG`.
+#' @return A character vector, one per measure; `NA` where no trace is needed.
+#' @noRd
+.series_traces <- function(measures, config) {
+  # A column that is absent, or a value that is missing, counts as the default
+  is_default <- function(cols, wanted) {
+    col <- intersect(cols, names(measures))
+    if (length(col) == 0L || is.null(wanted)) return(rep(TRUE, nrow(measures)))
+    x <- measures[[col[1L]]]
+    is.na(x) | x == wanted
+  }
+  plain <- is_default(c("period", "periodName"), config$default_period) &
+    is_default(c("value_type", "valueType"), config$value_type)
+
+  out <- rep(NA_character_, nrow(measures))
+  for (rows in split(seq_len(nrow(measures)), measures$site_id)) {
+    tr <- .measure_traces(measures[rows])
+    if (sum(plain[rows]) == 1L) tr[plain[rows]] <- NA_character_
+    out[rows] <- tr
+  }
+  out
+}
+
+#' Warn about measures that did not download in full
+#'
+#' @param summary_dt The summary table of [download_hydrology()].
+#' @return `NULL`, invisibly.
+#' @noRd
+.warn_incomplete <- function(summary_dt) {
+  bad <- summary_dt[which(!summary_dt$ok & !is.na(summary_dt$measure))]
+  if (nrow(bad) == 0L) return(invisible(NULL))
+  shown <- utils::head(sprintf("%s: %s", bad$measure, bad$missing), 5L)
+  more  <- if (nrow(bad) > 5L) sprintf("\n  and %d more", nrow(bad) - 5L) else ""
+  warning(sprintf(paste0("%d of %d measure(s) did not download in full. Missing:\n  %s%s\n",
+                         "See `missing` in the summary, and download those dates again."),
+                  nrow(bad), nrow(summary_dt), paste(shown, collapse = "\n  "), more),
+          call. = FALSE)
+  invisible(NULL)
+}
+
 
 #' Download hydrology readings from the EA Hydrology API
 #'
@@ -101,10 +151,13 @@
 #' measures in the order returned by the lookup. A failed fetch for one
 #' measure (or one sync chunk) is reported as a message rather than an error:
 #' the loop carries on and the failure is recorded as `ok = FALSE` in
-#' `summary`. Errors while writing Parquet in disk mode are not caught. In
-#' sync mode a measure with one failed chunk still keeps the chunks that
-#' succeeded, so `ok = FALSE` can accompany partial data; always check
-#' `summary$ok` before treating a download as complete. `rows` counts rows
+#' `summary`, with the dates not fetched in `missing`. A warning at the end names
+#' them. An error while writing Parquet is recorded in the same way.
+#'
+#' In sync mode a failed chunk leaves partial data. In memory you get every chunk
+#' that succeeded, with a gap. On disk the download of that measure stops at the
+#' failure and stores the record up to it, so that [run_incremental()] carries on
+#' from there and leaves no gap. `rows` counts rows
 #' fetched, and is `NA` for a failed batch job.
 #'
 #' ## Memory mode
@@ -122,12 +175,12 @@
 #'   on the same day merges the new rows into that day's files (new values
 #'   win for timestamps present in both).
 #' - A `dataset_id` carries the site and data type but not the period or value
-#'   type. When one run selects several measures of a data type at the same
-#'   station (for example with `period_name = "all"` or `value_type = "all"`),
-#'   each is given a trace built from its period and value type (such as
-#'   `"15min_instantaneous"`) so they are filed separately instead of mixing in
-#'   one file. Read one back with `read_bronze(trace = )`. A station with a
-#'   single selected measure keeps the plain, trace-free `dataset_id`.
+#'   type. The default measure (15-minute, and instantaneous for flow and level)
+#'   has the plain `dataset_id`. Any other has a trace built from its period and
+#'   value type, such as `"daily_mean"`, so the two are never mixed in one file,
+#'   whether you download them together or in separate runs. Where a station holds
+#'   more than one, choose with `read_bronze(trace = )`; `trace = ""` is the plain
+#'   series.
 #' - One provenance row per file written is appended to the Hydrometric Data
 #'   Register at `register_path` (default
 #'   `<out_dir>/register/hydrometric_data_register.csv`).
@@ -370,7 +423,7 @@ download_hydrology <- function(
         ))
         all_summaries[[param]] <- data.table::data.table(
           parameter = param, measure = NA_character_,
-          file = NA_character_, rows = 0L, ok = FALSE
+          file = NA_character_, rows = 0L, ok = FALSE, missing = NA_character_
         )
         next
       }
@@ -398,7 +451,7 @@ download_hydrology <- function(
         message("  No measures - skipping.")
         all_summaries[[param]] <- data.table::data.table(
           parameter = param, measure = NA_character_,
-          file = NA_character_, rows = 0L, ok = FALSE
+          file = NA_character_, rows = 0L, ok = FALSE, missing = NA_character_
         )
         next
       }
@@ -420,18 +473,12 @@ download_hydrology <- function(
 
     # ── Series traces (disk mode) ────────────────────────────────────────────
     # A dataset_id carries the site and data type but not the period or value
-    # type. If a station has several selected measures of this parameter (for
-    # example instantaneous and daily maximum with value_type = "all"), they
-    # would be written to the SAME file and mix. Give such measures a trace
-    # built from period + value type so each is filed (and read back with
-    # read_bronze(trace = )) separately. A single measure per station keeps the
-    # plain, trace-free dataset_id.
-    measure_traces <- rep(NA_character_, nrow(measures))
-    if (output == "disk") {
-      shared <- duplicated(measures$site_id) | duplicated(measures$site_id, fromLast = TRUE)
-      if (any(shared)) {
-        measure_traces[shared] <- .measure_traces(measures[which(shared)])
-      }
+    # type, so every measure except the package's default one gets a trace. See
+    # .series_traces().
+    measure_traces <- if (output == "disk") {
+      .series_traces(measures, config)
+    } else {
+      rep(NA_character_, nrow(measures))
     }
 
     # ── Loop over each measure ───────────────────────────────────────────────
@@ -457,8 +504,7 @@ download_hydrology <- function(
       # Dispatch to the appropriate worker based on method. Both workers
       # return the same list shape (measure, data, file, rows, ok). Fetch
       # errors are caught inside the workers and returned as ok = FALSE, so
-      # one bad measure does not abort the run. (run_sync() does not catch
-      # errors from the disk write itself, which would propagate from here.)
+      # one bad measure does not abort the run.
       # Each worker paces its own requests (.pace()) for EA fair use.
       result <- if (method == "sync") {
         run_sync(mid, chunks, output, out_dir, param, observation_type,
@@ -486,7 +532,9 @@ download_hydrology <- function(
         measure   = mid,
         file      = result$file %||% NA_character_,
         rows      = result$rows %||% NA_integer_,
-        ok        = result$ok   %||% FALSE
+        ok        = result$ok   %||% FALSE,
+        missing   = result$missing %||%
+          if (isTRUE(result$ok)) NA_character_ else paste(from_date, "to", to_date)
       )
     }
 
@@ -540,6 +588,9 @@ download_hydrology <- function(
                       param, sum(sub$ok), sum(!sub$ok)))
     }
   }
+
+  # A series with a year missing looks like any other, so say so.
+  .warn_incomplete(summary_dt)
 
   # Disk mode returns the summary invisibly: the data itself is already in the
   # Bronze store. The CSV is a convenience log and is overwritten each call.
