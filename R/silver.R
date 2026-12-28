@@ -219,40 +219,44 @@ qc_drop <- function(value,
 #' interference, pump cycling, or data transmission artefacts.
 #'
 #' Detection: within a rolling window of `fluctuation_window` consecutive
-#' step-changes, count direction reversals (where consecutive diffs have
-#' opposite non-zero signs). If the count meets or exceeds
-#' `fluctuation_min_reversals`, all observations in that window are flagged.
+#' step-changes, count direction reversals (a rise followed at once by a fall, or
+#' the other way round) where both changes are at least `fluctuation_min_swing`
+#' of the flow. If the count meets or exceeds `fluctuation_min_reversals`, all
+#' observations in that window are flagged. The minimum swing is an addition to
+#' the UK-Flow15 method: most gauges wobble by a per cent or so all the time.
 #'
 #' @param value Numeric vector of flow values, ordered by time.
 #' @param fluctuation_window Integer. Window size in timesteps. Default 8
 #'   (two hours at 15-min resolution).
 #' @param fluctuation_min_reversals Integer. Minimum direction reversals in
 #'   the window to trigger the flag. Default 4.
+#' @param fluctuation_min_swing Numeric. Smallest change that counts, as a
+#'   fraction of the larger of the two flows. Default 0.05.
 #' @return Logical vector; `TRUE` where fluctuation is detected.
 #' @noRd
 qc_fluctuation <- function(value,
                            fluctuation_window        = 8L,
-                           fluctuation_min_reversals = 4L) {
-  n <- length(value)
+                           fluctuation_min_reversals = 4L,
+                           fluctuation_min_swing     = 0.05) {
+  n    <- length(value)
   flag <- logical(n)
-  if (n < fluctuation_window + 1L) return(flag)
+  w    <- as.integer(fluctuation_window)
+  if (n < w + 1L) return(flag)
 
-  dv      <- diff(value)                     # length n-1
-  sgn     <- sign(dv)
-  # Reversal: adjacent non-zero signs differ
-  reversal <- c(FALSE,
-                sgn[-1L] != 0L &
-                  sgn[-length(sgn)] != 0L &
-                  sgn[-1L] != sgn[-length(sgn)])  # length n-1
+  before <- value[-n]
+  after  <- value[-1L]
+  dv     <- after - before
+  # 0 for a change too small to count, so it can be no part of a reversal
+  sgn    <- sign(dv) * (abs(dv) >= fluctuation_min_swing * pmax(abs(before), abs(after)))
+  sgn[is.na(sgn)] <- 0
+  reversal <- c(FALSE, sgn[-1L] * sgn[-length(sgn)] < 0)  # length n - 1
 
-  # Slide window over the reversal vector; flag all obs in window when hit
-  w <- as.integer(fluctuation_window)
-  for (i in seq(w, n - 1L)) {
-    if (sum(reversal[(i - w + 1L):i], na.rm = TRUE) >= fluctuation_min_reversals) {
-      flag[(i - w + 2L):(i + 1L)] <- TRUE
-    }
-  }
-  flag
+  # Reversals in each window of w changes; flag every observation in a hit
+  total <- c(0L, cumsum(reversal))
+  last  <- seq(w, n - 1L)
+  hits  <- last[total[last + 1L] - total[last - w + 1L] >= fluctuation_min_reversals]
+  for (i in hits) flag[(i - w + 2L):(i + 1L)] <- TRUE
+  flag & !is.na(value)
 }
 
 
@@ -263,17 +267,17 @@ qc_fluctuation <- function(value,
 #' low end of the flow distribution. Detected via run-length encoding: runs
 #' of at least `truncation_min_run` consecutive identical values are flagged
 #' where the run value falls at or below the `truncation_low_quantile`
-#' percentile of the full record.
+#' percentile of the full record. A flow of zero is left alone: streams dry up.
 #'
 #' @param value Numeric vector of flow values, ordered by time.
-#' @param truncation_min_run Integer. Minimum run length to flag. Default 4
-#'   (one hour of identical 15-min values).
+#' @param truncation_min_run Integer. Minimum run length to flag. Default 96
+#'   (24 hours of identical 15-min values).
 #' @param truncation_low_quantile Numeric (0–1). Percentile ceiling for a
 #'   run to be considered a low-flow truncation. Default 0.1.
 #' @return Logical vector; `TRUE` where low-flow truncation is detected.
 #' @noRd
 qc_truncation_low <- function(value,
-                              truncation_min_run      = 4L,
+                              truncation_min_run      = 96L,
                               truncation_low_quantile = 0.1) {
   n    <- length(value)
   flag <- logical(n)
@@ -285,7 +289,7 @@ qc_truncation_low <- function(value,
   starts    <- ends - r$lengths + 1L
 
   for (i in seq_along(r$lengths)) {
-    if (!is.na(r$values[i]) &&
+    if (!is.na(r$values[i]) && r$values[i] != 0 &&
           r$lengths[i] >= truncation_min_run &&
           r$values[i] <= threshold) {
       flag[starts[i]:ends[i]] <- TRUE
@@ -301,16 +305,17 @@ qc_truncation_low <- function(value,
 #' maximum capacity, producing long runs of identical values at the high end
 #' of the flow distribution. Detection mirrors `qc_truncation_low()`: runs
 #' of at least `truncation_min_run` consecutive identical values at or above
-#' the `truncation_high_quantile` percentile are flagged.
+#' the `truncation_high_quantile` percentile are flagged. Zero is left alone here
+#' too, for a stream that is dry most of the year.
 #'
 #' @param value Numeric vector of flow values, ordered by time.
-#' @param truncation_min_run Integer. Minimum run length to flag. Default 4.
+#' @param truncation_min_run Integer. Minimum run length to flag. Default 96.
 #' @param truncation_high_quantile Numeric (0–1). Percentile floor for a
 #'   run to be considered a high-flow truncation. Default 0.9.
 #' @return Logical vector; `TRUE` where high-flow truncation is detected.
 #' @noRd
 qc_truncation_high <- function(value,
-                               truncation_min_run       = 4L,
+                               truncation_min_run       = 96L,
                                truncation_high_quantile = 0.9) {
   n    <- length(value)
   flag <- logical(n)
@@ -322,7 +327,7 @@ qc_truncation_high <- function(value,
   starts    <- ends - r$lengths + 1L
 
   for (i in seq_along(r$lengths)) {
-    if (!is.na(r$values[i]) &&
+    if (!is.na(r$values[i]) && r$values[i] != 0 &&
           r$lengths[i] >= truncation_min_run &&
           r$values[i] >= threshold) {
       flag[starts[i]:ends[i]] <- TRUE
@@ -346,7 +351,7 @@ qc_truncation_high <- function(value,
 #   2  Spike (large step up with return within short window)
 #   3  Rate of change exceeded physical bound (single step)
 #   4  Flat-line (identical value over extended period)
-#   5  Datum shift (persistent step-change offset)
+#   5  Datum shift (one sudden step that then holds)
 #
 # Stage-flow consistency (H-code 6 in the original plan) requires a paired
 # flow series and is exposed as a standalone function rather than being
@@ -450,11 +455,11 @@ qc_h_rate_of_change <- function(value,
 #' identical values is flagged.
 #'
 #' @param value Numeric vector of stage values, ordered by time.
-#' @param flatline_min_run Integer. Minimum run length to flag. Default 4
-#'   (one hour of identical 15-min values).
+#' @param flatline_min_run Integer. Minimum run length to flag. Default 96
+#'   (24 hours of identical 15-min values).
 #' @return Logical vector; \code{TRUE} throughout each flagged run.
 #' @noRd
-qc_h_flatline <- function(value, flatline_min_run = 4L) {
+qc_h_flatline <- function(value, flatline_min_run = 96L) {
   n    <- length(value)
   flag <- logical(n)
   if (n < flatline_min_run) return(flag)
@@ -517,34 +522,42 @@ qc_h_stage_flow_consistency <- function(stage, flow,
 
 #' Detect persistent datum shifts in stage (H = 5)
 #'
-#' Compares the median stage in two adjacent rolling windows of width
-#' \code{shift_window}. A sustained offset exceeding \code{shift_threshold}
-#' between successive windows indicates a likely sensor recalibration,
-#' datum reset, or physical movement of the gauge. The post-shift window is
-#' flagged.
+#' A recalibration, datum reset or knock to the gauge moves the level in one
+#' step, and it then stays there. This looks for a single step of more than
+#' `shift_threshold` with little movement either side: over the `shift_window`
+#' readings before it, and again over those after it, the level may range over no
+#' more than `shift_max_range` of the step. The readings after it are flagged.
+#'
+#' A flood also raises the level by more than the threshold, but over many steps,
+#' so it is not flagged. The cost is that a shift during a flood is missed.
 #'
 #' @param value Numeric vector of stage values, ordered by time.
-#' @param shift_window Integer. Width (timesteps) of each comparison window.
+#' @param shift_window Integer. Readings compared on each side of the step.
 #'   Default 24 (six hours at 15-min resolution).
-#' @param shift_threshold Numeric. Minimum median difference (same units as
-#'   \code{value}) required to flag a shift. Default 0.1.
+#' @param shift_threshold Numeric. Smallest step to flag (same units as
+#'   \code{value}). Default 0.1.
+#' @param shift_max_range Numeric. Largest range allowed on each side, as a
+#'   fraction of the step. Default 0.5.
 #' @return Logical vector; \code{TRUE} in the post-shift window where a
 #'   datum shift is detected.
 #' @noRd
 qc_h_datum_shift <- function(value,
                              shift_window    = 24L,
-                             shift_threshold = 0.1) {
+                             shift_threshold = 0.1,
+                             shift_max_range = 0.5) {
   n    <- length(value)
   flag <- logical(n)
   w    <- as.integer(shift_window)
   if (n < 2L * w) return(flag)
 
-  for (i in seq(w + 1L, n - w + 1L)) {
-    before <- value[(i - w):(i - 1L)]
-    after  <- value[i:min(i + w - 1L, n)]
-    shift  <- abs(median(after, na.rm = TRUE) - median(before, na.rm = TRUE))
-    if (!is.na(shift) && shift > shift_threshold) {
-      flag[i:min(i + w - 1L, n)] <- TRUE
+  step  <- abs(diff(value))
+  steps <- which(!is.na(step) & step > shift_threshold)
+  for (i in steps[steps >= w & steps <= n - w]) {
+    before <- value[(i - w + 1L):i]
+    after  <- value[(i + 1L):(i + w)]
+    if (anyNA(before) || anyNA(after)) next
+    if (max(diff(range(before)), diff(range(after))) <= shift_max_range * step[i]) {
+      flag[(i + 1L):(i + w)] <- TRUE
     }
   }
   flag
@@ -571,7 +584,8 @@ qc_h_datum_shift <- function(value,
 #' @param max_rise_per_step,max_fall_per_step Forwarded to
 #'   \code{qc_h_rate_of_change()}.
 #' @param flatline_min_run Forwarded to \code{qc_h_flatline()}.
-#' @param shift_window,shift_threshold Forwarded to \code{qc_h_datum_shift()}.
+#' @param shift_window,shift_threshold,shift_max_range Forwarded to
+#'   \code{qc_h_datum_shift()}.
 #' @return Integer vector of H-digit codes (0–5), one per observation.
 #' @noRd
 apply_h_code <- function(value,
@@ -582,14 +596,15 @@ apply_h_code <- function(value,
                          min_spike_rise_m    = 0.2,
                          max_rise_per_step   = 0.5,
                          max_fall_per_step   = 0.5,
-                         flatline_min_run    = 4L,
+                         flatline_min_run    = 96L,
                          shift_window        = 24L,
-                         shift_threshold     = 0.1) {
+                         shift_threshold     = 0.1,
+                         shift_max_range     = 0.5) {
   rng <- qc_h_range(value, min_datum, max_credible)
   spk <- qc_h_spike(value, spike_k, spike_return_window, min_spike_rise_m)
   roc <- qc_h_rate_of_change(value, max_rise_per_step, max_fall_per_step)
   flt <- qc_h_flatline(value, flatline_min_run)
-  dst <- qc_h_datum_shift(value, shift_window, shift_threshold)
+  dst <- qc_h_datum_shift(value, shift_window, shift_threshold, shift_max_range)
 
   h        <- integer(length(value))
   h[dst]   <- 5L
@@ -846,25 +861,35 @@ qc_p_temporal_consistency <- function(value, neighbours,
 #' code 1 (negative) = code 5 (reset) > code 2 (intensity) >
 #' code 3 (daily cap) > code 0 (clean)
 #'
-#' @param value Numeric vector of 15-min rainfall increments (mm).
+#' The intensity and counter-reset limits are depths per 15 minutes, so they are
+#' applied only where `step_secs` is 15 minutes or less.
+#'
+#' @param value Numeric vector of rainfall increments (mm).
+#' @param step_secs Numeric. Seconds between readings. Default 900.
 #' @param max_intensity_15min Forwarded to \code{qc_p_intensity()}.
 #' @param max_daily_mm Forwarded to \code{qc_p_daily_cap()}.
-#' @param steps_per_day Forwarded to \code{qc_p_daily_cap()}.
+#' @param steps_per_day Forwarded to \code{qc_p_daily_cap()}. \code{NULL} (default)
+#'   works it out from \code{step_secs}.
 #' @param reset_spike_k,reset_return_window,min_reset_mm Forwarded to
 #'   \code{qc_p_reset()}.
 #' @return Integer vector of P-digit codes (0–5), one per observation.
 #' @noRd
 apply_p_code <- function(value,
+                         step_secs           = 900,
                          max_intensity_15min = 50,
                          max_daily_mm        = 300,
-                         steps_per_day       = 96L,
+                         steps_per_day       = NULL,
                          reset_spike_k       = 10,
                          reset_return_window = 2L,
                          min_reset_mm        = 25) {
-  neg <- qc_p_negative(value)
-  int <- qc_p_intensity(value, max_intensity_15min)
-  cap <- qc_p_daily_cap(value, max_daily_mm, steps_per_day)
-  rst <- qc_p_reset(value, reset_spike_k, reset_return_window, min_reset_mm)
+  if (is.null(steps_per_day)) steps_per_day <- max(1L, as.integer(round(86400 / step_secs)))
+
+  none <- logical(length(value))
+  fine <- step_secs <= 900
+  neg  <- qc_p_negative(value)
+  int  <- if (fine) qc_p_intensity(value, max_intensity_15min) else none
+  cap  <- qc_p_daily_cap(value, max_daily_mm, steps_per_day)
+  rst  <- if (fine) qc_p_reset(value, reset_spike_k, reset_return_window, min_reset_mm) else none
 
   p        <- integer(length(value))
   p[cap]   <- 3L
@@ -927,6 +952,7 @@ p_to_qc_flag <- function(p) {
 #' @param min_flow_for_drop Numeric. Forwarded to `qc_drop()`.
 #' @param fluctuation_window Integer. Forwarded to `qc_fluctuation()`.
 #' @param fluctuation_min_reversals Integer. Forwarded to `qc_fluctuation()`.
+#' @param fluctuation_min_swing Numeric. Forwarded to `qc_fluctuation()`.
 #' @param truncation_min_run Integer. Forwarded to truncation checks.
 #' @param truncation_low_quantile Numeric. Forwarded to `qc_truncation_low()`.
 #' @param truncation_high_quantile Numeric. Forwarded to `qc_truncation_high()`.
@@ -945,7 +971,8 @@ apply_y_digit <- function(value,
                           min_flow_for_drop         = 1.0,
                           fluctuation_window        = 8L,
                           fluctuation_min_reversals = 4L,
-                          truncation_min_run        = 4L,
+                          fluctuation_min_swing     = 0.05,
+                          truncation_min_run        = 96L,
                           truncation_low_quantile   = 0.1,
                           truncation_high_quantile  = 0.9) {
 
@@ -954,7 +981,8 @@ apply_y_digit <- function(value,
   asp <- qc_absolute_spike(value, absolute_spike_k, min_spike_flow,
                            min_spike_rise_ratio, absolute_spike_return_window)
   drp <- qc_drop(value, drop_ratio, min_flow_for_drop)
-  flu <- qc_fluctuation(value, fluctuation_window, fluctuation_min_reversals)
+  flu <- qc_fluctuation(value, fluctuation_window, fluctuation_min_reversals,
+                        fluctuation_min_swing)
   trl <- qc_truncation_low(value, truncation_min_run, truncation_low_quantile)
   trh <- qc_truncation_high(value, truncation_min_run, truncation_high_quantile)
 
@@ -1024,6 +1052,71 @@ y_to_qc_flag <- function(y) {
     if (length(known) > 1L) key <- paste(key, dt[["period"]], sep = "|")
   }
   key
+}
+
+
+#' Seconds between the readings of one series
+#'
+#' From the `period` label where there is one, else the median spacing. 900 where
+#' neither says.
+#'
+#' @param timestamp POSIXct, in time order.
+#' @param period Character or `NULL`: the series' `period` column.
+#' @return One number.
+#' @noRd
+.step_secs <- function(timestamp, period = NULL) {
+  known <- setdiff(unique(period), c(NA_character_, "unknown"))
+  if (length(known) == 1L) {
+    if (known == "daily")  return(86400)
+    if (known == "hourly") return(3600)
+    if (grepl("^[0-9.]+min$", known)) return(60 * as.numeric(sub("min$", "", known)))
+  }
+  secs <- stats::median(as.numeric(diff(timestamp), units = "secs"), na.rm = TRUE)
+  if (is.na(secs) || secs <= 0) 900 else secs
+}
+
+
+#' Run a check with the missing steps put in
+#'
+#' The checks compare neighbouring readings, so a series with steps missing would
+#' have readings months apart compared as if 15 minutes apart. Each gap is filled
+#' with `NA` first, up to 96 of them, which is longer than any window the checks
+#' use by default. The codes come back for the readings given.
+#'
+#' @param timestamp POSIXct, in time order.
+#' @param value Numeric, the readings.
+#' @param step_secs Seconds between readings, from `.step_secs()`.
+#' @param check Function of the readings that returns one code for each.
+#' @return Integer codes, one for each reading; `NA` where the reading is missing.
+#' @noRd
+.check_across_gaps <- function(timestamp, value, step_secs, check) {
+  secs  <- as.numeric(diff(timestamp), units = "secs")
+  extra <- pmin(pmax(round(secs / step_secs) - 1, 0), 96)
+  extra[is.na(extra)] <- 0
+  at    <- cumsum(c(1, 1 + extra))
+  full  <- rep(NA_real_, at[length(at)])
+  full[at] <- value
+  code  <- check(full)[at]
+  code[is.na(value)] <- NA_integer_
+  code
+}
+
+
+#' Carry over the supplier's own doubts
+#'
+#' The EA Hydrology API marks readings Good, Estimated, Suspect, Unchecked or
+#' Missing. Estimated and Suspect lower the flag; they never raise it. No other
+#' word changes anything.
+#'
+#' @param qc_flag Integer flags from the checks.
+#' @param supplier_flag Character, as received.
+#' @return Integer flags.
+#' @noRd
+.with_supplier_flag <- function(qc_flag, supplier_flag) {
+  theirs <- match(tolower(trimws(as.character(supplier_flag))), c("estimated", "suspect")) + 1L
+  lower  <- which(theirs > qc_flag)
+  qc_flag[lower] <- theirs[lower]
+  qc_flag
 }
 
 
@@ -1277,11 +1370,14 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'    snapped rows are later downgraded from Good to Estimated.
 #' 5. Sort by site, series and time and run the QC checks for the data type on
 #'    each series (see the sections below).
-#' 6. Derive `qc_value` (the accepted value, `NA` where Rejected) and stamp
+#'    Where steps are missing, readings either side of the gap are not compared.
+#' 6. Lower the flag of a reading its supplier marked Estimated or Suspect
+#'    (`use_supplier_flag`).
+#' 7. Derive `qc_value` (the accepted value, `NA` where Rejected) and stamp
 #'    `qc_flagged_at`.
-#' 7. Optionally estimate missing timesteps per site, summed over its series
+#' 8. Optionally estimate missing timesteps per site, summed over its series
 #'    (`annotate_gaps`).
-#' 8. Optionally write Silver files with [silver_path()]: one file per
+#' 9. Optionally write Silver files with [silver_path()]: one file per
 #'    `dataset_id` and observation year (UTC), named after that dataset, so
 #'    input covering several datasets or years is split accordingly. Existing
 #'    files of the same name are replaced.
@@ -1304,6 +1400,23 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   \item{4 — Rejected}{Value is almost certainly erroneous. Y-digit codes
 #'     1 (negative), 8 (rel + abs spike), or 9 (drop + neg/trunc_low).}
 #' }
+#'
+#' A missing reading (`NA`) has no flag and no anomaly code: it was not checked, so
+#' it is not Good.
+#'
+#' A flag of Estimated or Suspect with an anomaly code of 0 comes from the
+#' supplier, as `supplier_flag` shows, or from a snapped timestamp.
+#'
+#' @section Where the limits come from:
+#' The default limits for flat runs, datum shifts, fluctuations and daily rain were
+#' set in December 2026 on 30 level, 30 flow and 8 rain gauges picked at random from
+#' the EA Hydrology API, for the water years starting 2021 (a drought) and 2023 (a
+#' wet one). `DATA_CHECKS.md` in the repository has the results. The other limits
+#' have not been tested that widely.
+#'
+#' The level and flow limits count readings, not hours, and suit 15-minute data. Set
+#' `flatline_min_run`, `truncation_min_run` and the limits per step yourself for
+#' hourly or daily series.
 #'
 #' @section What a flag does:
 #' The checks flag readings; they do not hold up work. An anomaly never stops
@@ -1348,8 +1461,10 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   fluctuation detection. Default 8 (two hours).
 #' @param fluctuation_min_reversals Integer. Minimum direction reversals in
 #'   the window to flag fluctuation. Default 4.
+#' @param fluctuation_min_swing Numeric. Smallest change that counts towards a
+#'   fluctuation, as a fraction of the flow. Default 0.05.
 #' @param truncation_min_run Integer. Minimum consecutive identical values
-#'   to flag a truncation. Default 4 (one hour).
+#'   to flag a truncation. Default 96 (24 hours). Zero is never flagged.
 #' @param truncation_low_quantile Numeric (0–1). Quantile ceiling for
 #'   low-flow truncation. Default 0.1.
 #' @param truncation_high_quantile Numeric (0–1). Quantile floor for
@@ -1365,22 +1480,29 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' @param max_rise_per_step,max_fall_per_step Numeric. Maximum credible rise
 #'   and fall per timestep for the level rate-of-change check. Default 0.5.
 #' @param flatline_min_run Integer. Minimum run length of identical level
-#'   values to flag as a flatline. Default 4.
-#' @param shift_window Integer. Width (timesteps) of each window compared by
-#'   the datum-shift check. Default 24.
-#' @param shift_threshold Numeric. Minimum median difference between windows
-#'   (same units as the stage) to flag a datum shift. Default 0.1.
+#'   values to flag as a flatline. Default 96 (24 hours).
+#' @param shift_window Integer. Readings the datum-shift check looks at on each side
+#'   of a step. Default 24.
+#' @param shift_threshold Numeric. Smallest single step (same units as the stage) to
+#'   flag as a datum shift. Default 0.1.
+#' @param shift_max_range Numeric. How far the level may range on each side of the
+#'   step, as a fraction of it. Default 0.5.
 #' @param max_intensity_15min Numeric. Credible maximum rainfall intensity
-#'   (mm per 15 minutes). Default 50.
+#'   (mm per 15 minutes). Default 50. Not applied to hourly or daily rain.
 #' @param max_daily_mm Numeric. Credible maximum 24-hour rainfall total (mm).
 #'   Default 300.
-#' @param steps_per_day Integer. Timesteps per 24 hours. Default 96.
+#' @param steps_per_day Integer or `NULL`. Timesteps per 24 hours, for the daily
+#'   rainfall limit. `NULL` (default) works it out from the series: 96 for 15-minute
+#'   rain, 1 for daily.
 #' @param reset_spike_k Numeric. MAD multiplier for the gauge-reset spike
 #'   threshold. Default 10.
 #' @param reset_return_window Integer. Steps within which a return to normal
 #'   marks a gauge reset. Default 2.
 #' @param min_reset_mm Numeric (mm per 15 minutes). Smallest rainfall the
-#'   gauge-reset check flags. Default 25.
+#'   gauge-reset check flags. Default 25. Not applied to hourly or daily rain.
+#' @param use_supplier_flag Logical. If `TRUE` (default), a reading whose
+#'   `supplier_flag` is `"Suspect"` or `"Estimated"` gets at least that flag. Set
+#'   `FALSE` to go by the checks alone.
 #' @param write_output Logical. If `TRUE` (default), write Silver Parquet to
 #'   disk. Set `FALSE` to return the result without writing.
 #' @param dedup Logical. If `TRUE` (default), readings of one series that share a
@@ -1438,7 +1560,8 @@ promote_to_silver <- function(bronze_data,
                               min_flow_for_drop         = 1.0,
                               fluctuation_window        = 8L,
                               fluctuation_min_reversals = 4L,
-                              truncation_min_run        = 4L,
+                              fluctuation_min_swing     = 0.05,
+                              truncation_min_run        = 96L,
                               truncation_low_quantile   = 0.1,
                               truncation_high_quantile  = 0.9,
                               # --- Stage / Level (H) parameters ---
@@ -1449,17 +1572,19 @@ promote_to_silver <- function(bronze_data,
                               min_spike_rise_m          = 0.2,
                               max_rise_per_step         = 0.5,
                               max_fall_per_step         = 0.5,
-                              flatline_min_run          = 4L,
+                              flatline_min_run          = 96L,
                               shift_window              = 24L,
                               shift_threshold           = 0.1,
+                              shift_max_range           = 0.5,
                               # --- Rainfall (P) parameters ---
                               max_intensity_15min       = 50,
                               max_daily_mm              = 300,
-                              steps_per_day             = 96L,
+                              steps_per_day             = NULL,
                               reset_spike_k             = 10,
                               reset_return_window       = 2L,
                               min_reset_mm              = 25,
                               # --- Pipeline options ---
+                              use_supplier_flag         = TRUE,
                               write_output              = TRUE,
                               dedup                     = TRUE,
                               annotate_gaps             = TRUE) {
@@ -1494,6 +1619,8 @@ promote_to_silver <- function(bronze_data,
     stop(sprintf("Bronze data is missing column(s): %s.",
                  paste(missing, collapse = ", ")))
   }
+
+  if (nrow(dt) == 0L) stop("`bronze_data` has no rows to promote.", call. = FALSE)
 
   # One data type decides which checks run, so two cannot share a call
   types <- unique(dt$data_type)
@@ -1532,55 +1659,74 @@ promote_to_silver <- function(bronze_data,
   # same qc_flagged_at.
   flagged_at     <- as.POSIXct(Sys.time(), tz = "UTC")
   data_type_used <- dt$data_type[[1L]]
+  if (!"period" %in% names(dt)) dt[, .period := NA_character_] else dt[, .period := period]
 
   if (data_type_used == "Q") {
-    dt[, qc_y_code := apply_y_digit(
-      value,
-      allow_negative            = allow_negative,
-      relative_spike_ratio      = relative_spike_ratio,
-      min_baseline              = min_baseline,
-      absolute_spike_k          = absolute_spike_k,
-      min_spike_flow            = min_spike_flow,
-      min_spike_rise_ratio      = min_spike_rise_ratio,
-      absolute_spike_return_window = absolute_spike_return_window,
-      drop_ratio                = drop_ratio,
-      min_flow_for_drop         = min_flow_for_drop,
-      fluctuation_window        = fluctuation_window,
-      fluctuation_min_reversals = fluctuation_min_reversals,
-      truncation_min_run        = truncation_min_run,
-      truncation_low_quantile   = truncation_low_quantile,
-      truncation_high_quantile  = truncation_high_quantile
-    ), by = .series]
+    dt[, qc_y_code := {
+      step <- .step_secs(timestamp, .period)
+      .check_across_gaps(timestamp, value, step, function(v) {
+        apply_y_digit(
+          v,
+          allow_negative            = allow_negative,
+          relative_spike_ratio      = relative_spike_ratio,
+          min_baseline              = min_baseline,
+          absolute_spike_k          = absolute_spike_k,
+          min_spike_flow            = min_spike_flow,
+          min_spike_rise_ratio      = min_spike_rise_ratio,
+          absolute_spike_return_window = absolute_spike_return_window,
+          drop_ratio                = drop_ratio,
+          min_flow_for_drop         = min_flow_for_drop,
+          fluctuation_window        = fluctuation_window,
+          fluctuation_min_reversals = fluctuation_min_reversals,
+          fluctuation_min_swing     = fluctuation_min_swing,
+          truncation_min_run        = truncation_min_run,
+          truncation_low_quantile   = truncation_low_quantile,
+          truncation_high_quantile  = truncation_high_quantile
+        )
+      })
+    }, by = .series]
     dt[, qc_flag := y_to_qc_flag(qc_y_code)]
     code_col <- "qc_y_code"
 
   } else if (data_type_used == "H") {
-    dt[, qc_h_code := apply_h_code(
-      value,
-      min_datum           = min_datum,
-      max_credible        = max_credible,
-      spike_k             = spike_k,
-      spike_return_window = spike_return_window,
-      min_spike_rise_m    = min_spike_rise_m,
-      max_rise_per_step   = max_rise_per_step,
-      max_fall_per_step   = max_fall_per_step,
-      flatline_min_run    = flatline_min_run,
-      shift_window        = shift_window,
-      shift_threshold     = shift_threshold
-    ), by = .series]
+    dt[, qc_h_code := {
+      step <- .step_secs(timestamp, .period)
+      .check_across_gaps(timestamp, value, step, function(v) {
+        apply_h_code(
+          v,
+          min_datum           = min_datum,
+          max_credible        = max_credible,
+          spike_k             = spike_k,
+          spike_return_window = spike_return_window,
+          min_spike_rise_m    = min_spike_rise_m,
+          max_rise_per_step   = max_rise_per_step,
+          max_fall_per_step   = max_fall_per_step,
+          flatline_min_run    = flatline_min_run,
+          shift_window        = shift_window,
+          shift_threshold     = shift_threshold,
+          shift_max_range     = shift_max_range
+        )
+      })
+    }, by = .series]
     dt[, qc_flag := h_to_qc_flag(qc_h_code)]
     code_col <- "qc_h_code"
 
   } else if (data_type_used == "P") {
-    dt[, qc_p_code := apply_p_code(
-      value,
-      max_intensity_15min = max_intensity_15min,
-      max_daily_mm        = max_daily_mm,
-      steps_per_day       = steps_per_day,
-      reset_spike_k       = reset_spike_k,
-      reset_return_window = reset_return_window,
-      min_reset_mm        = min_reset_mm
-    ), by = .series]
+    dt[, qc_p_code := {
+      step <- .step_secs(timestamp, .period)
+      .check_across_gaps(timestamp, value, step, function(v) {
+        apply_p_code(
+          v,
+          step_secs           = step,
+          max_intensity_15min = max_intensity_15min,
+          max_daily_mm        = max_daily_mm,
+          steps_per_day       = steps_per_day,
+          reset_spike_k       = reset_spike_k,
+          reset_return_window = reset_return_window,
+          min_reset_mm        = min_reset_mm
+        )
+      })
+    }, by = .series]
     dt[, qc_flag := p_to_qc_flag(qc_p_code)]
     code_col <- "qc_p_code"
 
@@ -1595,6 +1741,11 @@ promote_to_silver <- function(bronze_data,
     dt[, qc_flag := 1L]
     code_col <- NULL
   }
+
+  # A missing reading was never checked, so it has no flag: it is not Good
+  dt[is.na(value), qc_flag := NA_integer_]
+  if (use_supplier_flag) dt[, qc_flag := .with_supplier_flag(qc_flag, supplier_flag)]
+  dt[, .period := NULL]
 
   # Snapped rows inherit at least Estimated quality unless QC found a worse problem
   # (only flag 1 is raised to 2; Suspect/Rejected rows keep their worse flag).

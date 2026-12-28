@@ -57,7 +57,7 @@
 # different resolution), the choice is made from the data instead.
 #' @noRd
 .resolve_period_b <- function(dt) {
-  p <- unique(dt$period[!is.na(dt$period)])
+  p <- setdiff(unique(dt$period), c(NA_character_, "unknown"))
   if (length(p) == 1L) return(p)
 
   # Fall back to inferring from median timestamp gap
@@ -270,10 +270,9 @@
 #' and names the available traces rather than guessing. The S7 class comes from
 #' the stored `period` (or, if that is missing, the median timestep). A series
 #' holding readings at two resolutions stops with an error until you choose one
-#' with `period`. Only 15-minute and daily series have a class; for any other
-#' period (e.g. hourly) a warning is issued and the plain `readings`
-#' `data.table` is returned instead of an S7 object. No QC or unit conversion
-#' is applied. See [read_bronze_multi()] and [read_bronze_catchment()] to read
+#' with `period`. 15-minute and daily series have a class each; any other period,
+#' such as hourly, comes back as a [reach.utils::FlodeSeries]. No QC or unit
+#' conversion is applied. See [read_bronze_multi()] and [read_bronze_catchment()] to read
 #' several gauges at once.
 #'
 #' @return An S7 object of the appropriate `FlodeHydroData` subclass
@@ -392,24 +391,9 @@ read_bronze <- function(root, gauge_id, data_type,
   # -- Build the S7 object -----------------------------------------------------
   readings <- .build_bronze_readings(dt)
   period   <- .resolve_period_b(dt)
-  cls      <- series_class(param, period)
-
-  # series_class() has no entry for some periods (e.g. "hourly"); hand back the
-  # bare readings so the caller still gets the data, with a warning rather
-  # than an error
-  if (is.null(cls)) {
-    warning(sprintf(
-      "No S7 class for parameter '%s', period '%s'. Returning data.table.",
-      param, period
-    ), call. = FALSE)
-    return(readings)
-  }
-
-  cls(
-    readings  = readings,
-    from_date = format(min(dt$timestamp), "%Y-%m-%d"),
-    to_date   = format(max(dt$timestamp), "%Y-%m-%d")
-  )
+  .as_series(readings, param, period,
+             from_date = format(min(dt$timestamp), "%Y-%m-%d"),
+             to_date   = format(max(dt$timestamp), "%Y-%m-%d"))
 }
 
 

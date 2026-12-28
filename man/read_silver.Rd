@@ -96,9 +96,9 @@ the quality filter, so a reading it rejects does not come back from an older
 one. Files are matched on the gauge ID and data type across all categories. A
 gauge that holds several series, from two WISKI traces or two suppliers, stops
 with an error that lists them until you choose one. The S7
-class is chosen from the median timestep of the rows returned (15-minute or
-daily); for any other period a warning is issued and the plain \code{readings}
-\code{data.table} is returned instead of an S7 object. \code{cols} only chooses among
+class comes from the stored \code{period} or, if that is missing, the median timestep
+of the rows returned. Hourly readings come back as a \link[reach.utils:hydro_classes]{reach.utils::FlodeSeries}.
+\code{cols} only chooses among
 the columns listed under Value; unknown names are ignored, and \code{dateTime},
 \code{date}, \code{value} and \code{measure_notation} are always kept.
 }

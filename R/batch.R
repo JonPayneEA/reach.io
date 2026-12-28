@@ -36,7 +36,7 @@ submit_batch <- function(measure_notation, from_date, to_date) {
   # Submission is a plain GET: the endpoint itself either redirects to a
   # cached CSV or to a status page, so no job id is handled here. The date
   # bounds mirror the sync endpoint (>= from, strictly < to).
-  resp <- httr::GET(
+  resp <- .get(
     paste0(BASE_URL, "/data/batch-readings/batch"),
     query = list(
       measure      = measure_notation,
@@ -77,7 +77,7 @@ poll_batch <- function(status_url, max_wait_s = 600, poll_interval_s = 15) {
   deadline <- Sys.time() + max_wait_s
 
   repeat {
-    resp <- httr::GET(paste0(status_url, ".json"))
+    resp <- .get(paste0(status_url, ".json"))
     httr::stop_for_status(resp)
 
     info   <- httr::content(resp, as = "parsed", simplifyVector = TRUE)
@@ -172,7 +172,7 @@ run_batch <- function(mid, from_date, to_date, output, out_dir, param,
     # temp file is removed on success, early return, and error alike.
     tmp <- tempfile(fileext = ".csv")
     on.exit(unlink(tmp), add = TRUE)
-    resp <- httr::GET(dl_url, httr::write_disk(tmp, overwrite = TRUE))
+    resp <- .get(dl_url, httr::write_disk(tmp, overwrite = TRUE))
     httr::stop_for_status(resp)
 
     dt <- data.table::fread(tmp)

@@ -30,8 +30,8 @@ contiguous periods of missing data.
 }
 \details{
 Same method as \code{\link[=check_gaps]{check_gaps()}} but for the Silver tier: timestamps are pooled
-from every file found under \verb{<root>/silver} whose path contains
-\verb{/<data_type>/} and \verb{_<site_id>_} (any category), duplicates are removed, and
+from every Silver file of the site and data type (any category, supplier or
+trace), duplicates are removed, and
 a regular grid from the first to the last timestamp is compared with what
 was found. Differences from the Bronze version: the register is never
 consulted, so the interval comes from \code{expected_interval} or, failing that,

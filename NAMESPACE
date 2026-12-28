@@ -65,6 +65,7 @@ importFrom(reach.utils,
   FlodeHydroData,
   FlodePotEvapData,
   FlodePotEvap_Daily,
+  FlodeSeries,
   as_date_string,
   series_class
 )

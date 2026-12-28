@@ -51,23 +51,6 @@
   )
 }
 
-# Infer a period label ("15min", "hourly", "daily") from the median timestep
-# gap in a POSIXct vector. Falls back to "15min" for single-row inputs.
-# Unlike read_bronze(), which prefers the stored `period` column, the Silver
-# reader always infers the period from the data it has returned (after the
-# date and quality filters), so a heavily filtered or sparse selection can in
-# principle be classed differently from the full series. The median gap, rather
-# than the mean, keeps isolated gaps from moving the result.
-#' @noRd
-.infer_period_silver <- function(timestamps) {
-  if (length(timestamps) < 2L) return("15min")
-  diffs   <- as.numeric(diff(sort(timestamps)), units = "secs")
-  med_sec <- stats::median(diffs, na.rm = TRUE)
-  if (med_sec <= 900)   return("15min")
-  if (med_sec <= 3600)  return("hourly")
-  "daily"
-}
-
 # Build a readings data.table conforming to the FlodeHydroData validator:
 #   required columns: dateTime (POSIXct), date (Date), value (numeric),
 #                     measure_notation (character)
@@ -110,9 +93,10 @@
 # Whole-name pattern for one gauge and data type, capturing supplier (1), trace
 # with its leading underscore (2) and received date (3). Supplier codes hold no
 # underscore.
-.silver_file_pattern <- function(gauge_id, data_type) {
+# `escape_gauge = FALSE` takes `gauge_id` as a pattern of its own.
+.silver_file_pattern <- function(gauge_id, data_type, escape_gauge = TRUE) {
   sprintf("^([^_]+)_%s_%s(_.+)?_([0-9]{8})\\.parquet$",
-          .re_escape(gauge_id), .re_escape(data_type))
+          if (escape_gauge) .re_escape(gauge_id) else gauge_id, .re_escape(data_type))
 }
 
 # Reduce a gauge's files to one series, oldest received first. As in
@@ -254,9 +238,9 @@
 #' one. Files are matched on the gauge ID and data type across all categories. A
 #' gauge that holds several series, from two WISKI traces or two suppliers, stops
 #' with an error that lists them until you choose one. The S7
-#' class is chosen from the median timestep of the rows returned (15-minute or
-#' daily); for any other period a warning is issued and the plain `readings`
-#' `data.table` is returned instead of an S7 object. `cols` only chooses among
+#' class comes from the stored `period` or, if that is missing, the median timestep
+#' of the rows returned. Hourly readings come back as a [reach.utils::FlodeSeries].
+#' `cols` only chooses among
 #' the columns listed under Value; unknown names are ignored, and `dateTime`,
 #' `date`, `value` and `measure_notation` are always kept.
 #'
@@ -409,24 +393,10 @@ read_silver <- function(root, gauge_id, data_type,
   }
 
   # Resolve S7 class
-  period <- .infer_period_silver(dt$timestamp)
-  cls    <- series_class(param, period)
-
-  # series_class() has no entry for some periods (e.g. "hourly"); return the bare
-  # readings with a warning instead of failing
-  if (is.null(cls)) {
-    warning(sprintf(
-      "No S7 class for parameter '%s', period '%s'. Returning data.table.",
-      param, period
-    ), call. = FALSE)
-    return(readings)
-  }
-
-  cls(
-    readings  = readings,
-    from_date = format(min(dt$timestamp), "%Y-%m-%d"),
-    to_date   = format(max(dt$timestamp), "%Y-%m-%d")
-  )
+  period <- .resolve_period_b(dt)
+  .as_series(readings, param, period,
+             from_date = format(min(dt$timestamp), "%Y-%m-%d"),
+             to_date   = format(max(dt$timestamp), "%Y-%m-%d"))
 }
 
 
