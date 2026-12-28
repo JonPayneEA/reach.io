@@ -85,7 +85,7 @@ segment between them is returned in \code{attr(p, "diagnostics")$segments}.
 They are supplied by you; no change points are detected automatically.}
 }
 \value{
-A \code{ggplot} object (requires the suggested package 'ggplot2'). The
+A \code{ggplot} object (requires the suggested packages 'ggplot2' and 'reach.viz'). The
 aligned, cumulative \code{data.table} used to build the plot is attached as
 \code{attr(p, "data")} (columns \code{dateTime}, \code{x_val}, \code{y_val}, \code{cum_x}, \code{cum_y},
 the number of sources used \code{n_x}, \code{n_y}, and \code{local_slope} if requested).
@@ -106,10 +106,6 @@ and potential evaporation only, depth in millimetres (\code{"mm"}).
 Dashed reference lines are drawn at 1:1 and at ±(final Y − final X)
 to give a visual sense of overall balance and drift. They are visual guides,
 not a test of consistency.
-}
-\note{
-This function will be moved to the \code{reach.viz} package in a future
-release and deprecated here once that package is available.
 }
 \section{Interpreting the curve}{
 
@@ -194,7 +190,7 @@ handled. Convert level to flow before passing data to this function.
 \examples{
 # Rainfall-gauge double-mass check in millimetres: a target gauge against
 # the weighted mean of three reference gauges (synthetic data).
-if (requireNamespace("ggplot2", quietly = TRUE)) {
+if (requireNamespace("reach.viz", quietly = TRUE)) {
   set.seed(1)
   days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
   rain <- function(scale) {

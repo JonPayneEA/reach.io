@@ -8,8 +8,8 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_ggplot,
+has_charts <- requireNamespace("reach.viz", quietly = TRUE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_charts,
                       fig.width = 6.5, fig.height = 4.5)
 library(reach.io)
 library(data.table)
@@ -83,7 +83,7 @@ p <- double_mass_plot(
 p
 ```
 
-The dotted blue line is a least-squares line through the origin, and the red
+The dotted blue line is a least-squares line through the origin, and the orange
 point is a break date supplied by us (`markers`). Nothing is detected
 automatically: the package draws the change you tell it about.
 

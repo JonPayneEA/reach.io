@@ -12,8 +12,8 @@ Target users: EA Flood Forecast Modelling team.
 
 **Scope: input, output and quality control.** `reach.io` gets data into and out of
 the store, checks it (`silver.R`) and returns typed S7 objects. Quality control stays
-here. Model validation belongs to the planned `reach.validate`, and plotting is moving
-to `reach.viz`.
+here. Model validation belongs to `reach.validate`. The two charts that go with its checks stay
+here too, and take their colours and theme from `reach.viz`.
 
 ---
 
@@ -40,7 +40,8 @@ reach.io/
 │   ├── backfill.R       # run_backfill()
 │   ├── incremental.R    # run_incremental()
 │   ├── catalogue.R      # list_available_gauges(), summarise_coverage(), check_gaps(), Silver catalogue
-│   ├── pe_sine.R, double_mass_plot.R   # utilities (plots will move to reach.viz)
+│   ├── pe_sine.R, double_mass_plot.R   # utilities, with optional charts
+│   ├── style.R         # chart colours, from reach.viz; no other file holds one
 │   └── silver.R         # promote_to_silver() and QC checks
 ├── tests/testthat/      # test-*.R; helper-bronze.R holds shared fixtures
 ├── vignettes/
@@ -157,7 +158,7 @@ regardless of which store tier data comes from.
 ### Language & Dependencies
 - **R** package; uses `S7` for OOP, `data.table` for tabular data, `arrow` for Parquet I/O
 - `future` / `future.apply` for parallelism
-- `httr` for API calls. `ggplot2` is *suggested* only (optional plots); dates use base R
+- `httr` for API calls. `ggplot2` and `reach.viz` are *suggested* only (optional plots); dates use base R
   and data.table (`lubridate` is confined to reach.utils)
 
 ### Testing

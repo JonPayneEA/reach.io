@@ -1,3 +1,9 @@
+# reach.io 0.1.3.9001
+
+* `double_mass_plot()` and `compare_pe_sine(plot = TRUE)` are drawn in the `reach.viz` style, and
+  need that package. No number changes. Records are black, fitted lines blue and markers orange.
+  Both charts stay in this package: the notes that said they would move to `reach.viz` are gone.
+
 # reach.io 0.1.3.9000
 
 ## Breaking changes
