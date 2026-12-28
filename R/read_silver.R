@@ -97,6 +97,16 @@
   readings
 }
 
+# Count readings by flag, in words: "3 Suspect, 1 Rejected". A flag of NA, or one
+# outside 1 to 4, counts as no flag.
+#' @noRd
+.count_flags <- function(flags) {
+  labels <- c("Good", "Estimated", "Suspect", "Rejected")
+  n      <- c(tabulate(match(flags, 1:4), nbins = 4L), sum(!flags %in% 1:4))
+  text   <- paste(format(n, big.mark = ",", trim = TRUE), c(labels, "with no flag"))
+  paste(text[n > 0L], collapse = ", ")
+}
+
 # Find all Silver Parquet files for a gauge + data_type, optionally filtering
 # to a year range derived from the start/end dates.
 # Silver paths are silver/<category>/<data_type>/<YYYY>/<dataset_id>.parquet
@@ -200,7 +210,9 @@
 #' [run_backfill()] and [run_incremental()].
 #'
 #' The quality filter keeps rows with `qc_flag <= min_quality`, so rows with a
-#' missing flag are dropped whenever a threshold is set. `qc_value` is `NA` for
+#' missing flag are dropped whenever a threshold is set. A message gives the
+#' number of readings left out, by flag; those times are gaps in the series
+#' returned. `qc_value` is `NA` for
 #' Rejected rows, so with `min_quality = NULL` those rows have an `NA` `value`
 #' and the observation survives only in `raw_value`.
 #'
@@ -298,19 +310,34 @@ read_silver <- function(root, gauge_id, data_type,
     dt <- dt[dt$timestamp <= hi]
   }
 
+  if (nrow(dt) == 0L)
+    stop(sprintf("No Silver data for gauge '%s' / '%s' in the requested date range.",
+                 gauge_id, data_type))
+
   # Quality filter
   # `min_quality` is an argument, not a Silver column, so using it inside dt[...]
-  # is safe; the comparison also drops rows whose qc_flag is NA
-  if (!is.null(min_quality))
-    dt <- dt[qc_flag <= as.integer(min_quality)]
+  # is safe; the comparison also drops rows whose qc_flag is NA. Whatever it
+  # leaves out is reported, because those times are gaps in the series returned
+  if (!is.null(min_quality)) {
+    flags <- dt$qc_flag
+    dt    <- dt[qc_flag <= as.integer(min_quality)]
+    out   <- flags[is.na(flags) | flags > as.integer(min_quality)]
 
-  if (nrow(dt) == 0L)
-    stop(sprintf(
-      paste0("No Silver data for gauge '%s' / '%s' passes the quality filter",
-             " (min_quality = %s)."),
-      gauge_id, data_type,
-      if (is.null(min_quality)) "NULL" else as.character(min_quality)
-    ))
+    if (nrow(dt) == 0L)
+      stop(sprintf(
+        paste0("No Silver data for gauge '%s' / '%s' passes the quality filter",
+               " (min_quality = %s). Left out: %s."),
+        gauge_id, data_type, as.character(min_quality), .count_flags(out)
+      ))
+
+    if (length(out) > 0L)
+      message(sprintf(
+        paste("Gauge %s (%s): left out %s of %s readings (%s).",
+              "Set `min_quality` to keep more."),
+        gauge_id, data_type, format(length(out), big.mark = ","),
+        format(length(flags), big.mark = ","), .count_flags(out)
+      ))
+  }
 
   data.table::setorder(dt, site_id, timestamp)
 
