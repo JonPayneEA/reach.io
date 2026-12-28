@@ -85,7 +85,7 @@ make_flow_15min_fmp <- function(values, start = as.POSIXct("2024-01-01 09:00:00"
     value            = values,
     measure_notation = "test_flow"
   )
-  FlodeFlow_15min(readings = dt, from_date = "2024-01-01", to_date = "2024-01-02")
+  reach.utils::FlodeFlow_15min(readings = dt, from_date = "2024-01-01", to_date = "2024-01-02")
 }
 
 test_that("format_for_fmp: single site produces 4 header rows + n data rows", {

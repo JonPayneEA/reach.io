@@ -49,7 +49,6 @@ reach.io/
 │   ├── package.R      # constants, PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES
 │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
 │   ├── setup.R        # setup_hydro_store()
-│   ├── classes.R      # S7 FlodeHydroData classes (FlodeRainfall_Daily etc.)
 │   ├── lookup.R       # find_stations(), get_measures()
 │   ├── download.R     # download_hydrology()
 │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
@@ -151,8 +150,8 @@ result <- download_hydrology(
 
 result$flow              # <FlodeFlow_15min> object
 result$flow@readings     # the readings data.table
-as_data_table(result$flow)   # same, via generic
-as_long(result$flow)         # adds a parameter column
+reach.utils::as_data_table(result$flow)   # same, via generic
+reach.utils::as_long(result$flow)         # adds a parameter column
 result$summary
 
 # To disk
@@ -188,6 +187,7 @@ download_hydrology(
 | `rainfall` | `15min` | `FlodeRainfall_15min` |
 | `rainfall` | `daily` | `FlodeRainfall_Daily` |
 
+The classes come from `reach.utils`, so load it to make one yourself or to use the helpers below.
 All six inherit from the abstract `FlodeHydroData` class. Downstream code can
 dispatch on the class name to handle daily and sub-daily data differently.
 
@@ -216,6 +216,7 @@ obj@downloaded_at
 Two helper generics avoid touching `@readings` directly:
 
 ```r
+library(reach.utils)
 as_data_table(obj)          # returns readings as a plain data.table
 as_long(obj)                # same, with a leading `parameter` column
                             # useful for rbind() across multiple objects

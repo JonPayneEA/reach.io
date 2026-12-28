@@ -96,7 +96,7 @@ test_that("read_silver errors on unsupported data_type", {
 test_that("read_silver returns an S7 FlodeHydroData object", {
   root <- make_silver_store()
   obj  <- read_silver(root, "39001", "Q")
-  expect_true(S7::S7_inherits(obj, FlodeFlow_15min))
+  expect_true(S7::S7_inherits(obj, reach.utils::FlodeFlow_15min))
 })
 
 test_that("read_silver readings slot is a data.table", {

@@ -45,7 +45,7 @@ present an error lists them.}
 }
 \value{
 An S7 object of the appropriate \code{FlodeHydroData} subclass
-(\link{FlodeFlow_15min}, \link{FlodeLevel_15min}, \link{FlodeRainfall_15min}, \link{FlodeFlow_Daily}, etc.),
+(\link[reach.utils:FlodeFlow_15min]{FlodeFlow_15min}, \link[reach.utils:FlodeLevel_15min]{FlodeLevel_15min}, \link[reach.utils:FlodeRainfall_15min]{FlodeRainfall_15min}, \link[reach.utils:FlodeFlow_Daily]{FlodeFlow_Daily}, etc.),
 depending on the data type and stored period. The \verb{@readings} slot is
 a \code{data.table} with columns \code{dateTime}, \code{date}, \code{value},
 \code{measure_notation}, \code{supplier_flag}, \code{site_id}, and \code{data_type}.

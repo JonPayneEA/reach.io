@@ -244,7 +244,7 @@ fit_pe_sine <- function(pe, dates, method = c("lm_fourier", "nls")) {
 #' With `as_s7 = TRUE` the readings table has columns `dateTime` (midnight UTC
 #' of each date), `date` and `value`; with `as_s7 = FALSE` the same numbers
 #' come back as `date` and `pe`. `from_date` / `to_date` on the S7 object are
-#' the requested range. Nothing is written to disk. Use [disagg_to_15min()] on
+#' the requested range. Nothing is written to disk. Use [reach.utils::disagg_to_15min()] on
 #' the S7 result for a finer timestep.
 #'
 #' @param B Numeric. Annual mean PE (mm day\eqn{^{-1}}).
@@ -257,10 +257,10 @@ fit_pe_sine <- function(pe, dates, method = c("lm_fourier", "nls")) {
 #' @param end Date or character (`"YYYY-MM-DD"`). End of the output series
 #'   (inclusive).
 #' @param as_s7 Logical. If `TRUE` (default), wrap the result in a
-#'   [FlodePotEvap_Daily] S7 object with `source_name = "sine_curve"`.
+#'   [reach.utils::FlodePotEvap_Daily] S7 object with `source_name = "sine_curve"`.
 #'   If `FALSE`, return a plain `data.table` with columns `date` and `pe`.
 #'
-#' @return A [FlodePotEvap_Daily] S7 object (when `as_s7 = TRUE`) or a
+#' @return A [reach.utils::FlodePotEvap_Daily] S7 object (when `as_s7 = TRUE`) or a
 #'   `data.table` with columns `date` (Date) and `pe` (numeric,
 #'   mm day\eqn{^{-1}}) (when `as_s7 = FALSE`).
 #'

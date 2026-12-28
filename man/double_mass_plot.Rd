@@ -42,7 +42,7 @@ equal weights when \code{weights_mode = "normalised"}.}
 \item{weights_y}{Numeric vector, length \code{length(y_data)}. As \code{weights_x}
 for the Y sources.}
 
-\item{pe}{An optional \link{FlodePotEvap_Daily} object. When provided, the PE
+\item{pe}{An optional \link[reach.utils:FlodePotEvap_Daily]{FlodePotEvap_Daily} object. When provided, the PE
 signal is subtracted from every rainfall source on both axes before
 any scaling or weighting is applied.}
 
@@ -95,9 +95,9 @@ gradient (final Y / final X), and any fitted line or marker segments.
 }
 \description{
 Builds two cumulative series, one for each axis, from any combination of
-\link{FlodeRainfall_Daily}, \link{FlodeRainfall_15min}, \link{FlodeFlow_Daily},
-\link{FlodeFlow_15min}, \link{FlodePotEvap_Daily}, \link{FlodePotEvap_Hourly}, or
-\link{FlodePotEvap_15min} objects, then plots the cumulative X series against the
+\link[reach.utils:FlodeRainfall_Daily]{FlodeRainfall_Daily}, \link[reach.utils:FlodeRainfall_15min]{FlodeRainfall_15min}, \link[reach.utils:FlodeFlow_Daily]{FlodeFlow_Daily},
+\link[reach.utils:FlodeFlow_15min]{FlodeFlow_15min}, \link[reach.utils:FlodePotEvap_Daily]{FlodePotEvap_Daily}, \link[reach.utils:FlodePotEvap_Hourly]{FlodePotEvap_Hourly}, or
+\link[reach.utils:FlodePotEvap_15min]{FlodePotEvap_15min} objects, then plots the cumulative X series against the
 cumulative Y series. A constant ratio between the two records plots as a
 straight line. Values are volumes (\code{"m3"}, \code{"Ml"}, \code{"Gl"}) or, for rainfall
 and potential evaporation only, depth in millimetres (\code{"mm"}).
@@ -194,7 +194,7 @@ if (requireNamespace("reach.viz", quietly = TRUE)) {
   set.seed(1)
   days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
   rain <- function(scale) {
-    FlodeRainfall_Daily(
+    reach.utils::FlodeRainfall_Daily(
       readings = data.table::data.table(
         dateTime = days, date = as.Date(days),
         value = round(rexp(365, 1 / 3) * scale, 1), measure_notation = "demo"

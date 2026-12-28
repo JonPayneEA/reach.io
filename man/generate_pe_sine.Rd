@@ -22,11 +22,11 @@ mid-June peak).}
 (inclusive).}
 
 \item{as_s7}{Logical. If \code{TRUE} (default), wrap the result in a
-\link{FlodePotEvap_Daily} S7 object with \code{source_name = "sine_curve"}.
+\link[reach.utils:FlodePotEvap_Daily]{FlodePotEvap_Daily} S7 object with \code{source_name = "sine_curve"}.
 If \code{FALSE}, return a plain \code{data.table} with columns \code{date} and \code{pe}.}
 }
 \value{
-A \link{FlodePotEvap_Daily} S7 object (when \code{as_s7 = TRUE}) or a
+A \link[reach.utils:FlodePotEvap_Daily]{FlodePotEvap_Daily} S7 object (when \code{as_s7 = TRUE}) or a
 \code{data.table} with columns \code{date} (Date) and \code{pe} (numeric,
 mm day\eqn{^{-1}}) (when \code{as_s7 = FALSE}).
 }
@@ -47,7 +47,7 @@ does not round-trip exactly through \code{fit_pe_sine()}.
 With \code{as_s7 = TRUE} the readings table has columns \code{dateTime} (midnight UTC
 of each date), \code{date} and \code{value}; with \code{as_s7 = FALSE} the same numbers
 come back as \code{date} and \code{pe}. \code{from_date} / \code{to_date} on the S7 object are
-the requested range. Nothing is written to disk. Use \code{\link[=disagg_to_15min]{disagg_to_15min()}} on
+the requested range. Nothing is written to disk. Use \code{\link[reach.utils:disagg_to_15min]{disagg_to_15min()}} on
 the S7 result for a finer timestep.
 }
 \examples{

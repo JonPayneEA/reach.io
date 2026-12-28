@@ -43,8 +43,11 @@
 #' @keywords internal
 "_PACKAGE"
 
-# S7 generics (print, as_data_table, as_long) are defined in classes.R
+# The classes a series is held in, with as_data_table(), as_long() and their printing, are in
+# reach.utils
 #' @rawNamespace import(S7, except = ":=")
+#' @importFrom reach.utils FlodeFlow_15min FlodeFlow_Daily FlodeHydroData FlodePotEvapData
+#' @importFrom reach.utils FlodePotEvap_Daily as_date_string series_class
 #' @importFrom stats mad median quantile
 #'
 ## usethis namespace: start
@@ -277,19 +280,9 @@ utils::globalVariables(c(
 }
 
 
-# -- S3 print method registration ---------------------------------------------
-#
-# S7's print.S7_object calls str() directly and never consults S7's internal
-# method table, so S7::method(print, ...) assignments are silently ignored.
-# Registering via registerS3method() puts the methods in R's own S3 dispatch
-# table where they are found before print.S7_object.
+# -- Load hook -----------------------------------------------------------------
 
 .onLoad <- function(libname, pkgname) {
-  # S7 classes dispatch print through S3 under the name "<package>::<class>"
-  ns <- asNamespace(pkgname)
-  registerS3method("print", "reach.io::FlodeHydroData",    .print_hydro_data,    envir = ns)
-  registerS3method("print", "reach.io::FlodePotEvapData",  .print_pe_data,  envir = ns)
-
   # Register this package's pipeline activities so reach.utils::run_pipeline()
   # can dispatch to them by name from a pipeline YAML config.
   # Done at load time so the names are available as soon as the package is

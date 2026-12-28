@@ -16,7 +16,7 @@ format_for_fmp(
 )
 }
 \arguments{
-\item{flows}{A named \code{list} of \link{FlodeFlow_Daily} or \link{FlodeFlow_15min} objects, one per
+\item{flows}{A named \code{list} of \link[reach.utils:FlodeFlow_Daily]{FlodeFlow_Daily} or \link[reach.utils:FlodeFlow_15min]{FlodeFlow_15min} objects, one per
 gauge. A single (unnamed) object is also accepted and wrapped automatically.
 List names are used to construct IED references when \code{ied_refs} is \code{NULL}.}
 
@@ -51,7 +51,7 @@ If \code{out_file} is \code{NULL}, a character vector of CSV lines (invisibly).
 If \code{out_file} is supplied, \code{out_file} as a character scalar (invisibly).
 }
 \description{
-Writes one or more \link{FlodeFlow_Daily} or \link{FlodeFlow_15min} objects to the four-header-row
+Writes one or more \link[reach.utils:FlodeFlow_Daily]{FlodeFlow_Daily} or \link[reach.utils:FlodeFlow_15min]{FlodeFlow_15min} objects to the four-header-row
 CSV format used by Flood Modeller Pro (FMP) to assign flow boundary conditions
 to named 1D IED (node) references at simulation runtime.
 }

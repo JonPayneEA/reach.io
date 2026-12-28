@@ -106,7 +106,7 @@ Of the spike checks, one alone gives Suspect. Only a flow that is both a relativ
 
 ## 6. S7 Object Validation (all reads)
 
-**Location:** `R/classes.R` — `FlodeHydroData` validator, triggered on construction
+**Location:** `reach.utils`, `R/series_classes.R` — `FlodeHydroData` validator, triggered on construction
 
 | Check | What it verifies |
 |---|---|

@@ -41,6 +41,7 @@ proximity.
 
 ```{r find-by-wiski}
 library(reach.io)
+library(reach.utils)   # the classes, as_data_table() and as_long()
 
 # Look up a single station by its WISKI ID
 stns <- find_stations(wiski_ids = "SS92F014")
@@ -193,7 +194,7 @@ shows all available slots and the column names of `@readings`:
 
 ```{r print-object}
 result$flow
-#> <reach.io::FlodeFlow_15min>
+#> <reach.utils::FlodeFlow_15min>
 #> Slots (@):
 #>   @parameter      flow
 #>   @period_name    15min
@@ -202,7 +203,7 @@ result$flow
 #>   @n_measures     1
 #>   @n_rows         140,256
 #>   @downloaded_at  2026-04-15 09:30:00 UTC
-#>   @readings       data.table [140,256 × 5]
+#>   @readings       data.table [140,256 × 5], 0 missing
 #>       $dateTime                POSIXct
 #>       $date                    Date
 #>       $value                   numeric

@@ -109,7 +109,7 @@
 #'
 #' ## Memory mode
 #' Each parameter's readings are combined across measures and wrapped in the
-#' S7 class for that parameter and period (see `HYDRO_CLASS`); if no class
+#' S7 class for that parameter and period (see [reach.utils::series_class()]); if no class
 #' exists for the combination a plain `data.table` is returned with a warning.
 #' A parameter with no data is simply absent from the result list, so index it
 #' defensively; `summary` is always present.
@@ -260,8 +260,8 @@ download_hydrology <- function(
   # Dates may be given as strings, Dates or POSIXct; normalise to "YYYY-MM-DD" now
   # so a bad value fails before any download rather than when the S7 object is
   # built at the end, after all the data has been fetched.
-  from_date <- .as_date_string(from_date, "from_date")
-  to_date   <- .as_date_string(to_date, "to_date")
+  from_date <- as_date_string(from_date, "from_date")
+  to_date   <- as_date_string(to_date, "to_date")
 
   if (output == "disk" && is.null(out_dir)) {
     stop("`out_dir` must be supplied when output = 'disk'.")
@@ -500,7 +500,7 @@ download_hydrology <- function(
       # Resolve the period key used to look up the S7 constructor. p_period
       # should always be set by this point but guard against NULL just in case.
       period_key  <- p_period %||% "15min"
-      constructor <- HYDRO_CLASS[[param]][[period_key]]
+      constructor <- series_class(param, period_key)
 
       # No class for this parameter/period pair (e.g. period "all"): degrade
       # to a plain data.table rather than losing the downloaded data.

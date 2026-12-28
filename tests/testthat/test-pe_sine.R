@@ -113,7 +113,7 @@ test_that("generate_pe_sine() returns FlodePotEvap_Daily when as_s7 = TRUE", {
   obj <- generate_pe_sine(2.5, 2.0, 172,
                           start = "2020-01-01", end = "2020-12-31",
                           as_s7 = TRUE)
-  expect_true(inherits(obj, "reach.io::FlodePotEvap_Daily"))
+  expect_true(inherits(obj, "reach.utils::FlodePotEvap_Daily"))
 })
 
 test_that("generate_pe_sine() returns data.table when as_s7 = FALSE", {
@@ -271,12 +271,12 @@ test_that("fit -> generate -> disagg_to_15min chain works end-to-end", {
 
   pe_daily <- generate_pe_sine(params$B, params$A, params$phi,
                                start = "2020-01-01", end = "2020-12-31")
-  expect_true(inherits(pe_daily, "reach.io::FlodePotEvap_Daily"))
+  expect_true(inherits(pe_daily, "reach.utils::FlodePotEvap_Daily"))
 
-  pe_15min <- disagg_to_15min(pe_daily)
-  expect_true(inherits(pe_15min, "reach.io::FlodePotEvap_15min"))
+  pe_15min <- reach.utils::disagg_to_15min(pe_daily)
+  expect_true(inherits(pe_15min, "reach.utils::FlodePotEvap_15min"))
 
-  dt_15 <- as_data_table(pe_15min)
+  dt_15 <- reach.utils::as_data_table(pe_15min)
   # 366 days * 96 intervals = 35136 rows
   expect_equal(nrow(dt_15), 366L * 96L)
   expect_true(all(dt_15$value >= 0))

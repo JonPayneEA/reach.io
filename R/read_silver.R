@@ -34,7 +34,7 @@
 # Internal helpers
 # =============================================================================
 
-# Map a framework data_type code to the parameter name used by HYDRO_CLASS.
+# Map a framework data_type code to the parameter name used by series_class().
 # A private copy of .data_type_to_param_b() in read_bronze.R, kept separate so
 # the two readers stay independent. Only types that have an S7 class are mapped;
 # other valid store codes (SM, SWE, PE) are rejected here, before any file I/O.
@@ -234,7 +234,8 @@
 #'   columns.
 #'
 #' @return An S7 object of the appropriate `FlodeHydroData` subclass
-#'   ([FlodeFlow_15min], [FlodeLevel_15min], [FlodeRainfall_15min], [FlodeFlow_Daily], etc.),
+#'   ([reach.utils::FlodeFlow_15min], [reach.utils::FlodeLevel_15min],
+#'   [reach.utils::FlodeRainfall_15min], [reach.utils::FlodeFlow_Daily], etc.),
 #'   depending on the data type and observed timestep. The `@readings`
 #'   slot is a `data.table` containing `dateTime`, `date`, `value`
 #'   (`qc_value`), `measure_notation`, `raw_value`, `supplier_flag`,
@@ -330,9 +331,9 @@ read_silver <- function(root, gauge_id, data_type,
 
   # Resolve S7 class
   period <- .infer_period_silver(dt$timestamp)
-  cls    <- HYDRO_CLASS[[param]][[period]]
+  cls    <- series_class(param, period)
 
-  # HYDRO_CLASS has no entry for some periods (e.g. "hourly"); return the bare
+  # series_class() has no entry for some periods (e.g. "hourly"); return the bare
   # readings with a warning instead of failing
   if (is.null(cls)) {
     warning(sprintf(
