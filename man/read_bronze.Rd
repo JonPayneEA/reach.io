@@ -99,10 +99,9 @@ If the series has more than one \code{trace} and none is chosen, the call stops
 and names the available traces rather than guessing. The S7 class comes from
 the stored \code{period} (or, if that is missing, the median timestep). A series
 holding readings at two resolutions stops with an error until you choose one
-with \code{period}. Only 15-minute and daily series have a class; for any other
-period (e.g. hourly) a warning is issued and the plain \code{readings}
-\code{data.table} is returned instead of an S7 object. No QC or unit conversion
-is applied. See \code{\link[=read_bronze_multi]{read_bronze_multi()}} and \code{\link[=read_bronze_catchment]{read_bronze_catchment()}} to read
+with \code{period}. 15-minute and daily series have a class each; any other period,
+such as hourly, comes back as a \link[reach.utils:hydro_classes]{reach.utils::FlodeSeries}. No QC or unit
+conversion is applied. See \code{\link[=read_bronze_multi]{read_bronze_multi()}} and \code{\link[=read_bronze_catchment]{read_bronze_catchment()}} to read
 several gauges at once.
 }
 \examples{

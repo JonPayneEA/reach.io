@@ -305,7 +305,7 @@ fetch_from_wiski <- function(gauge_id, data_type, start_date, end_date) {
   )
   if (!is.na(api_key)) query$authToken <- api_key
 
-  resp <- httr::GET(base_url, query = query)
+  resp <- .get(base_url, query = query)
   httr::stop_for_status(resp)
   body <- httr::content(resp, as = "parsed", simplifyVector = TRUE)
 

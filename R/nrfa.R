@@ -63,7 +63,7 @@ download_nrfa_peak_flows <- function(url, dest_dir = tempfile("reach_nrfa_"),
 # Thin wrapper so tests can replace the network call.
 #' @noRd
 .nrfa_fetch <- function(url, dest) {
-  resp <- httr::GET(url, httr::write_disk(dest, overwrite = TRUE))
+  resp <- .get(url, httr::write_disk(dest, overwrite = TRUE))
   httr::stop_for_status(resp)
   invisible(dest)
 }

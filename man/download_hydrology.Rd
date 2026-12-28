@@ -167,8 +167,9 @@ fetched, and is \code{NA} for a failed batch job.
 \subsection{Memory mode}{
 
 Each parameter's readings are combined across measures and wrapped in the
-S7 class for that parameter and period (see \code{\link[reach.utils:series_class]{reach.utils::series_class()}}); if no class
-exists for the combination a plain \code{data.table} is returned with a warning.
+S7 class for that parameter and period (see \code{\link[reach.utils:series_class]{reach.utils::series_class()}}), or a
+\link[reach.utils:hydro_classes]{reach.utils::FlodeSeries} where none is named. With \code{period_name = "all"} a plain
+\code{data.table} is returned with a warning.
 A parameter with no data is simply absent from the result list, so index it
 defensively; \code{summary} is always present.
 }

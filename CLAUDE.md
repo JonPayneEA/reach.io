@@ -58,7 +58,7 @@ reach.io/
 | Tier | Status | Description |
 |------|--------|-------------|
 | **Bronze** | Implemented | Raw ingested data in partitioned Parquet, one file per gauge per year |
-| **Silver** | Skeleton (`silver.R`) | QC-flagged, deduplicated, unit-normalised data |
+| **Silver** | Implemented (`silver.R`) | QC-flagged, deduplicated, unit-normalised data |
 | **Gold** | Planned | Derived/aggregated outputs, CAMELS-style attributes |
 
 Bronze paths follow: `bronze/<CATEGORY>/<SUPPLIER>/<DATA_TYPE>/<YYYY>/<dataset_id>.parquet`
@@ -153,7 +153,8 @@ regardless of which store tier data comes from.
 
 ### Silver (quality control)
 - `promote_to_silver(data, ...)` — QC-flag and promote Bronze data to Silver tier
-- QC flags: 1=Good, 2=Estimated, 3=Suspect, 4=Rejected
+- QC flags: 1=Good, 2=Estimated, 3=Suspect, 4=Rejected, `NA`=missing reading. The supplier's own Suspect and
+  Estimated count too
 - `snap_offgrid_timestamps()` — standalone 15-min grid resolution (15-min data only)
 
 ---
@@ -163,8 +164,8 @@ regardless of which store tier data comes from.
 ### Language & Dependencies
 - **R** package; uses `S7` for OOP, `data.table` for tabular data, `arrow` for Parquet I/O
 - `future` / `future.apply` for parallelism
-- `httr` for API calls. `ggplot2` and `reach.viz` are *suggested* only (optional plots); dates use base R
-  and data.table (`lubridate` is confined to reach.utils)
+- `httr` for API calls, always through `.get()` (`package.R`), which tries again when the service is busy.
+  `ggplot2` and `reach.viz` are *suggested* only (optional plots); dates use base R and data.table (`lubridate` is confined to reach.utils)
 
 ### Testing
 Run tests with:
@@ -212,7 +213,8 @@ devtools::build_vignettes()
 
 See `UPCOMING_FEATURES.md` for full detail. High-priority items:
 
-1. **Finish quality control** — review the other thresholds in `silver.R` against real
+1. **Finish quality control** — the flat-run, datum, fluctuation and daily rain limits are set
+   (`DATA_CHECKS.md`); review the other thresholds in `silver.R` against real
    data.
 2. **MOSES PE ingestion** — `ingest_moses_table()` / `ingest_moses_netcdf()` /
    `pe_sine.R` — requires schema changes first (add `PE` to `DATA_TYPE_CODES`)

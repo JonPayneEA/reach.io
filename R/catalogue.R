@@ -89,16 +89,10 @@
   # is no directory-level globbing).
   candidates <- list.files(search_root, pattern = "\\.parquet$",
                            recursive = TRUE, full.names = TRUE)
-  # Keep only files under the correct data_type subdirectory
-  # "/<data_type>/" must match a whole directory name (so "Q" does not match
-  # "QC"); "_<site_id>_" matches the site segment of the dataset_id
-  # (EA_39001_Q_..., WISKI_3401TH_H_sg_ds_...). Matching is fixed-string, so
-  # characters such as "." in an id are literal. Every supplier and WISKI trace
-  # held for that site + type is returned, i.e. callers see them pooled.
-  dt_pat   <- paste0("/", data_type, "/")
-  site_pat <- paste0("_", site_id, "_")
-  candidates[grepl(dt_pat, candidates, fixed = TRUE) &
-               grepl(site_pat, candidates, fixed = TRUE)]
+  # Whole-name match on <supplier>_<site>_<type>[_<trace>]_<date>, so site "w1TH"
+  # does not take in "1903_w1TH". Every supplier and WISKI trace held for that site
+  # + type is returned, i.e. callers see them pooled.
+  candidates[grepl(.silver_file_pattern(site_id, data_type), basename(candidates))]
 }
 
 # min()/max() of a character vector that return NA instead of failing when
@@ -446,15 +440,11 @@ summarise_coverage <- function(root, site_id = NULL, category = NULL,
   silver_root <- file.path(root, "silver")
   if (!dir.exists(silver_root)) return(character(0))
 
-  # Same fragment matching as .find_site_parquets() ("/<data_type>/" directory,
-  # "_<site_id>_" in the dataset_id). Silver has no supplier level, and every
-  # category is searched.
+  # Whole-name match, so site "w1TH" does not take in "1903_w1TH". Silver has no
+  # supplier level, and every category is searched.
   candidates <- list.files(silver_root, pattern = "\\.parquet$",
                            recursive = TRUE, full.names = TRUE)
-  dt_pat   <- paste0("/", data_type, "/")
-  site_pat <- paste0("_", site_id, "_")
-  candidates[grepl(dt_pat,   candidates, fixed = TRUE) &
-               grepl(site_pat, candidates, fixed = TRUE)]
+  candidates[grepl(.silver_file_pattern(site_id, data_type), basename(candidates))]
 }
 
 
@@ -676,12 +666,11 @@ check_gaps <- function(root, site_id, data_type, category = "hydrometric",
 #' Only file names and directories are inspected: no Parquet file is opened and
 #' the register is not used. Silver files are expected at
 #' `<root>/silver/<category>/<data_type>/<YYYY>/<dataset_id>.parquet`, and the
-#' year folder is the year the Bronze data was *received* (the end of the
-#' `dataset_id`), not an observation year, so `year_min` and `year_max` are
-#' ingest years. `site_id` is taken as the second underscore-separated field of
-#' the file name (`EA_39001_Q_20240101` gives `39001`), so site ids that
-#' themselves contain an underscore are mis-parsed. Paths of the wrong depth or
-#' with too few name fields are skipped without comment.
+#' year folder is the year of the readings, so `year_min` and `year_max` are the
+#' first and last years observed. `site_id` is what stands between the supplier and
+#' the data type in the file name (`EA_39001_Q_20240101` gives `39001`), so it may
+#' hold underscores. Files of the wrong depth or with any other name are skipped
+#' without comment.
 #'
 #' `file_count` is the number of Parquet files, not rows. Messages (not errors)
 #' are issued, with an empty table returned, when there is no Silver store, no
@@ -730,20 +719,19 @@ list_silver_gauges <- function(root, data_type = NULL) {
   # Expected: <category>/<data_type>/<year>/<dataset_id>.parquet
   parts <- strsplit(rel, "/", fixed = TRUE)
 
-  # site_id is the 2nd underscore-separated field of the dataset_id
-  # (<SUPPLIER>_<site>_<type>_<date>); shallower or oddly named paths are
-  # dropped here and NULL results disappear in rbindlist().
+  # The dataset_id is <SUPPLIER>_<site>_<type>[_<trace>]_<date>, and a site may hold
+  # underscores, so it is found by the type its folder names. Shallower or oddly
+  # named paths are dropped here and NULL results disappear in rbindlist().
   parsed <- data.table::rbindlist(lapply(seq_along(parts), function(i) {
     p <- parts[[i]]
     if (length(p) < 4L) return(NULL)
-    fname    <- tools::file_path_sans_ext(p[4L])
-    segs     <- strsplit(fname, "_")[[1L]]
-    if (length(segs) < 3L) return(NULL)
+    pattern <- .silver_file_pattern("(.+?)", p[2L], escape_gauge = FALSE)
+    if (!grepl(pattern, p[4L], perl = TRUE)) return(NULL)
     data.table::data.table(
       category  = p[1L],
       data_type = p[2L],
       year      = p[3L],
-      site_id   = segs[2L],
+      site_id   = sub(pattern, "\\2", p[4L], perl = TRUE),
       file      = files[i]
     )
   }), fill = TRUE)
@@ -913,8 +901,8 @@ summarise_silver_coverage <- function(root, data_type = NULL, site_id = NULL) {
 #'
 #' @details
 #' Same method as [check_gaps()] but for the Silver tier: timestamps are pooled
-#' from every file found under `<root>/silver` whose path contains
-#' `/<data_type>/` and `_<site_id>_` (any category), duplicates are removed, and
+#' from every Silver file of the site and data type (any category, supplier or
+#' trace), duplicates are removed, and
 #' a regular grid from the first to the last timestamp is compared with what
 #' was found. Differences from the Bronze version: the register is never
 #' consulted, so the interval comes from `expected_interval` or, failing that,

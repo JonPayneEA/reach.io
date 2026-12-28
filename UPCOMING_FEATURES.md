@@ -7,25 +7,23 @@ This document tracks planned additions to **reach.io**, grouped by tier and prio
 ## High Priority
 
 ### Silver Tier Processing
-> `silver.R` 🚧 **In Development** — skeleton implementation, not for operational use
+> `silver.R`: built. `DATA_CHECKS.md` lists every check, its limit and how the limits behave on real gauges.
 
-The Medallion Architecture is defined but only the Bronze tier is currently implemented. Silver tier processing introduces:
+`promote_to_silver()` checks flow, level and rain, removes duplicates, carries over the EA's own flags and
+counts gaps. What is left:
 
-- `promote_to_silver()` — Quality-controlled promotion of Bronze Parquet data
-- `silver_path()` — Framework-compliant Silver file path builder
-- QC flagging: negative values, relative spikes, absolute spikes, sudden drops,
-  recurrent fluctuations, low- and high-flow truncations
-- Unit normalisation (e.g. stage → flow via rating curves) — planned
-- Gap detection and annotation — planned
-- Deduplication baked into the promotion step (currently deferred to read time) — planned
+- Unit normalisation, such as stage to flow by rating curve
+- Limits not yet set against real data: spikes, drops, rates of change and rain depths
+- Limits for hourly and daily level and flow
+- The checks listed as planned below
 
 #### QC flag definitions (Silver schema)
 
 | Flag | Meaning | Assigned by |
 |------|---------|-------------|
 | 1 — Good | No anomaly detected | `promote_to_silver()` |
-| 2 — Estimated | Manually corrected or gap-filled value | Manual / downstream |
-| 3 — Suspect | Anomaly detected; value may still be plausible | `promote_to_silver()` |
+| 2 — Estimated | Timestamp snapped, gap filled, or marked Estimated by the supplier | `promote_to_silver()` |
+| 3 — Suspect | Anomaly detected, or marked Suspect by the supplier; value may still be plausible | `promote_to_silver()` |
 | 4 — Rejected | Value almost certainly erroneous | `promote_to_silver()` |
 
 ---
@@ -36,18 +34,6 @@ A set of automated checks applied per gauge, parameterised by data type.
 Checks are composable and threshold values are overridable.
 
 ##### Flow (Q)
-
-| Check | Logic | Y-code | QC Flag |
-|-------|-------|--------|---------|
-| Negative value | `value < 0` where tidal influence absent | 1 | 4 (Rejected) |
-| Relative spike | `(value − lag) / lag ≥ ratio` where `lag > min_baseline` | 2 | 3 (Suspect) |
-| Absolute spike | `diff > median + k × MAD(diff series)` and `diff > 50% of lag` where `value > min_spike_flow`, then half lost again within 3 steps | 3 | 3 (Suspect) |
-| Drop | `(lag − value) / lag > ratio` where `lag > min_flow_for_drop` | 4 | 3 (Suspect) |
-| Fluctuation | ≥ N direction reversals in rolling window of M steps | 5 | 3 (Suspect) |
-| Truncated low | Run of ≥ N identical values at or below Q10 of series | 6 | 3 (Suspect) |
-| Truncated high | Run of ≥ N identical values at or above Q90 of series | 7 | 3 (Suspect) |
-| Rel + abs spike | Codes 2 and 3 coincide | 8 | 4 (Rejected) |
-| Drop + neg/trunc | Code 4 coincides with code 1 or 6 | 9 | 4 (Rejected) |
 
 > **Note on `allow_negative`:** Negative flow is physically valid in some
 > settings (ultrasonic gauges, tidal reaches). `promote_to_silver()` accepts
@@ -60,27 +46,13 @@ the X-digit (NRFA cross-validation) and Z-digit (high-flow plausibility)
 require external reference data and are reserved for manual or
 downstream annotation.
 
-##### Stage / Level (H) — planned
+##### Checks still planned
 
-| Test | Logic | QC Flag |
-|------|-------|---------|
-| Plausible range | Outside `[min_datum, max_credible]` for that station | 3 (Suspect) |
-| Spike detection | Sudden large jump then return (debris, ice, sensor contact) | 3 (Suspect) |
-| Rate of change | Rivers rise and fall at physically bounded rates | 3 (Suspect) |
-| Flat-lining | Identical value over extended period (frozen/stuck sensor) | 3 (Suspect) |
-| Stage–flow consistency | Level rising while flow drops (or vice versa) sustained | 3 (Suspect) |
-| Datum shift detection | Persistent step-change offset (sensor moved or recalibrated) | 3 (Suspect) / 2 (Estimated) |
-
-##### Rainfall (P) — planned
-
-| Test | Logic | QC Flag |
-|------|-------|---------|
-| Non-negative | `value < 0` (reset or overflow artifact) | 4 (Rejected) or corrected |
-| Intensity cap | 15-min value > credible intensity (e.g. >50 mm/15 min) | 3 (Suspect) |
-| Daily accumulation cap | Rolling 24 h total > ~300 mm (UK context) | 3 (Suspect) |
-| Extended dry run | Long zero sequences during known wet periods (blocked gauge) | 3 (Suspect) |
-| Gauge reset handling | Negative increments from tipping bucket counter overflow | Correct or flag |
-| Temporal consistency | Rain at site while all neighbouring gauges show zero | 3 (Suspect) |
+| Data | Test | Logic | QC Flag |
+|------|------|-------|---------|
+| Level and flow | Stage–flow consistency | Level rising while flow drops (or vice versa) sustained | 3 (Suspect) |
+| Rainfall | Extended dry run | Long zero sequences during known wet periods (blocked gauge) | 3 (Suspect) |
+| Rainfall | Temporal consistency | Rain at site while all neighbouring gauges show zero | 3 (Suspect) |
 
 ##### Rating extrapolation flag — planned
 
@@ -372,8 +344,6 @@ regionalise_pe_sine(
 > **Status:** `read_bronze()` / `read_bronze_multi()` / `read_bronze_catchment()`
 > and `read_silver()` / `read_silver_multi()` / `read_silver_catchment()` are
 > implemented. `read_gold()` remains to do. Quality control stays in this package.
-
-Currently there is no way to read data back out of the Silver or Gold stores. The Bronze tier has `download_hydrology()` for fetching from external APIs but nothing equivalent for reading QC'd or derived data from the local store. Retrieval functions should follow the same S7 class conventions as the rest of the package and support efficient lazy reads via Arrow for large date ranges.
 
 #### Silver Retrieval
 

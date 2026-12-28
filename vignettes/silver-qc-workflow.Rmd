@@ -122,6 +122,13 @@ as received. A flag matters later: a Rejected reading has `NA` in `qc_value`,
 and `read_silver()` leaves out Suspect and Rejected readings unless you ask for
 them (section 4.1).
 
+The EA's own flag counts too. A reading it marks Suspect or Estimated gets at
+least that flag here. Set `use_supplier_flag = FALSE` to go by the checks alone. A
+missing reading has no flag, because there was nothing to check.
+
+The level and flow limits suit 15-minute data. `DATA_CHECKS.md` shows how they
+behave on 60 real gauges, and what they miss.
+
 ### 2.1 Flow (Q) — Y-digit codes
 
 | Y-code | Anomaly | Default flag |
@@ -131,9 +138,9 @@ them (section 4.1).
 | 2 | Relative spike (≥10× previous) | Suspect (3) |
 | 3 | Absolute spike (rises over 50% above the usual change, then falls back) | Suspect (3) |
 | 4 | Drop (≥90% in one step) | Suspect (3) |
-| 5 | Rapid fluctuation (alternating) | Suspect (3) |
-| 6 | Truncated low (stuck at sensor floor) | Suspect (3) |
-| 7 | Truncated high (stuck at sensor cap) | Suspect (3) |
+| 5 | Rapid fluctuation (alternating by 5% of the flow or more) | Suspect (3) |
+| 6 | Truncated low (one low value for 24 hours, zero excepted) | Suspect (3) |
+| 7 | Truncated high (one high value for 24 hours, zero excepted) | Suspect (3) |
 | 8 | Combined spike (codes 2 + 3) | Rejected (4) |
 | 9 | Combined drop + negative/truncation | Rejected (4) |
 
@@ -168,8 +175,8 @@ promote_to_silver(
 | 1 | Out-of-range (below datum / above credible max) | Suspect (3) |
 | 2 | Spike-and-return (debris, ice contact) | Suspect (3) |
 | 3 | Implausible rate of change (>0.5 m per step) | Suspect (3) |
-| 4 | Flatline (≥4 identical consecutive values) | Suspect (3) |
-| 5 | Datum shift (persistent offset between windows) | Suspect (3) |
+| 4 | Flatline (one value for 24 hours) | Suspect (3) |
+| 5 | Datum shift (one step over 0.1 m that then holds) | Suspect (3) |
 
 All H anomalies produce Suspect (3), not Rejected — stage is noisier than
 flow and manual review is expected before rejection.
@@ -191,10 +198,10 @@ promote_to_silver(
 |---|---|---|
 | 0 | Clean | Good (1) |
 | 1 | Negative value | Rejected (4) |
-| 2 | Intensity spike (>50 mm/15min) | Suspect (3) |
+| 2 | Intensity spike (>50 mm/15min, 15-minute rain only) | Suspect (3) |
 | 3 | Daily cap exceeded (>300 mm/24hr) | Suspect (3) |
 | 4 | Dry-run during wet period | Suspect (3) |
-| 5 | Tipping-bucket reset spike (25 mm or more, then dry) | Suspect (3) |
+| 5 | Tipping-bucket reset spike (25 mm or more, then dry, 15-minute rain only) | Suspect (3) |
 
 ```{r promote-rainfall}
 promote_to_silver(

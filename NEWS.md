@@ -1,3 +1,41 @@
+# reach.io 0.4.0
+
+Quality control that leaves floods alone. The old limits marked 38% of a year's level readings and 42%
+of flow, and 44% of the highest 1% of flows, which `read_silver()` then left out. Tested on 68 gauges
+picked at random; `DATA_CHECKS.md` has the results and what the new limits miss.
+
+## New limits in `promote_to_silver()`
+
+* A flat level or a truncated flow is one that stands still for 24 hours (96 readings), not one hour.
+  A flow of zero is never marked.
+* A datum shift is one step of more than 0.1 m with the level steady either side. It was any change of
+  0.1 m between one six hours and the next, which is most floods. New `shift_max_range`.
+* A fluctuation counts only swings of at least 5% of the flow. New `fluctuation_min_swing`.
+* Daily and hourly rain are held to 300 mm in 24 hours at their own step. The limits set for 15 minutes
+  no longer apply to them. `steps_per_day` is worked out from the series unless given.
+
+## Flags
+
+* A reading the EA marks Suspect or Estimated gets at least that flag. `use_supplier_flag = FALSE` goes
+  by the checks alone.
+* A missing reading has no flag. It was marked Good.
+* Readings either side of a gap are not compared.
+
+## Fixes
+
+* `list_silver_gauges()` keeps underscores in a site number. `check_gaps()` and `check_silver_gaps()` no
+  longer take in a site whose number ends in the one asked for, such as `1903_w1TH` for `w1TH`.
+* Hourly readings come back as a `FlodeSeries`. They were a plain table with a warning.
+* `read_silver()` goes by the stored period, so a series with many readings left out keeps its class.
+* Requests are tried up to three times when the connection drops or the service is busy.
+* An empty table given to `promote_to_silver()` is refused in plain words.
+
+## What changes for you
+
+* **Promote your Silver data again.** Files already written keep their old flags.
+* `read_silver()` returns Good readings only by default, so it now leaves out what the EA marks Suspect or
+  Estimated. Use `min_quality = 3L` to keep them.
+
 # reach.io 0.3.0
 
 Six faults in which readings were lost, doubled, hidden or mixed.

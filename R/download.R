@@ -162,8 +162,9 @@
 #'
 #' ## Memory mode
 #' Each parameter's readings are combined across measures and wrapped in the
-#' S7 class for that parameter and period (see [reach.utils::series_class()]); if no class
-#' exists for the combination a plain `data.table` is returned with a warning.
+#' S7 class for that parameter and period (see [reach.utils::series_class()]), or a
+#' [reach.utils::FlodeSeries] where none is named. With `period_name = "all"` a plain
+#' `data.table` is returned with a warning.
 #' A parameter with no data is simply absent from the result list, so index it
 #' defensively; `summary` is always present.
 #'
@@ -548,22 +549,18 @@ download_hydrology <- function(
       # Resolve the period key used to look up the S7 constructor. p_period
       # should always be set by this point but guard against NULL just in case.
       period_key  <- p_period %||% "15min"
-      constructor <- series_class(param, period_key)
 
-      # No class for this parameter/period pair (e.g. period "all"): degrade
-      # to a plain data.table rather than losing the downloaded data.
-      if (is.null(constructor)) {
+      # period "all" mixes steps, which no series class holds: hand back a plain
+      # data.table rather than losing the downloaded data.
+      if (identical(period_key, "all")) {
         warning(sprintf(
           "No S7 class for parameter='%s' period='%s' - returning plain data.table.",
           param, period_key
         ))
         param_data[[param]] <- combined_dt
       } else {
-        param_data[[param]] <- constructor(
-          readings  = combined_dt,
-          from_date = from_date,
-          to_date   = to_date
-        )
+        param_data[[param]] <- .as_series(combined_dt, param, period_key,
+                                          from_date = from_date, to_date = to_date)
       }
     }
 

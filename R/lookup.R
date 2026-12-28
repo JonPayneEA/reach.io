@@ -191,7 +191,7 @@ find_stations <- function(names     = NULL,
   # API has no matching items. `measures` stays as a list column of measure
   # records until unnested below.
   fetch_stations <- function(query) {
-    resp  <- httr::GET(paste0(BASE_URL, "/id/stations.json"), query = query)
+    resp  <- .get(paste0(BASE_URL, "/id/stations.json"), query = query)
     httr::stop_for_status(resp)
     items <- httr::content(resp, as = "parsed", simplifyVector = TRUE)$items
     if (length(items) == 0) return(data.table::data.table())
@@ -403,7 +403,7 @@ get_measures <- function(parameter   = c("rainfall", "flow", "level"),
   }
 
   url  <- paste0(BASE_URL, "/id/measures.json")
-  resp <- httr::GET(url, query = query)
+  resp <- .get(url, query = query)
   httr::stop_for_status(resp)
 
   items <- httr::content(resp, as = "parsed", simplifyVector = TRUE)$items

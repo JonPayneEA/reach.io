@@ -135,7 +135,7 @@ fetch_readings <- function(measure_notation,
   # and Measured observations.
   if (!is.null(observation_type)) query$observationType <- observation_type
 
-  resp  <- httr::GET(url, query = query)
+  resp  <- .get(url, query = query)
   # Raise on 4xx/5xx so an error page is never parsed as if it were readings.
   httr::stop_for_status(resp)
   items <- httr::content(resp, as = "parsed", simplifyVector = TRUE)$items

@@ -47,7 +47,7 @@
 # reach.utils
 #' @rawNamespace import(S7, except = ":=")
 #' @importFrom reach.utils FlodeFlow_15min FlodeFlow_Daily FlodeHydroData FlodePotEvapData
-#' @importFrom reach.utils FlodePotEvap_Daily as_date_string series_class
+#' @importFrom reach.utils FlodePotEvap_Daily FlodeSeries as_date_string series_class
 #' @importFrom stats mad median quantile
 #'
 ## usethis namespace: start
@@ -125,8 +125,8 @@ VALID_SOURCES <- c("HDE", "WISKI", "WISKI_ALL")
 # Add a name here when new data.table code introduces another bare column name.
 utils::globalVariables(c(
   ".snap_group", "gaps",
-  ".", "..present_cols", "..val_cols", ".covered", ".dist", ".rank", ".series", ".snap_key",
-  ".snapped", "C", "Time.stamp", "a", "active", "b", "backfill_done",
+  ".", "..present_cols", "..val_cols", ".covered", ".dist", ".rank", ".period", ".series",
+  ".snap_key", ".snapped", "C", "Time.stamp", "a", "active", "b", "backfill_done",
   "catchment", "category", "cum_x", "cum_y", "data_type", "dataset_id",
   "date_added", "dateTime", "datetime_str", "doubtful", "ea_site_ref",
   "easting", "file_path", "gauge_id", "label",
@@ -135,8 +135,8 @@ utils::globalVariables(c(
   "qc_flag", "qc_flagged_at", "qc_h_code", "qc_p_code", "qc_value",
   "qc_y_code", "riverName", "RLOIid", "site_id", "snap_ts", "source_system",
   "station_name", "station_number", "station.notation", "station.wiskiID",
-  "status", "temporal_resolution", "time_period_end", "time_period_start",
-  "timestamp", "ts_name", "unit", "upper", "value", "value_type", "wiskiID",
+  "status", "supplier_flag", "temporal_resolution", "time_period_end",
+  "time_period_start", "timestamp", "ts_name", "unit", "upper", "value", "value_type", "wiskiID",
   "x_val", "y_val", "year", "fitted", "date",
   "connected", "junction", "h_junction", "Q_lower_limb", "Q_upper_limb",
   "gap_m3s", "gap_pct"
@@ -214,6 +214,49 @@ utils::globalVariables(c(
 #' @param secs Numeric. Seconds to wait. Default 1.
 #' @noRd
 .pace <- function(secs = 1) Sys.sleep(secs)
+
+
+#' Send a GET request, trying again if the service is busy
+#'
+#' A lost connection, or an answer of 429 or 5xx, is tried again after 2 and then
+#' 4 seconds. Any other answer is returned at once, a 404 included: asking again
+#' would not change it. The last answer comes back whatever it is, so callers still
+#' check it with `httr::stop_for_status()`.
+#'
+#' @param ... Passed to `httr::GET()`.
+#' @param tries Integer. Most requests to send. Default 3.
+#' @return The response.
+#' @noRd
+.get <- function(..., tries = 3L) {
+  for (i in seq_len(tries)) {
+    resp <- tryCatch(httr::GET(...), error = identity)
+    lost <- inherits(resp, "error")
+    code <- if (lost) NA_integer_ else resp$status_code
+    busy <- length(code) == 1L && code %in% c(429L, 500:599)
+    if (!lost && !busy) return(resp)
+    if (i < tries) .pace(2^i)
+  }
+  if (lost) stop(resp)
+  resp
+}
+
+
+#' Put readings in the class for their quantity and step
+#'
+#' @param readings A readings table.
+#' @param parameter,period As [reach.utils::series_class()] takes them.
+#' @param from_date,to_date Dates the object is to carry.
+#' @return The object: of the class named for the pair, or a
+#'   [reach.utils::FlodeSeries] where there is none.
+#' @noRd
+.as_series <- function(readings, parameter, period, from_date, to_date) {
+  cls <- series_class(parameter, period)
+  if (is.null(cls)) {
+    return(FlodeSeries(readings = readings, parameter = parameter, period_name = period,
+                       from_date = from_date, to_date = to_date))
+  }
+  cls(readings = readings, from_date = from_date, to_date = to_date)
+}
 
 
 #' Gauge ids belonging to a catchment, from a registry table
