@@ -283,20 +283,21 @@ matches per day — always aggregate or merge by `dateTime` instead.
 
 ```{r plot-flow}
 library(ggplot2)
+library(reach.viz)
 
 # Aggregate to daily mean before plotting
 dt_daily <- result$flow@readings[, .(value = mean(value, na.rm = TRUE)),
                                  by = date]
 
 ggplot(dt_daily, aes(x = date, y = value)) +
-  geom_line(colour = "#005EB8") +
+  geom_line(colour = flood_colours("observed")) +
   labs(
     title    = "Daily mean flow (aggregated from 15-minute)",
     subtitle = "SS92F014",
     x        = NULL,
     y        = "Flow (m\u00b3/s)"
   ) +
-  theme_bw()
+  theme_flood()
 ```
 
 ```{r plot-flow-rain}
@@ -308,18 +309,17 @@ dt_rain <- result$rainfall@readings[,
 
 combined <- merge(dt_flow, dt_rain, by = "date", all = TRUE)
 
-rain_scale <- max(combined$flow_m3s, na.rm = TRUE) /
-  max(combined$rain_mm,  na.rm = TRUE)
-
-ggplot(combined, aes(x = date)) +
-  geom_col(aes(y = rain_mm * rain_scale), fill = "#5A9FD4", alpha = 0.6) +
-  geom_line(aes(y = flow_m3s), colour = "#005EB8", linewidth = 0.8) +
-  scale_y_continuous(
-    name     = "Flow (m\u00b3/s)",
-    sec.axis = ggplot2::sec_axis(~ . / rain_scale, name = "Rainfall (mm)")
-  ) +
-  labs(title = "Daily flow and rainfall", x = NULL) +
-  theme_bw()
+# Rain hangs from the top of a panel of its own, with flow below it on the same dates.
+span <- range(combined$date)
+old <- flood_par()
+graphics::layout(matrix(1:2), heights = c(1, 2.6))
+flood_rain(combined$date, combined$date + 1, combined$rain_mm, xlim = span,
+           main = "Daily flow and rainfall")
+flood_par(mar = c(3.6, 4.4, 0.6, 1))
+flood_plot(combined$date, combined$flow_m3s, type = "l", lwd = 2, xlim = span,
+           col = flood_colours("observed"), xlab = "", ylab = "Flow (m\u00b3/s)")
+graphics::layout(1)
+graphics::par(old)
 ```
 
 ---

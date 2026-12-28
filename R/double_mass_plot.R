@@ -4,15 +4,15 @@
 #              Rainfall, and/or PotEvap S7 objects: volumes
 #              (m3, Ml, Gl) or rainfall depth (mm). Intended as a
 #              trial utility for water-balance and rainfall
-#              consistency checks; longer term this belongs in
-#              reach.viz or reach.hydro.
+#              consistency checks. It checks gauge records, so it
+#              stays here; the chart style is reach.viz's.
 # Author:      JP
 # Created:     2026-03-19
 # Tier:        2
 # Inputs:      Lists of FlodeHydroData / FlodePotEvapData S7 objects
 # Outputs:     ggplot2 double-mass plot (plus the aligned data and
 #              diagnostics as attributes)
-# Dependencies: S7, data.table, ggplot2
+# Dependencies: S7, data.table, ggplot2, reach.viz
 # Notes:       Level gauge data is not yet supported (requires
 #              rating equations). Every source on both axes must share
 #              one temporal resolution: nothing is resampled. The
@@ -679,7 +679,7 @@ cumsum_na <- function(x) {
 #'   segment between them is returned in `attr(p, "diagnostics")$segments`.
 #'   They are supplied by you; no change points are detected automatically.
 #'
-#' @return A `ggplot` object (requires the suggested package 'ggplot2'). The
+#' @return A `ggplot` object (requires the suggested packages 'ggplot2' and 'reach.viz'). The
 #'   aligned, cumulative `data.table` used to build the plot is attached as
 #'   `attr(p, "data")` (columns `dateTime`, `x_val`, `y_val`, `cum_x`, `cum_y`,
 #'   the number of sources used `n_x`, `n_y`, and `local_slope` if requested).
@@ -687,15 +687,12 @@ cumsum_na <- function(x) {
 #'   actually used, how many timestamps were left out and why, the overall
 #'   gradient (final Y / final X), and any fitted line or marker segments.
 #'
-#' @note This function will be moved to the `reach.viz` package in a future
-#'   release and deprecated here once that package is available.
-#'
 #' @export
 #'
 #' @examples
 #' # Rainfall-gauge double-mass check in millimetres: a target gauge against
 #' # the weighted mean of three reference gauges (synthetic data).
-#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#' if (requireNamespace("reach.viz", quietly = TRUE)) {
 #'   set.seed(1)
 #'   days <- as.POSIXct("2022-01-01", tz = "UTC") + 86400 * (0:364)
 #'   rain <- function(scale) {
@@ -764,9 +761,7 @@ double_mass_plot <- function(x_data,
                              rolling_window     = NULL,
                              markers            = NULL) {
 
-  if (!requireNamespace("ggplot2", quietly = TRUE))
-    stop("double_mass_plot() requires the 'ggplot2' package. ",
-         "Install it with install.packages(\"ggplot2\").", call. = FALSE)
+  .need_chart_packages("double_mass_plot()")
 
   res <- .double_mass_data(
     x_data, y_data,
@@ -800,38 +795,31 @@ double_mass_plot <- function(x_data,
   # -- Build plot
   p <- ggplot2::ggplot(data    = aligned,
                        mapping = ggplot2::aes(x = cum_x, y = cum_y)) +
-    ggplot2::theme_bw() +
     ggplot2::geom_abline(
       intercept = c(0, final_diff, -final_diff),
       slope     = 1,
-      colour    = c("#555555", "#AAAAAA", "#AAAAAA"),
+      colour    = .colour(c("guide", "guide_soft", "guide_soft")),
       linetype  = "dashed",
-      linewidth = 0.8
+      linewidth = 0.5
     ) +
-    ggplot2::geom_line(colour = "#008531", linewidth = 1.25) +
+    ggplot2::geom_line(colour = .colour("record"), linewidth = 1) +
     ggplot2::labs(
       title    = title,
       subtitle = subtitle,
       x        = label_x,
       y        = label_y
     ) +
-    ggplot2::theme(
-      plot.title    = ggplot2::element_text(face   = "bold",
-                                            colour = "#008531",
-                                            size   = 14),
-      plot.subtitle = ggplot2::element_text(size   = 10,
-                                            colour = "#555555")
-    )
+    reach.viz::theme_flood(grid = "xy")
 
   # -- Optional diagnostics (only drawn when asked for)
   if (!is.null(diag$fit) && is.finite(diag$fit$slope)) {
     p <- p + ggplot2::geom_abline(
       intercept = diag$fit$intercept, slope = diag$fit$slope,
-      colour = "#0066CC", linetype = "dotdash", linewidth = 0.7
+      colour = .colour("fitted"), linetype = "dotdash", linewidth = 0.7
     )
   }
   if (!is.null(diag$marker_rows) && nrow(diag$marker_rows) > 0L) {
-    p <- p + ggplot2::geom_point(data = diag$marker_rows, colour = "#C8102E", size = 3)
+    p <- p + ggplot2::geom_point(data = diag$marker_rows, colour = .colour("marker"), size = 3)
   }
   if (!is.null(diag$fit) || !is.null(diag$segments) || !is.null(rolling_window)) {
     p <- p + ggplot2::labs(caption = paste0(

@@ -409,6 +409,7 @@ test_that("diagnostic arguments are validated", {
 
 test_that("double_mass_plot returns a plot carrying the data and diagnostics", {
   skip_if_not_installed("ggplot2")
+  skip_if_not_installed("reach.viz")
   q <- flow_daily(c(1, 2, 3, 4))
   r <- rain_daily(c(1, 1, 2, 2))
   p <- double_mass_plot(q, r, catchment_area_km2 = 10, output_units = "Ml")
@@ -423,6 +424,7 @@ test_that("double_mass_plot returns a plot carrying the data and diagnostics", {
 
 test_that("fit and markers add layers and the interpretation caption only when asked", {
   skip_if_not_installed("ggplot2")
+  skip_if_not_installed("reach.viz")
   r <- rain_daily(c(1, 2, 3, 4, 5, 6))
   p <- double_mass_plot(r, r, output_units = "mm", fit = "origin",
                         markers = as.Date("2023-01-03"))
@@ -432,6 +434,7 @@ test_that("fit and markers add layers and the interpretation caption only when a
 
 test_that("double_mass_plot reports what was left out, in mm with normalised weights", {
   skip_if_not_installed("ggplot2")
+  skip_if_not_installed("reach.viz")
   target <- rain_daily(c(1, 2, 3, 4))
   refs <- list(rain_daily(c(1, NA, 3, 4)), rain_daily(c(3, 2, 1, 0)))
   expect_message(

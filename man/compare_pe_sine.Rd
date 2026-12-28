@@ -17,9 +17,9 @@ compare_pe_sine(pe, dates, B, A, phi, plot = FALSE)
 
 \item{phi}{Numeric. Phase offset parameter from \code{fit_pe_sine()}.}
 
-\item{plot}{Logical. If \code{TRUE}, return a \code{ggplot2} plot instead of (in
-addition to) the numeric diagnostics. The plot is attached to the return
-list as element \verb{$plot}. Default \code{FALSE}.}
+\item{plot}{Logical. If \code{TRUE}, also draw the two series with \code{ggplot2}, in
+the \code{reach.viz} style (both suggested packages). The plot is attached to
+the return list as element \verb{$plot}. Default \code{FALSE}.}
 }
 \value{
 A named list with elements:
@@ -51,11 +51,6 @@ observed mean, and \code{NA} when \code{pe} is constant. Dates need not be conti
 or sorted, and \code{B}, \code{A} and \code{phi} are not validated beyond being used in the
 formula. The \code{fitted} element holds \code{date}, \code{observed} and the (floored)
 curve for every input row.
-}
-\note{
-The \code{plot = TRUE} functionality will be moved to the \code{reach.viz}
-package in a future release. The diagnostic return values (\code{rmse},
-\code{bias}, \code{r_squared}, \code{fitted}) will remain in \code{reach.io}.
 }
 \examples{
 dates  <- seq(as.Date("2010-01-01"), as.Date("2019-12-31"), by = "day")

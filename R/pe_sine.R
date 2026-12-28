@@ -477,9 +477,9 @@ regionalise_pe_sine <- function(params_list, weights = NULL) {
 #' @param B Numeric. Annual mean parameter from `fit_pe_sine()`.
 #' @param A Numeric. Amplitude parameter from `fit_pe_sine()`.
 #' @param phi Numeric. Phase offset parameter from `fit_pe_sine()`.
-#' @param plot Logical. If `TRUE`, return a `ggplot2` plot instead of (in
-#'   addition to) the numeric diagnostics. The plot is attached to the return
-#'   list as element `$plot`. Default `FALSE`.
+#' @param plot Logical. If `TRUE`, also draw the two series with `ggplot2`, in
+#'   the `reach.viz` style (both suggested packages). The plot is attached to
+#'   the return list as element `$plot`. Default `FALSE`.
 #'
 #' @return A named list with elements:
 #' \describe{
@@ -490,10 +490,6 @@ regionalise_pe_sine <- function(params_list, weights = NULL) {
 #'   \item{`fitted`}{`data.table` with columns `date`, `observed`, `fitted`.}
 #'   \item{`plot`}{A `ggplot` object (only present when `plot = TRUE`).}
 #' }
-#'
-#' @note The `plot = TRUE` functionality will be moved to the `reach.viz`
-#'   package in a future release. The diagnostic return values (`rmse`,
-#'   `bias`, `r_squared`, `fitted`) will remain in `reach.io`.
 #'
 #' @export
 #'
@@ -541,9 +537,7 @@ compare_pe_sine <- function(pe, dates, B, A, phi, plot = FALSE) {
   out <- list(rmse = rmse, bias = bias, r_squared = r_sq, fitted = fitted_dt)
 
   if (plot) {
-    if (!requireNamespace("ggplot2", quietly = TRUE))
-      stop("`plot = TRUE` requires the 'ggplot2' package. ",
-           "Install it with install.packages(\"ggplot2\").", call. = FALSE)
+    .need_chart_packages("`plot = TRUE`")
     # Thin observed points to at most 1000 for readability on long series
     n    <- nrow(fitted_dt)
     idx  <- if (n > 1000L) seq(1L, n, length.out = 1000L) else seq_len(n)
@@ -553,21 +547,21 @@ compare_pe_sine <- function(pe, dates, B, A, phi, plot = FALSE) {
       ggplot2::geom_point(
         data    = thin,
         mapping = ggplot2::aes(x = date, y = observed),
-        colour  = "grey60", size = 0.6, alpha = 0.6
+        colour  = .colour("record"), size = 0.6, alpha = 0.3
       ) +
       ggplot2::geom_line(
         data    = fitted_dt,
         mapping = ggplot2::aes(x = date, y = fitted),
-        colour  = "#2166AC", linewidth = 0.8
+        colour  = .colour("fitted"), linewidth = 1
       ) +
       ggplot2::labs(
-        title    = "PE: observed vs. sine curve",
+        title    = "PE: observed (points) and fitted sine curve (line)",
         subtitle = sprintf("RMSE = %.3f mm/day  |  Bias = %+.3f mm/day  |  R\u00b2 = %.3f",
                            rmse, bias, r_sq),
         x = NULL,
         y = "PE (mm/day)"
       ) +
-      ggplot2::theme_bw()
+      reach.viz::theme_flood()
 
     out$plot <- p
   }
