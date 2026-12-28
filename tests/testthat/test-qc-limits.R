@@ -134,8 +134,9 @@ test_that("check_gaps() keeps apart two sites whose numbers end alike", {
                          supplier = "WISKI")
     write_fixture(root, dt, supplier = "WISKI", type = "H")
   }
-  # 9: a drop to a negative flow
-  capture.output(suppressMessages(gaps <- check_gaps(root, "w1TH", "H", expected_interval = "15min")))
+  capture.output(suppressMessages(
+    gaps <- check_gaps(root, "w1TH", "H", expected_interval = "15min")
+  ))
   expect_equal(nrow(gaps), 0L)
 })
 
