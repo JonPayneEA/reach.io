@@ -239,3 +239,56 @@ test_that("read_silver_catchment errors when no gauges match catchment", {
     "No gauges found in registry"
   )
 })
+
+# ---- what the quality filter leaves out ---------------------------------------
+
+# A store of one gauge whose first readings carry `flags`; the rest are Good
+flagged_store <- function(flags, n_rows = 100L) {
+  root <- make_silver_store(n_rows = n_rows)
+  path <- list.files(file.path(root, "silver"), pattern = "\\.parquet$",
+                     recursive = TRUE, full.names = TRUE)[[1L]]
+  dt <- data.table::as.data.table(arrow::read_parquet(path, mmap = FALSE))
+  dt$qc_flag[seq_along(flags)] <- as.integer(flags)
+  arrow::write_parquet(dt, path)
+  root
+}
+
+test_that("read_silver says how many readings it left out, and why", {
+  root <- flagged_store(c(2, 2, 3, 3, 3, 4, NA))
+  expect_message(
+    obj <- read_silver(root, "39001", "Q"),
+    paste("Gauge 39001 (Q): left out 7 of 100 readings",
+          "(2 Estimated, 3 Suspect, 1 Rejected, 1 with no flag)."),
+    fixed = TRUE
+  )
+  expect_equal(nrow(obj@readings), 93L)
+  # A higher threshold leaves out less, and says so
+  expect_message(read_silver(root, "39001", "Q", min_quality = 3L),
+                 "left out 2 of 100 readings (1 Rejected, 1 with no flag)", fixed = TRUE)
+})
+
+test_that("read_silver says nothing when it leaves nothing out", {
+  expect_no_message(read_silver(flagged_store(1), "39001", "Q"))
+  expect_no_message(read_silver(flagged_store(c(3, 4)), "39001", "Q", min_quality = NULL))
+})
+
+test_that("only readings inside the dates asked for are counted", {
+  # 96 steps a day: the Rejected reading is on 1 January, the Suspect one on 2 January
+  root <- flagged_store(c(4, rep(1, 95), 3), n_rows = 192L)
+  expect_message(read_silver(root, "39001", "Q", start = "2024-01-02"),
+                 "left out 1 of 96 readings (1 Suspect)", fixed = TRUE)
+})
+
+test_that("read_silver_multi reports each gauge that lost readings", {
+  root <- flagged_store(3)
+  expect_message(read_silver_multi(root, "39001", "Q"), "Gauge 39001 (Q): left out 1 of 100",
+                 fixed = TRUE)
+})
+
+test_that("the error for an empty result says which filter emptied it", {
+  expect_error(read_silver(flagged_store(rep(3, 100)), "39001", "Q"),
+               "passes the quality filter (min_quality = 1). Left out: 100 Suspect.",
+               fixed = TRUE)
+  expect_error(read_silver(make_silver_store(), "39001", "Q", start = "2024-06-01"),
+               "in the requested date range")
+})

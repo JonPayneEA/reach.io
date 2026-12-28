@@ -72,7 +72,9 @@ exclusive \code{to_date}/\code{end_date} arguments of \code{\link[=download_hydr
 \code{\link[=run_backfill]{run_backfill()}} and \code{\link[=run_incremental]{run_incremental()}}.
 
 The quality filter keeps rows with \code{qc_flag <= min_quality}, so rows with a
-missing flag are dropped whenever a threshold is set. \code{qc_value} is \code{NA} for
+missing flag are dropped whenever a threshold is set. A message gives the
+number of readings left out, by flag; those times are gaps in the series
+returned. \code{qc_value} is \code{NA} for
 Rejected rows, so with \code{min_quality = NULL} those rows have an \code{NA} \code{value}
 and the observation survives only in \code{raw_value}.
 
