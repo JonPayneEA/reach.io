@@ -214,7 +214,7 @@ list_available_gauges <- function(root, category = NULL, supplier = NULL,
     return(invisible(data.table::data.table()))
   }
 
-  reg <- data.table::fread(reg_path, showProgress = FALSE)
+  reg <- .read_register(reg_path)
   # Keep Bronze rows only (register may include Silver/Gold in future)
   if ("tier" %in% names(reg)) reg <- reg[reg$tier == "Bronze"]
 
@@ -349,7 +349,7 @@ summarise_coverage <- function(root, site_id = NULL, category = NULL,
     return(invisible(data.table::data.table()))
   }
 
-  reg <- data.table::fread(reg_path, showProgress = FALSE)
+  reg <- .read_register(reg_path)
   if ("tier" %in% names(reg)) reg <- reg[reg$tier == "Bronze"]
 
   if ("file_path" %in% names(reg) && !"category" %in% names(reg))
@@ -541,7 +541,7 @@ check_gaps <- function(root, site_id, data_type, category = "hydrometric",
     reg_path <- file.path(root, "register", "hydrometric_data_register.csv")
     s <- NA_integer_
     if (file.exists(reg_path)) {
-      reg <- data.table::fread(reg_path, showProgress = FALSE)
+      reg <- .read_register(reg_path)
       if ("tier" %in% names(reg)) reg <- reg[reg$tier == "Bronze"]
       # which() on explicit reg$ vectors: reg[site_id == site_id & ...] would
       # compare the column with itself (the column shadows the argument) and
@@ -796,9 +796,9 @@ list_silver_gauges <- function(root, data_type = NULL) {
 #' A file that cannot be read is skipped silently, so a corrupt file simply
 #' drops out of the totals.
 #'
-#' Counts are over the rows of every matching file. If the same observations
-#' were promoted more than once (Silver files are per received dataset) they
-#' are counted each time. `pct_good` is the share of all rows with `qc_flag == 1`
+#' Each reading is counted once. If a series was received and promoted more than
+#' once, the latest copy counts, as in [read_silver()]. `pct_good` is the share of
+#' all rows with `qc_flag == 1`
 #' (rows with a missing flag stay in the denominator), rounded to one decimal.
 #' `start` and `end` are the first and last dates as `"YYYY-MM-DD"` text.
 #' Messages (not errors) are issued, with an empty table returned, when the
@@ -861,7 +861,8 @@ summarise_silver_coverage <- function(root, data_type = NULL, site_id = NULL) {
     tryCatch(
       data.table::as.data.table(
         .read_parquet(f,
-                      col_select = c("timestamp", "site_id", "data_type", "qc_flag"))
+                      col_select = c("timestamp", "site_id", "data_type", "qc_flag",
+                                     "dataset_id"))
       ),
       error = function(e) NULL
     )
@@ -872,6 +873,12 @@ summarise_silver_coverage <- function(root, data_type = NULL, site_id = NULL) {
     message("No data could be read from Silver files.")
     return(invisible(data.table::data.table()))
   }
+
+  # A series received and promoted again has a file for each receipt. Count each
+  # reading once, from the latest, as read_silver() returns it.
+  combined <- combined[order(.received_date(combined$dataset_id), na.last = FALSE)]
+  combined[, .series := .series_key(dataset_id)]
+  combined <- unique(combined, by = c(".series", "timestamp"), fromLast = TRUE)
 
   # n_good + n_estimated + n_suspect + n_rejected can be less than n_rows when
   # qc_flag is missing; pct_good uses all rows (.N) as the denominator.

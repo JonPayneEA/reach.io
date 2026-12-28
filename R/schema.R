@@ -708,3 +708,74 @@ write_provenance_record <- function(register_path,
                   dataset_id, register_path))
   invisible(record)
 }
+
+
+# -- Reading a dataset_id and the register ------------------------------------
+
+#' The series a dataset_id belongs to
+#'
+#' A `dataset_id` ends in the date it was received. Without that date it names
+#' the series: supplier, site, data type and any trace. An id with no date is
+#' returned as it is.
+#'
+#' @param dataset_id Character vector.
+#' @return Character vector.
+#' @noRd
+.series_key <- function(dataset_id) sub("_[0-9]{8}$", "", dataset_id)
+
+#' The date a dataset_id was received
+#'
+#' @param dataset_id Character vector.
+#' @return Integer vector, as `20240115L`; `NA` where the id carries no date.
+#' @noRd
+.received_date <- function(dataset_id) {
+  has  <- grepl("_[0-9]{8}$", dataset_id)
+  out  <- rep(NA_integer_, length(dataset_id))
+  out[has] <- as.integer(sub(".*_([0-9]{8})$", "\\1", dataset_id[has]))
+  out
+}
+
+#' Keep one resolution
+#'
+#' Daily and 15-minute readings of one series must never be joined: a daily mean
+#' would sit among the 15-minute values. With `period` given, only its rows are
+#' kept. Without it, more than one known resolution is an error that names them.
+#'
+#' @param dt A `data.table` of stored rows, with or without a `period` column.
+#' @param period Character or `NULL`.
+#' @param gauge_id,data_type Used in the messages.
+#' @return `dt`, or its rows at `period`.
+#' @noRd
+.one_period <- function(dt, period, gauge_id, data_type) {
+  stored <- if ("period" %in% names(dt)) dt[["period"]] else rep(NA_character_, nrow(dt))
+  known  <- setdiff(unique(stored), c(NA_character_, "unknown"))
+  if (!is.null(period)) {
+    if (!period %in% known)
+      stop(sprintf("No '%s' data for gauge '%s' / '%s'. Stored: %s.",
+                   period, gauge_id, data_type,
+                   if (length(known)) paste(known, collapse = ", ") else "none recorded"),
+           call. = FALSE)
+    # Outside dt[...], where `period` would be the column rather than the argument
+    rows <- which(stored == period)
+    return(dt[rows])
+  }
+  if (length(known) > 1L)
+    stop(sprintf(paste0("Gauge '%s' / '%s' holds readings at several resolutions (%s) in one",
+                        " series. Choose one with `period`."),
+                 gauge_id, data_type, paste(known, collapse = ", ")), call. = FALSE)
+  dt
+}
+
+#' Read the Hydrometric Data Register
+#'
+#' Site numbers are read as text. Left to guess, `fread()` turns a column of
+#' digits into numbers and `"031555"` becomes 31555, which matches no gauge.
+#'
+#' @param path Character. The register CSV.
+#' @return A `data.table`.
+#' @noRd
+.read_register <- function(path) {
+  cols <- names(data.table::fread(path, nrows = 0L, showProgress = FALSE))
+  text <- intersect(c("site_id", "dataset_id"), cols)
+  data.table::fread(path, showProgress = FALSE, colClasses = list(character = text))
+}

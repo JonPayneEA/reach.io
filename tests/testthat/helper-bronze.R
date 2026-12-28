@@ -12,6 +12,11 @@ bronze_fixture <- function(ts, value = seq_along(ts), site = "S1", type = "P",
   )
 }
 
+# Flow at gauge 39001
+flow_rows <- function(ts, value, received = "2026-01-15", ...) {
+  bronze_fixture(ts, value, site = "39001", type = "Q", received = received, ...)
+}
+
 write_fixture <- function(root, dt, supplier = "EA", type = "P") {
   .write_bronze_by_year(dt, root, "hydrometric", supplier, type,
                         dt$dataset_id[1L])

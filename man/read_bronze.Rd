@@ -12,7 +12,8 @@ read_bronze(
   category = "hydrometric",
   start = NULL,
   end = NULL,
-  trace = NULL
+  trace = NULL,
+  period = NULL
 )
 }
 \arguments{
@@ -40,12 +41,18 @@ record.}
 
 \item{trace}{Character or \code{NULL}. Series discriminator for gauges that hold
 several series of the same data type (e.g. WISKI \code{"sg"} and \code{"sg_ds"}
-stage). \code{NULL} is fine when the gauge has a single series; if several are
-present an error lists them.}
+stage, or \code{"daily_mean"} from the EA). \code{""} is the series with no trace.
+\code{NULL} is fine when the gauge has a single series; if several are present an
+error lists them.}
+
+\item{period}{Character or \code{NULL}. Keep only readings stored at this
+resolution, such as \code{"15min"} or \code{"daily"}. Needed only for stores written
+before version 0.3.0, where both could be filed as one series.}
 }
 \value{
 An S7 object of the appropriate \code{FlodeHydroData} subclass
-(\link[reach.utils:FlodeFlow_15min]{FlodeFlow_15min}, \link[reach.utils:FlodeLevel_15min]{FlodeLevel_15min}, \link[reach.utils:FlodeRainfall_15min]{FlodeRainfall_15min}, \link[reach.utils:FlodeFlow_Daily]{FlodeFlow_Daily}, etc.),
+(\link[reach.utils:hydro_classes]{reach.utils::FlodeFlow_15min}, \link[reach.utils:hydro_classes]{reach.utils::FlodeLevel_15min},
+\link[reach.utils:hydro_classes]{reach.utils::FlodeRainfall_15min}, \link[reach.utils:hydro_classes]{reach.utils::FlodeFlow_Daily}, etc.),
 depending on the data type and stored period. The \verb{@readings} slot is
 a \code{data.table} with columns \code{dateTime}, \code{date}, \code{value},
 \code{measure_notation}, \code{supplier_flag}, \code{site_id}, and \code{data_type}.
@@ -90,8 +97,9 @@ file for the gauge, nothing in the range) has its own message.
 
 If the series has more than one \code{trace} and none is chosen, the call stops
 and names the available traces rather than guessing. The S7 class comes from
-the stored \code{period} (or, if that is missing or inconsistent, the median
-timestep). Only 15-minute and daily series have a class; for any other
+the stored \code{period} (or, if that is missing, the median timestep). A series
+holding readings at two resolutions stops with an error until you choose one
+with \code{period}. Only 15-minute and daily series have a class; for any other
 period (e.g. hourly) a warning is issued and the plain \code{readings}
 \code{data.table} is returned instead of an S7 object. No QC or unit conversion
 is applied. See \code{\link[=read_bronze_multi]{read_bronze_multi()}} and \code{\link[=read_bronze_catchment]{read_bronze_catchment()}} to read

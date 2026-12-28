@@ -1,3 +1,37 @@
+# reach.io 0.3.0
+
+Six faults in which readings were lost, doubled, hidden or mixed.
+
+## Fixes
+
+* `read_silver()` returns each time once. A series received and promoted again came back with both
+  copies. The latest receipt now wins, chosen before the quality filter.
+  `summarise_silver_coverage()` counts the same way.
+* Site numbers made only of digits keep a leading zero. `031555` became `31555` in
+  `build_gauge_registry()` and in the catalogue functions.
+* A download that fails part way says so in a warning, and the summary has a `missing` column with the
+  dates. On disk, the download of that measure stops at the failure, so `run_incremental()` carries
+  on from there. It used to store the later years, and the gap was never filled.
+* `find_stations()` finds stations whose EA identifier carries a reference, such as
+  `<uuid>_589359`. That is 202 of the EA's 4,739 15-minute series.
+* Daily and 15-minute readings of one gauge are never filed as one series, even when downloaded in
+  separate runs. A daily series no longer moves the start date of `run_incremental()`.
+* `promote_to_silver()` works on one series at a time, so two WISKI traces at a site are both kept
+  and checked separately. `snap_offgrid_timestamps()` does the same.
+
+## What changes for you
+
+* **Rebuild any registry whose site numbers lost a zero.** The stored file holds the short number.
+* On disk, any measure but the default one (15-minute, and instantaneous for flow and level) now
+  always has a trace, such as `"daily_mean"`. The default never does. Where a gauge holds both, use
+  `read_bronze(trace = "")` for the default.
+* A store that already holds both resolutions as one series stops with an error. Choose with the new
+  `period` argument of `read_bronze()` and `read_silver()`. Where both were downloaded on the same
+  day the daily value replaced the 09:00 reading, so download that gauge again.
+* `read_silver()` stops when a gauge holds several series, as `read_bronze()` does. Choose with the
+  new `trace` or `supplier_code`.
+* `promote_to_silver()` refuses a table with two data types.
+
 # reach.io 0.2.1
 
 * `read_silver()` says how many readings its quality filter left out, by flag. It returns the same

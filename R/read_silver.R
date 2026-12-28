@@ -107,12 +107,48 @@
   paste(text[n > 0L], collapse = ", ")
 }
 
+# Whole-name pattern for one gauge and data type, capturing supplier (1), trace
+# with its leading underscore (2) and received date (3). Supplier codes hold no
+# underscore.
+.silver_file_pattern <- function(gauge_id, data_type) {
+  sprintf("^([^_]+)_%s_%s(_.+)?_([0-9]{8})\\.parquet$",
+          .re_escape(gauge_id), .re_escape(data_type))
+}
+
+# Reduce a gauge's files to one series, oldest received first. As in
+# read_bronze(), several series (WISKI traces, or two suppliers) are never
+# pooled: the call stops and lists them unless `trace` / `supplier_code` choose.
+.pick_silver_series <- function(files, gauge_id, data_type,
+                                trace = NULL, supplier_code = NULL) {
+  pat      <- .silver_file_pattern(gauge_id, data_type)
+  supplier <- sub(pat, "\\1", basename(files))
+  traces   <- sub("^_", "", sub(pat, "\\2", basename(files)))
+  received <- sub(pat, "\\3", basename(files))
+
+  keep <- rep(TRUE, length(files))
+  if (!is.null(trace))         keep <- keep & traces == trace
+  if (!is.null(supplier_code)) keep <- keep & supplier == supplier_code
+
+  series <- unique(sprintf("supplier '%s', trace '%s'", supplier, traces)[
+    if (any(keep)) keep else rep(TRUE, length(files))
+  ])
+  if (!any(keep))
+    stop(sprintf("No Silver series for gauge '%s' / '%s' matches. Stored: %s.",
+                 gauge_id, data_type, paste(series, collapse = "; ")), call. = FALSE)
+  if (length(series) > 1L)
+    stop(sprintf(paste0("Gauge '%s' / '%s' holds several series in Silver (%s).",
+                        " Choose one with `trace` or `supplier_code`."),
+                 gauge_id, data_type, paste(series, collapse = "; ")), call. = FALSE)
+
+  files <- files[keep]
+  files[order(received[keep], files)]
+}
+
 # Find all Silver Parquet files for a gauge + data_type, optionally filtering
 # to a year range derived from the start/end dates.
 # Silver paths are silver/<category>/<data_type>/<YYYY>/<dataset_id>.parquet
-# (no supplier level), so unlike .locate_bronze_files() there is no category,
-# supplier or trace argument: every category's files for this gauge and data
-# type are returned together, in directory-listing order.
+# (no supplier level), so every category's, supplier's and trace's files for this
+# gauge and data type are returned. .pick_silver_series() then chooses one series.
 #' @noRd
 .locate_silver_files <- function(root, gauge_id, data_type,
                                  start = NULL, end = NULL) {
@@ -161,14 +197,10 @@
     ))
 
   # -- Match the gauge ---------------------------------------------------------
-  # Filter to files whose name contains _<gauge_id>_
-  # A fixed (non-regex) substring match, so IDs with regex characters are safe.
-  # It is looser than the anchored Bronze pattern: any file whose name contains
-  # the ID between underscores matches, and trace variants are not told apart.
-  site_pat <- paste0("_", gauge_id, "_")
-  files    <- list.files(year_dirs, pattern = "\\.parquet$",
-                         full.names = TRUE, recursive = FALSE)
-  files    <- files[grepl(site_pat, basename(files), fixed = TRUE)]
+  # <supplier>_<gauge>_<type>[_<trace>]_<YYYYMMDD>.parquet, matched whole, so
+  # gauge "w1TH" does not pick up "1903_w1TH"
+  files <- list.files(year_dirs, pattern = .silver_file_pattern(gauge_id, data_type),
+                      full.names = TRUE, recursive = FALSE)
 
   if (length(files) == 0L)
     stop(sprintf(
@@ -216,10 +248,12 @@
 #' Rejected rows, so with `min_quality = NULL` those rows have an `NA` `value`
 #' and the observation survives only in `raw_value`.
 #'
-#' Unlike [read_bronze()], no de-duplication is performed: if a gauge has been
-#' promoted more than once, repeated timestamps will appear in `@readings`.
-#' Files are matched on the gauge ID alone, across all categories, since the
-#' Silver layout has no supplier level and there is no `trace` argument. The S7
+#' If a series was received and promoted more than once, each time appears once,
+#' from the latest copy, as in [read_bronze()]. The latest copy is chosen before
+#' the quality filter, so a reading it rejects does not come back from an older
+#' one. Files are matched on the gauge ID and data type across all categories. A
+#' gauge that holds several series, from two WISKI traces or two suppliers, stops
+#' with an error that lists them until you choose one. The S7
 #' class is chosen from the median timestep of the rows returned (15-minute or
 #' daily); for any other period a warning is issued and the plain `readings`
 #' `data.table` is returned instead of an S7 object. `cols` only chooses among
@@ -244,6 +278,12 @@
 #' @param cols Character vector or `NULL`. Additional columns from the Silver
 #'   schema to include in `@readings` beyond the defaults. `NULL` returns all
 #'   columns.
+#' @param trace,supplier_code Character or `NULL`. Which series to read, where the
+#'   gauge holds several of the data type. `trace = ""` is the series with no
+#'   trace.
+#' @param period Character or `NULL`. Keep only readings stored at this
+#'   resolution, such as `"15min"` or `"daily"`. Needed only where a store holds
+#'   both as one series.
 #'
 #' @return An S7 object of the appropriate `FlodeHydroData` subclass
 #'   ([reach.utils::FlodeFlow_15min], [reach.utils::FlodeLevel_15min],
@@ -271,13 +311,17 @@ read_silver <- function(root, gauge_id, data_type,
                         start       = NULL,
                         end         = NULL,
                         min_quality = 1L,
-                        cols        = NULL) {
+                        cols        = NULL,
+                        trace         = NULL,
+                        supplier_code = NULL,
+                        period        = NULL) {
 
   # -- Locate files ------------------------------------------------------------
   # Validate the data type before touching the file system
   param <- .data_type_to_param(data_type)
 
   files <- .locate_silver_files(root, gauge_id, data_type, start, end)
+  files <- .pick_silver_series(files, gauge_id, data_type, trace, supplier_code)
 
   # -- Read and combine files --------------------------------------------------
   # Read and combine all relevant files
@@ -297,6 +341,14 @@ read_silver <- function(root, gauge_id, data_type,
   if (nrow(dt) == 0L)
     stop(sprintf("No data could be read for gauge '%s' / '%s'.",
                  gauge_id, data_type))
+
+  # -- One resolution, one row for each time -----------------------------------
+  # A series received and promoted again has a file for each receipt. Files are
+  # oldest received first, so the last row for a time is the latest. This comes
+  # before the quality filter: a reading rejected in the latest copy must not
+  # come back from an older one.
+  dt <- .one_period(dt, period, gauge_id, data_type)
+  dt <- unique(dt, by = "timestamp", fromLast = TRUE)
 
   # -- Date and quality filters ------------------------------------------------
   # Post-filter by exact timestamp bounds (year-level filtering was approximate)

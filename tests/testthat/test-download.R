@@ -398,7 +398,7 @@ test_that("download_hydrology (disk) files several measures at one station separ
   expect_equal(nrow(res), 2L)
   expect_false(anyDuplicated(res$file) > 0L)
 
-  fine  <- read_bronze(root, "SS92F014", "P", trace = "15min_total")
+  fine  <- read_bronze(root, "SS92F014", "P", trace = "")   # the default measure has no trace
   daily <- read_bronze(root, "SS92F014", "P", trace = "daily_total")
   expect_equal(fine@readings$value,  c(0.2, 0.4))
   expect_equal(daily@readings$value, c(10, 20))

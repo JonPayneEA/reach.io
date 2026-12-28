@@ -140,10 +140,11 @@ gauge-reset check flags. Default 25.}
 \item{write_output}{Logical. If \code{TRUE} (default), write Silver Parquet to
 disk. Set \code{FALSE} to return the result without writing.}
 
-\item{dedup}{Logical. If \code{TRUE} (default), duplicate \verb{(site_id, timestamp)}
-rows are removed before QC, keeping the last row per pair. A warning is
-issued if any duplicates are found. Set \code{FALSE} to skip deduplication
-(e.g. when the caller has already deduplicated).}
+\item{dedup}{Logical. If \code{TRUE} (default), readings of one series that share a
+timestamp are reduced to one before QC: the one received last, or the last
+row where they were received together. A warning is issued if any
+duplicates are found. Set \code{FALSE} to skip this, for example when the caller
+has already done it.}
 
 \item{annotate_gaps}{Logical. If \code{TRUE} (default), the number of missing
 timesteps per site is estimated from the median observed interval and
@@ -171,17 +172,21 @@ The steps run in a fixed order, and the order matters:
 \enumerate{
 \item Read the input (a Parquet path or a \code{data.table}; a table is copied so
 the caller's object is never modified).
-\item De-duplicate on \verb{(site_id, timestamp)}, keeping the last row, so the QC
-checks never see two values for one instant.
-\item Validate that the Bronze columns are present.
+\item Validate that the Bronze columns are present and that there is one data
+type.
+\item De-duplicate each series on \code{timestamp}, keeping the row received last, so
+the QC checks never see two values for one instant. A series is the
+\code{dataset_id} without its received date, at one \code{period}, so two WISKI traces
+at a site, or its daily and 15-minute readings, are checked separately and
+both are kept.
 \item Resolve off-grid 15-minute timestamps with \code{\link[=snap_offgrid_timestamps]{snap_offgrid_timestamps()}};
 snapped rows are later downgraded from Good to Estimated.
-\item Sort by site and time and run the QC checks for the data type (see the
-sections below). The data type is read from the \emph{first} row, so one
-call should contain a single data type.
+\item Sort by site, series and time and run the QC checks for the data type on
+each series (see the sections below).
 \item Derive \code{qc_value} (the accepted value, \code{NA} where Rejected) and stamp
 \code{qc_flagged_at}.
-\item Optionally estimate missing timesteps per site (\code{annotate_gaps}).
+\item Optionally estimate missing timesteps per site, summed over its series
+(\code{annotate_gaps}).
 \item Optionally write Silver files with \code{\link[=silver_path]{silver_path()}}: one file per
 \code{dataset_id} and observation year (UTC), named after that dataset, so
 input covering several datasets or years is split accordingly. Existing

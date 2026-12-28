@@ -112,7 +112,9 @@
 build_gauge_registry <- function(input_csv, output_path, overwrite = TRUE) {
 
   # -- Read raw gauge list supplied by EA -------------------------------------
-  raw_dt <- data.table::fread(input_csv)
+  # Every column is text. Left to guess, fread() reads a column of digits as
+  # numbers, and "031555" loses its leading zero and matches no gauge.
+  raw_dt <- data.table::fread(input_csv, colClasses = "character")
 
   # -- Validate required columns are present ----------------------------------
   required_cols <- c("gauge_id", "source_system", "data_type", "category",
@@ -129,7 +131,9 @@ build_gauge_registry <- function(input_csv, output_path, overwrite = TRUE) {
   # strings are made NA so "missing" has a single representation.
   raw_dt[, gauge_id := trimws(as.character(gauge_id))]
   raw_dt[, data_type := trimws(as.character(data_type))]
-  raw_dt[!nzchar(data_type), data_type := NA_character_]
+  for (col in c("data_type", "catchment", "ea_site_ref")) {
+    data.table::set(raw_dt, i = which(!nzchar(raw_dt[[col]])), j = col, value = NA_character_)
+  }
 
   # Report row numbers (first 10) so the offending CSV lines are easy to find
   bad_id <- is.na(raw_dt$gauge_id) | !nzchar(raw_dt$gauge_id)

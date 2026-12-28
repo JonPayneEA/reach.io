@@ -32,13 +32,16 @@
 #' @param data_type Character. Framework data type code (`"Q"`, `"H"`, `"P"`).
 #' @param supplier_code Character. Supplier code. Default `"EA"`.
 #' @param category Character. Data category. Default `"hydrometric"`.
+#' @param trace Character or `NULL`. Look at one trace only; `""` is the plain
+#'   series. `NULL` takes the latest over all of them.
 #'
 #' @return A `POSIXct` scalar (UTC), or `NA` if no data is found.
 #'
 #' @noRd
 get_high_watermark <- function(output_dir, gauge_id, data_type,
                                supplier_code = "EA",
-                               category      = "hydrometric") {
+                               category      = "hydrometric",
+                               trace         = NULL) {
 
   # Typed NA so callers can always test is.na() and format() the result
   na_ts <- as.POSIXct(NA_real_, origin = "1970-01-01", tz = "UTC")
@@ -47,6 +50,9 @@ get_high_watermark <- function(output_dir, gauge_id, data_type,
   # every received date, so the watermark is the max over all of them
   files <- .list_bronze_files(output_dir, gauge_id, data_type,
                               supplier_code, category)
+  if (!is.null(trace)) {
+    files <- files[.bronze_file_trace(files, gauge_id, data_type, supplier_code) == trace]
+  }
   if (length(files) == 0L) return(na_ts)
 
   # Newest observation-year directory that holds this gauge. Files are
@@ -125,8 +131,11 @@ get_high_watermark <- function(output_dir, gauge_id, data_type,
                    gauge$data_type %||% NA_character_))
 
     # -- Determine start date from the high watermark --------------------------
+    # The EA fetch returns the plain 15-minute series. A daily series held beside
+    # it, under a trace, must not move the start date.
     hwm <- get_high_watermark(output_dir, gauge$gauge_id, dt_code,
-                              supplier_code, category)
+                              supplier_code, category,
+                              trace = if (supplier_code == "EA") "")
 
     start_date <- if (is.na(hwm)) {
       # No existing data — treat as a mini-backfill from default_start

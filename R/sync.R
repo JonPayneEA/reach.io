@@ -235,7 +235,7 @@ make_date_chunks <- function(from_date, to_date) {
 #'
 #' @return A named list: `measure`, `data` (`data.table` or `NULL` in disk
 #'   mode), `file` (`NA` in memory mode; Bronze paths joined by `"; "` in disk
-#'   mode), `rows`, `ok`.
+#'   mode), `rows`, `ok`, `missing` (date ranges not fetched or not stored, or `NA`).
 #'
 #' @noRd
 run_sync <- function(mid, chunks, output, out_dir, param, observation_type,
@@ -245,7 +245,9 @@ run_sync <- function(mid, chunks, output, out_dir, param, observation_type,
 
   # `ok` starts TRUE and is only ever flipped to FALSE: any failed chunk marks
   # the whole measure as not ok, even though chunks that succeeded are kept.
+  # `missing` names the date ranges that could not be fetched.
   chunk_list <- list()
+  missing    <- character()
   total_rows <- 0L
   dest       <- NA_character_
   ok         <- TRUE
@@ -261,7 +263,7 @@ run_sync <- function(mid, chunks, output, out_dir, param, observation_type,
                     j, nrow(chunks), chunk_from, chunk_to))
 
     # Per-chunk isolation: a failure (HTTP error, parse error) is logged and
-    # flagged via ok, and the loop moves on to the next chunk.
+    # flagged via ok. In memory mode the loop then moves on to the next chunk.
     tryCatch({
 
       dt <- fetch_readings(mid, chunk_from, chunk_to,
@@ -291,11 +293,20 @@ run_sync <- function(mid, chunks, output, out_dir, param, observation_type,
       message("    ERROR: ", conditionMessage(e))
       # <<- is needed: the handler runs in its own function scope.
       ok <<- FALSE
+      missing <<- c(missing, paste(chunk_from, "to", chunk_to))
     })
 
     # EA fair use: one request at a time. The pause is outside the tryCatch so
     # EVERY chunk is paced - successful, empty and failed alike.
     .pace()
+
+    # On disk, stop at the first failure and store the record up to it.
+    # run_incremental() carries on from the latest reading stored, so later
+    # years written past a failed one would leave a gap that it never fills.
+    if (output == "disk" && !ok) {
+      missing <- paste(chunk_from, "to", chunks$chunk_to[nrow(chunks)])
+      break
+    }
   }
 
   # -- Combine and write ------------------------------------------------------
@@ -326,6 +337,7 @@ run_sync <- function(mid, chunks, output, out_dir, param, observation_type,
     }, error = function(e) {
       message("    ERROR writing Bronze: ", conditionMessage(e))
       ok <<- FALSE
+      missing <<- paste(chunks$chunk_from[1L], "to", chunks$chunk_to[nrow(chunks)])
     })
   }
 
@@ -336,5 +348,6 @@ run_sync <- function(mid, chunks, output, out_dir, param, observation_type,
        data    = if (output == "memory") combined else NULL,
        file    = dest,
        rows    = total_rows,
-       ok      = ok)
+       ok      = ok,
+       missing = if (length(missing)) paste(missing, collapse = "; ") else NA_character_)
 }

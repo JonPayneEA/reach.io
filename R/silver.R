@@ -1005,6 +1005,28 @@ y_to_qc_flag <- function(y) {
 
 # -- Off-grid timestamp resolution --------------------------------------------
 
+#' Which series each row belongs to
+#'
+#' Rows are checked one series at a time. A series is a site and `dataset_id`
+#' without its received date. Where the table holds more than one known `period`,
+#' each is a series of its own; a missing or `"unknown"` period is not one.
+#'
+#' @param dt A `data.table` with `site_id`, and optionally `dataset_id` and
+#'   `period`.
+#' @return Character vector, one key per row.
+#' @noRd
+.qc_series <- function(dt) {
+  key <- as.character(dt[["site_id"]])
+  if ("dataset_id" %in% names(dt))
+    key <- paste(key, .series_key(dt[["dataset_id"]]), sep = "|")
+  if ("period" %in% names(dt)) {
+    known <- setdiff(unique(dt[["period"]]), c(NA_character_, "unknown"))
+    if (length(known) > 1L) key <- paste(key, dt[["period"]], sep = "|")
+  }
+  key
+}
+
+
 #' Snap or drop off-grid timestamps in a 15-min data.table
 #'
 #' Resolves timestamps that fall outside the expected 15-min grid
@@ -1031,7 +1053,8 @@ y_to_qc_flag <- function(y) {
 #' integer index and the comparison does not depend on time zone or on string
 #' formatting. For each off-grid row the nearest slot is found by rounding to
 #' the closest multiple of 900 seconds, and the slot is looked up (per
-#' \code{site_id}) in the set of slots already held by on-grid rows.
+#' \code{site_id}, and per series where there is a \code{dataset_id})
+#' in the set of slots already held by on-grid rows.
 #'
 #' Dropping rather than snapping when the slot is taken is deliberate: an
 #' off-grid reading next to a genuine on-grid reading is almost always a
@@ -1103,6 +1126,9 @@ snap_offgrid_timestamps <- function(dt) {
     return(dt[])
   }
 
+  # Two series at one site (say two WISKI traces) each keep their own slots
+  dt[, .snap_group := .qc_series(dt)]
+
   on_grid  <- dt[!off_grid_mask]
   off_grid <- dt[off_grid_mask]
 
@@ -1113,14 +1139,13 @@ snap_offgrid_timestamps <- function(dt) {
   )]
 
   # -- Is the target slot already taken? --------------------------------------
-  # Key: site_id + slot index (Unix seconds / 900). Pipe separator is safe
-  # because site_id values are alphanumeric and slot indices are integers.
+  # Key: site and series + slot index (Unix seconds / 900).
   # Dividing seconds by 900 before as.integer() keeps the value inside 32-bit
   # integer range well past 2038 (raw epoch seconds would overflow).
-  occupied      <- on_grid[, paste(site_id,
+  occupied      <- on_grid[, paste(.snap_group,
                                    as.integer(as.numeric(timestamp) / 900),
                                    sep = "|")]
-  off_grid[, .snap_key := paste(site_id,
+  off_grid[, .snap_key := paste(.snap_group,
                                 as.integer(as.numeric(snap_ts) / 900),
                                 sep = "|")]
   off_grid[, .covered  := .snap_key %in% occupied]
@@ -1147,6 +1172,8 @@ snap_offgrid_timestamps <- function(dt) {
 
   # `.snapped` lets promote_to_silver() downgrade adjusted rows to Estimated
   on_grid[, .snapped := FALSE]
+  on_grid[, .snap_group := NULL]
+  to_snap[, .snap_group := NULL]
 
   # Report each action separately so a user can see how much data was touched
   if (n_dropped > 0L)
@@ -1239,17 +1266,21 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' The steps run in a fixed order, and the order matters:
 #' 1. Read the input (a Parquet path or a `data.table`; a table is copied so
 #'    the caller's object is never modified).
-#' 2. De-duplicate on `(site_id, timestamp)`, keeping the last row, so the QC
-#'    checks never see two values for one instant.
-#' 3. Validate that the Bronze columns are present.
+#' 2. Validate that the Bronze columns are present and that there is one data
+#'    type.
+#' 3. De-duplicate each series on `timestamp`, keeping the row received last, so
+#'    the QC checks never see two values for one instant. A series is the
+#'    `dataset_id` without its received date, at one `period`, so two WISKI traces
+#'    at a site, or its daily and 15-minute readings, are checked separately and
+#'    both are kept.
 #' 4. Resolve off-grid 15-minute timestamps with [snap_offgrid_timestamps()];
 #'    snapped rows are later downgraded from Good to Estimated.
-#' 5. Sort by site and time and run the QC checks for the data type (see the
-#'    sections below). The data type is read from the \emph{first} row, so one
-#'    call should contain a single data type.
+#' 5. Sort by site, series and time and run the QC checks for the data type on
+#'    each series (see the sections below).
 #' 6. Derive `qc_value` (the accepted value, `NA` where Rejected) and stamp
 #'    `qc_flagged_at`.
-#' 7. Optionally estimate missing timesteps per site (`annotate_gaps`).
+#' 7. Optionally estimate missing timesteps per site, summed over its series
+#'    (`annotate_gaps`).
 #' 8. Optionally write Silver files with [silver_path()]: one file per
 #'    `dataset_id` and observation year (UTC), named after that dataset, so
 #'    input covering several datasets or years is split accordingly. Existing
@@ -1352,10 +1383,11 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   gauge-reset check flags. Default 25.
 #' @param write_output Logical. If `TRUE` (default), write Silver Parquet to
 #'   disk. Set `FALSE` to return the result without writing.
-#' @param dedup Logical. If `TRUE` (default), duplicate `(site_id, timestamp)`
-#'   rows are removed before QC, keeping the last row per pair. A warning is
-#'   issued if any duplicates are found. Set `FALSE` to skip deduplication
-#'   (e.g. when the caller has already deduplicated).
+#' @param dedup Logical. If `TRUE` (default), readings of one series that share a
+#'   timestamp are reduced to one before QC: the one received last, or the last
+#'   row where they were received together. A warning is issued if any
+#'   duplicates are found. Set `FALSE` to skip this, for example when the caller
+#'   has already done it.
 #' @param annotate_gaps Logical. If `TRUE` (default), the number of missing
 #'   timesteps per site is estimated from the median observed interval and
 #'   attached as a named integer vector via `attr(result, "gap_counts")`. A
@@ -1454,26 +1486,7 @@ promote_to_silver <- function(bronze_data,
     stop("`bronze_data` must be a file path (character) or a data.table.")
   }
 
-  # -- Deduplication -----------------------------------------------------------
-  # Done before QC (spike/flat-line checks assume one value per timestamp).
-  # fromLast = TRUE keeps the most recent row of each duplicate pair.
-  if (dedup) {
-    n_before <- nrow(dt)
-    dt       <- unique(dt, by = c("site_id", "timestamp"), fromLast = TRUE)
-    n_dup    <- n_before - nrow(dt)
-    if (n_dup > 0L) {
-      warning(
-        sprintf("%d duplicate (site_id, timestamp) row(s) removed before QC.",
-                n_dup),
-        call. = FALSE
-      )
-    }
-  }
-
   # -- Validate Bronze schema --------------------------------------------------
-  # NB: this runs after de-duplication, so an input missing site_id or
-  # timestamp fails in the dedup step (with a data.table error) before this
-  # clearer message is reached.
   required <- c("timestamp", "value", "supplier_flag",
                 "dataset_id", "site_id", "data_type")
   missing  <- setdiff(required, names(dt))
@@ -1482,15 +1495,41 @@ promote_to_silver <- function(bronze_data,
                  paste(missing, collapse = ", ")))
   }
 
+  # One data type decides which checks run, so two cannot share a call
+  types <- unique(dt$data_type)
+  if (length(types) > 1L) {
+    stop(sprintf("`bronze_data` holds several data types (%s). Promote them one at a time.",
+                 paste(types, collapse = ", ")), call. = FALSE)
+  }
+
+  # -- Deduplication -----------------------------------------------------------
+  # Done before QC (spike/flat-line checks assume one value per timestamp), and
+  # within a series only: two series at one site share timestamps by design.
+  # order() is stable, so after sorting on the received date fromLast = TRUE
+  # keeps the latest receipt, or the last row of one receipt.
+  dt[, .series := .qc_series(dt)]
+  if (dedup) {
+    n_before <- nrow(dt)
+    dt       <- dt[order(.received_date(dt$dataset_id), na.last = FALSE)]
+    dt       <- unique(dt, by = c(".series", "timestamp"), fromLast = TRUE)
+    n_dup    <- n_before - nrow(dt)
+    if (n_dup > 0L) {
+      warning(
+        sprintf("%d duplicate row(s) (same series and timestamp) removed before QC.",
+                n_dup),
+        call. = FALSE
+      )
+    }
+  }
+
   # -- Resolve off-grid timestamps ---------------------------------------------
   dt <- snap_offgrid_timestamps(dt)
 
-  # -- Apply QC per site (dispatch by data_type) --------------------------------
-  data.table::setorder(dt, site_id, timestamp)
+  # -- Apply QC per series (dispatch by data_type) ------------------------------
+  data.table::setorder(dt, site_id, .series, timestamp)
 
   # One timestamp for the whole run, so every row of a promotion shares the
-  # same qc_flagged_at. The data type of the FIRST row decides which QC suite
-  # runs, so a call should contain a single data type.
+  # same qc_flagged_at.
   flagged_at     <- as.POSIXct(Sys.time(), tz = "UTC")
   data_type_used <- dt$data_type[[1L]]
 
@@ -1511,7 +1550,7 @@ promote_to_silver <- function(bronze_data,
       truncation_min_run        = truncation_min_run,
       truncation_low_quantile   = truncation_low_quantile,
       truncation_high_quantile  = truncation_high_quantile
-    ), by = site_id]
+    ), by = .series]
     dt[, qc_flag := y_to_qc_flag(qc_y_code)]
     code_col <- "qc_y_code"
 
@@ -1528,7 +1567,7 @@ promote_to_silver <- function(bronze_data,
       flatline_min_run    = flatline_min_run,
       shift_window        = shift_window,
       shift_threshold     = shift_threshold
-    ), by = site_id]
+    ), by = .series]
     dt[, qc_flag := h_to_qc_flag(qc_h_code)]
     code_col <- "qc_h_code"
 
@@ -1541,7 +1580,7 @@ promote_to_silver <- function(bronze_data,
       reset_spike_k       = reset_spike_k,
       reset_return_window = reset_return_window,
       min_reset_mm        = min_reset_mm
-    ), by = site_id]
+    ), by = .series]
     dt[, qc_flag := p_to_qc_flag(qc_p_code)]
     code_col <- "qc_p_code"
 
@@ -1579,14 +1618,13 @@ promote_to_silver <- function(bronze_data,
   data.table::setcolorder(dt, intersect(col_order, names(dt)))
 
   # -- Gap annotation ----------------------------------------------------------
-  # Estimate, per site, how many timesteps are missing between the first and
-  # last observation, using the median observed interval as the expected step.
+  # Estimate, per site (summed over its series), how many timesteps are missing between the
+  # first and last observation, using the median observed interval as the expected step.
   # This is an estimate (a series with a changing step will mislead it); the
   # counts are attached as an attribute rather than written to the file.
   if (annotate_gaps) {
-    sites   <- dt[, unique(site_id)]
-    gap_vec <- vapply(sites, function(sid) {
-      ts <- sort(dt[site_id == sid, timestamp])
+    series_gaps <- function(ts) {
+      ts <- sort(ts)
       if (length(ts) < 2L) return(0L)
       diffs   <- as.numeric(diff(ts), units = "secs")
       int_sec <- as.integer(stats::median(diffs, na.rm = TRUE))
@@ -1595,8 +1633,10 @@ promote_to_silver <- function(bronze_data,
         as.numeric(difftime(max(ts), min(ts), units = "secs")) / int_sec
       )) + 1L
       max(0L, expected_n - length(ts))
-    }, integer(1L))
-    names(gap_vec) <- sites
+    }
+    per_series <- dt[, .(gaps = series_gaps(timestamp)), by = .(site_id, .series)]
+    per_site   <- per_series[, .(gaps = sum(gaps)), by = site_id]
+    gap_vec    <- stats::setNames(per_site$gaps, per_site$site_id)
 
     if (any(gap_vec > 0L)) {
       warning(
@@ -1605,8 +1645,9 @@ promote_to_silver <- function(bronze_data,
         call. = FALSE
       )
     }
-    data.table::setattr(dt, "gap_counts", gap_vec)
   }
+  dt[, .series := NULL]
+  if (annotate_gaps) data.table::setattr(dt, "gap_counts", gap_vec)
 
   # -- Write Silver Parquet ----------------------------------------------------
   # Returned invisibly when written so a script does not print the full table

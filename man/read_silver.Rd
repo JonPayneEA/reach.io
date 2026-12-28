@@ -11,7 +11,10 @@ read_silver(
   start = NULL,
   end = NULL,
   min_quality = 1L,
-  cols = NULL
+  cols = NULL,
+  trace = NULL,
+  supplier_code = NULL,
+  period = NULL
 )
 }
 \arguments{
@@ -39,10 +42,19 @@ Suspect; \code{NULL} = all flags including Rejected (4). Default \code{1L}.}
 \item{cols}{Character vector or \code{NULL}. Additional columns from the Silver
 schema to include in \verb{@readings} beyond the defaults. \code{NULL} returns all
 columns.}
+
+\item{trace, supplier_code}{Character or \code{NULL}. Which series to read, where the
+gauge holds several of the data type. \code{trace = ""} is the series with no
+trace.}
+
+\item{period}{Character or \code{NULL}. Keep only readings stored at this
+resolution, such as \code{"15min"} or \code{"daily"}. Needed only where a store holds
+both as one series.}
 }
 \value{
 An S7 object of the appropriate \code{FlodeHydroData} subclass
-(\link[reach.utils:FlodeFlow_15min]{FlodeFlow_15min}, \link[reach.utils:FlodeLevel_15min]{FlodeLevel_15min}, \link[reach.utils:FlodeRainfall_15min]{FlodeRainfall_15min}, \link[reach.utils:FlodeFlow_Daily]{FlodeFlow_Daily}, etc.),
+(\link[reach.utils:hydro_classes]{reach.utils::FlodeFlow_15min}, \link[reach.utils:hydro_classes]{reach.utils::FlodeLevel_15min},
+\link[reach.utils:hydro_classes]{reach.utils::FlodeRainfall_15min}, \link[reach.utils:hydro_classes]{reach.utils::FlodeFlow_Daily}, etc.),
 depending on the data type and observed timestep. The \verb{@readings}
 slot is a \code{data.table} containing \code{dateTime}, \code{date}, \code{value}
 (\code{qc_value}), \code{measure_notation}, \code{raw_value}, \code{supplier_flag},
@@ -78,10 +90,12 @@ returned. \code{qc_value} is \code{NA} for
 Rejected rows, so with \code{min_quality = NULL} those rows have an \code{NA} \code{value}
 and the observation survives only in \code{raw_value}.
 
-Unlike \code{\link[=read_bronze]{read_bronze()}}, no de-duplication is performed: if a gauge has been
-promoted more than once, repeated timestamps will appear in \verb{@readings}.
-Files are matched on the gauge ID alone, across all categories, since the
-Silver layout has no supplier level and there is no \code{trace} argument. The S7
+If a series was received and promoted more than once, each time appears once,
+from the latest copy, as in \code{\link[=read_bronze]{read_bronze()}}. The latest copy is chosen before
+the quality filter, so a reading it rejects does not come back from an older
+one. Files are matched on the gauge ID and data type across all categories. A
+gauge that holds several series, from two WISKI traces or two suppliers, stops
+with an error that lists them until you choose one. The S7
 class is chosen from the median timestep of the rows returned (15-minute or
 daily); for any other period a warning is issued and the plain \code{readings}
 \code{data.table} is returned instead of an S7 object. \code{cols} only chooses among
