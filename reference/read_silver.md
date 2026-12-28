@@ -96,9 +96,11 @@ and
 [`run_incremental()`](https://jonpaynea.github.io/reach.io/reference/run_incremental.md).
 
 The quality filter keeps rows with `qc_flag <= min_quality`, so rows
-with a missing flag are dropped whenever a threshold is set. `qc_value`
-is `NA` for Rejected rows, so with `min_quality = NULL` those rows have
-an `NA` `value` and the observation survives only in `raw_value`.
+with a missing flag are dropped whenever a threshold is set. A message
+gives the number of readings left out, by flag; those times are gaps in
+the series returned. `qc_value` is `NA` for Rejected rows, so with
+`min_quality = NULL` those rows have an `NA` `value` and the observation
+survives only in `raw_value`.
 
 Unlike
 [`read_bronze()`](https://jonpaynea.github.io/reach.io/reference/read_bronze.md),

@@ -1,5 +1,14 @@
 # Changelog
 
+## reach.io 0.2.1
+
+- [`read_silver()`](https://jonpaynea.github.io/reach.io/reference/read_silver.md)
+  says how many readings its quality filter left out, by flag. It
+  returns the same readings as before. The multi-gauge and catchment
+  readers say so for each gauge.
+- When nothing is left, the error says whether the dates or the quality
+  filter emptied the result, and gives the flags.
+
 ## reach.io 0.2.0
 
 ### Breaking changes

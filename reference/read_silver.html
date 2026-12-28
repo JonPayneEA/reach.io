@@ -11,7 +11,7 @@ object consistent with the output of download_hydrology()."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,7 +131,9 @@ absent the call stops, and the message points to <code><a href="promote_to_silve
 exclusive <code>to_date</code>/<code>end_date</code> arguments of <code><a href="download_hydrology.html">download_hydrology()</a></code>,
 <code><a href="run_backfill.html">run_backfill()</a></code> and <code><a href="run_incremental.html">run_incremental()</a></code>.</p>
 <p>The quality filter keeps rows with <code>qc_flag &lt;= min_quality</code>, so rows with a
-missing flag are dropped whenever a threshold is set. <code>qc_value</code> is <code>NA</code> for
+missing flag are dropped whenever a threshold is set. A message gives the
+number of readings left out, by flag; those times are gaps in the series
+returned. <code>qc_value</code> is <code>NA</code> for
 Rejected rows, so with <code>min_quality = NULL</code> those rows have an <code>NA</code> <code>value</code>
 and the observation survives only in <code>raw_value</code>.</p>
 <p>Unlike <code><a href="read_bronze.html">read_bronze()</a></code>, no de-duplication is performed: if a gauge has been

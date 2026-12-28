@@ -341,7 +341,12 @@ transparency.
 
 ### 4.1 Quality thresholds
 
-Control which flags are included via `min_quality`:
+Control which flags are included via `min_quality`. When readings are
+left out,
+[`read_silver()`](https://jonpaynea.github.io/reach.io/reference/read_silver.md)
+says how many and why. Those times are gaps in the series:
+
+    Gauge 39001 (Q): left out 149 of 35,040 readings (127 Suspect, 22 Rejected). Set `min_quality` to keep more.
 
 ``` r
 
