@@ -556,8 +556,9 @@ cumsum_na <- function(x) {
 #' Double-mass plot for hydrological volume or rainfall-depth comparison (trial)
 #'
 #' Builds two cumulative series, one for each axis, from any combination of
-#' [reach.utils::FlodeRainfall_Daily], [reach.utils::FlodeRainfall_15min], [reach.utils::FlodeFlow_Daily],
-#' [reach.utils::FlodeFlow_15min], [reach.utils::FlodePotEvap_Daily], [reach.utils::FlodePotEvap_Hourly], or
+#' [reach.utils::FlodeRainfall_Daily], [reach.utils::FlodeRainfall_15min],
+#' [reach.utils::FlodeFlow_Daily], [reach.utils::FlodeFlow_15min],
+#' [reach.utils::FlodePotEvap_Daily], [reach.utils::FlodePotEvap_Hourly], or
 #' [reach.utils::FlodePotEvap_15min] objects, then plots the cumulative X series against the
 #' cumulative Y series. A constant ratio between the two records plots as a
 #' straight line. Values are volumes (`"m3"`, `"Ml"`, `"Gl"`) or, for rainfall
