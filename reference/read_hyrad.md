@@ -64,7 +64,7 @@ read_hyrad(file)
 #>   @to_date        2020-01-01
 #>   @n_measures     1
 #>   @n_rows         2
-#>   @downloaded_at  2026-12-29 16:34:23 UTC
+#>   @downloaded_at  2026-12-29 20:06:15 UTC
 #>   @readings       data.table [2 × 5], 0 missing
 #>       $dateTime                POSIXct
 #>       $date                    Date
