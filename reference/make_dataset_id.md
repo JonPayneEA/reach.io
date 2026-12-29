@@ -81,9 +81,9 @@ one would make the ID ambiguous to parse or alter the path built by
 
 ``` r
 make_dataset_id("EA", "39001", "Q")
-#> [1] "EA_39001_Q_20261228"
+#> [1] "EA_39001_Q_20261229"
 make_dataset_id("WISKI", "2723TH", "H", received_date = "2026-01-15")
 #> [1] "WISKI_2723TH_H_20260115"
 make_dataset_id("WISKI", "3401TH", "H", trace = "sg_ds")
-#> [1] "WISKI_3401TH_H_sg_ds_20261228"
+#> [1] "WISKI_3401TH_H_sg_ds_20261229"
 ```

@@ -761,6 +761,13 @@ Framework v1.2. All ingested data follows the **Medallion Architecture**
 - [`make_date_chunks()`](https://jonpaynea.github.io/reach.io/reference/make_date_chunks.md)
   : Split a date range into annual chunks
 
+## Performance testing events
+
+- [`read_performance_events()`](https://jonpaynea.github.io/reach.io/reference/read_performance_events.md)
+  : Read the performance testing events
+- [`download_event_data()`](https://jonpaynea.github.io/reach.io/reference/download_event_data.md)
+  : Fetch the record around each event
+
 ## Read from the store
 
 - [`read_bronze()`](https://jonpaynea.github.io/reach.io/reference/read_bronze.md)

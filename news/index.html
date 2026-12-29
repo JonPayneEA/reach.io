@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,13 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.0" id="reachio-050">reach.io 0.5.0<a class="anchor" aria-label="anchor" href="#reachio-050"></a></h2>
+<ul><li>
+<code><a href="../reference/read_performance_events.html">read_performance_events()</a></code> reads the ranked flow and level events from the performance testing table, <code>PT_raw_data.csv</code>, each once.</li>
+<li>
+<code><a href="../reference/download_event_data.html">download_event_data()</a></code> fetches the 15-minute record around each event from the EA Hydrology API, and can write a file for each in the layout PDM for PCs reads.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="reachio-040">reach.io 0.4.0<a class="anchor" aria-label="anchor" href="#reachio-040"></a></h2>
 <p>Quality control that leaves floods alone. The old limits marked 38% of a year’s level readings and 42% of flow, and 44% of the highest 1% of flows, which <code><a href="../reference/read_silver.html">read_silver()</a></code> then left out. Tested on 68 gauges picked at random; <code>DATA_CHECKS.md</code> has the results and what the new limits miss.</p>

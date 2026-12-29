@@ -21,6 +21,7 @@
 <url><loc>https://jonpaynea.github.io/reach.io/reference/compare_pe_sine.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/cumsum_na.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/double_mass_plot.html</loc></url>
+<url><loc>https://jonpaynea.github.io/reach.io/reference/download_event_data.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/download_hydrology.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/download_nrfa_peak_flows.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/fetch_from_hde.html</loc></url>
@@ -48,6 +49,7 @@
 <url><loc>https://jonpaynea.github.io/reach.io/reference/read_bronze.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/read_bronze_catchment.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/read_bronze_multi.html</loc></url>
+<url><loc>https://jonpaynea.github.io/reach.io/reference/read_performance_events.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/read_silver.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/read_silver_catchment.html</loc></url>
 <url><loc>https://jonpaynea.github.io/reach.io/reference/read_silver_multi.html</loc></url>
