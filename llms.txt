@@ -53,6 +53,7 @@ renv::restore()
     │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
     │   ├── setup.R        # setup_hydro_store()
     │   ├── lookup.R       # find_stations(), get_measures(), record_span()
+    │   ├── read_hyrad.R   # read_hyrad()
     │   ├── download.R     # download_hydrology()
     │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
     │   ├── batch.R        # submit_batch(), poll_batch(), run_batch()
@@ -762,6 +763,11 @@ Framework v1.2. All ingested data follows the **Medallion Architecture**
   : Fetch readings for a single measure (synchronous API)
 - [`make_date_chunks()`](https://jonpaynea.github.io/reach.io/reference/make_date_chunks.md)
   : Split a date range into annual chunks
+
+## Read a file
+
+- [`read_hyrad()`](https://jonpaynea.github.io/reach.io/reference/read_hyrad.md)
+  : Read a catchment average exported from HYRAD
 
 ## Performance testing events
 

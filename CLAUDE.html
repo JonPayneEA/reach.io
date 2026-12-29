@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,6 +57,7 @@
 │   ├── download.R       # download_hydrology()
 │   ├── sync.R           # fetch_readings(), make_date_chunks(), run_sync()
 │   ├── batch.R          # submit_batch(), poll_batch(), run_batch()
+│   ├── read_hyrad.R     # read_hyrad()
 │   ├── performance_events.R  # read_performance_events(), download_event_data()
 │   ├── output.R         # handle_output() (Bronze writer for downloads), format_for_pdm/fmp()
 │   ├── read_bronze.R    # read_bronze(), read_bronze_multi(), read_bronze_catchment()
@@ -133,6 +134,8 @@
 <h3 id="download">Download<a class="anchor" aria-label="anchor" href="#download"></a></h3>
 <ul><li>
 <code>download_hydrology(parameters, from_date, to_date, method, output, out_dir, ...)</code> — sync or batch API download. <code>output = "memory"</code> returns S7 objects; <code>output = "disk"</code> writes year-partitioned Bronze Parquet + provenance (both methods). <code>to_date</code> is <strong>exclusive</strong>.</li>
+<li>
+<code>read_hyrad(path, id)</code> — HYRAD catchment average rain or evaporation → S7 object; times are not shifted</li>
 <li>
 <code>read_performance_events(path, sites, type, n)</code> — ranked events from the performance testing table; <code>download_event_data(events, hours, out_dir)</code> — the 15-minute record around each</li>
 <li>

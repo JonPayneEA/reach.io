@@ -53,6 +53,7 @@ renv::restore()
     │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
     │   ├── setup.R        # setup_hydro_store()
     │   ├── lookup.R       # find_stations(), get_measures(), record_span()
+    │   ├── read_hyrad.R   # read_hyrad()
     │   ├── download.R     # download_hydrology()
     │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
     │   ├── batch.R        # submit_batch(), poll_batch(), run_batch()

@@ -1,5 +1,12 @@
 # Changelog
 
+## reach.io 0.8.0
+
+- [`read_hyrad()`](https://jonpaynea.github.io/reach.io/reference/read_hyrad.md)
+  reads the catchment average rain or evaporation HYRAD exports, in
+  either of its layouts, as a series object. Evaporation, in mm a day in
+  the file, comes back in mm per step.
+
 ## reach.io 0.7.0
 
 - [`record_span()`](https://jonpaynea.github.io/reach.io/reference/record_span.md)

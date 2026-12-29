@@ -22,6 +22,11 @@
 - [`make_date_chunks()`](https://jonpaynea.github.io/reach.io/reference/make_date_chunks.md)
   : Split a date range into annual chunks
 
+## Read a file
+
+- [`read_hyrad()`](https://jonpaynea.github.io/reach.io/reference/read_hyrad.md)
+  : Read a catchment average exported from HYRAD
+
 ## Performance testing events
 
 - [`read_performance_events()`](https://jonpaynea.github.io/reach.io/reference/read_performance_events.md)
