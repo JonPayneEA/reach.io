@@ -1,3 +1,8 @@
+# reach.io 0.7.0
+
+* `record_span()` asks the EA Hydrology API when a measure's record starts and ends, without downloading
+  it.
+
 # reach.io 0.6.0
 
 Spike checks that find dropouts and leave most floods alone. Tested on 40 level and 40 flow gauges picked

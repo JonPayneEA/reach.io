@@ -9,6 +9,7 @@ reference:
       - setup_hydro_store
       - find_stations
       - get_measures
+      - record_span
   - title: Download
     contents:
       - download_hydrology

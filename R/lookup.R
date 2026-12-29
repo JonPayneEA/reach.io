@@ -424,3 +424,47 @@ get_measures <- function(parameter   = c("rainfall", "flow", "level"),
   data.table::set(dt, j = "parameter", value = parameter)
   dt[]
 }
+
+
+#' First and last reading of a measure
+#'
+#' Asks the EA Hydrology API when each measure's record starts and ends, without
+#' downloading the record between. A record still running ends about now.
+#'
+#' @param measure_notation Character. One or more measure notations, as in the
+#'   `measure_notation` column of [find_stations()].
+#'
+#' @return A data.table with a row for each notation, in the order given:
+#'   `measure_notation`, and `first` and `last`, the times of its first and last
+#'   readings (POSIXct, GMT). They are missing where the API has no readings.
+#'
+#' @seealso [find_stations()], [fetch_readings()]
+#' @export
+#' @examples
+#' \dontrun{
+#' stns <- find_stations(wiski_ids = "S11512_FW")
+#' record_span(stns[parameter == "flow" & period == 900, measure_notation])
+#' }
+record_span <- function(measure_notation) {
+  if (!is.character(measure_notation) || !length(measure_notation) || anyNA(measure_notation)) {
+    stop("measure_notation must be one or more measure notations", call. = FALSE)
+  }
+  end_of <- function(notation, which) {
+    resp <- .get(sprintf("%s/id/measures/%s/readings.json?%s", BASE_URL, notation, which))
+    if (resp$status_code == 404L) return(NA_character_)
+    httr::stop_for_status(resp)
+    items <- httr::content(resp, as = "parsed", simplifyVector = TRUE)$items
+    if (!length(items)) NA_character_ else as.character(items$dateTime[1L])
+  }
+  ends <- lapply(seq_along(measure_notation), function(i) {
+    if (i > 1L) .pace()
+    first <- end_of(measure_notation[i], "earliest")
+    if (is.na(first)) return(c(first, first))
+    .pace()
+    c(first, end_of(measure_notation[i], "latest"))
+  })
+  time <- function(i) {
+    as.POSIXct(vapply(ends, `[`, character(1), i), format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+  }
+  data.table::data.table(measure_notation = measure_notation, first = time(1L), last = time(2L))
+}
