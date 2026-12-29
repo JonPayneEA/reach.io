@@ -49,7 +49,7 @@ reach.io/
 │   ├── package.R      # constants, PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES
 │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
 │   ├── setup.R        # setup_hydro_store()
-│   ├── lookup.R       # find_stations(), get_measures()
+│   ├── lookup.R       # find_stations(), get_measures(), record_span()
 │   ├── download.R     # download_hydrology()
 │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
 │   ├── batch.R        # submit_batch(), poll_batch(), run_batch()
