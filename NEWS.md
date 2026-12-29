@@ -1,3 +1,17 @@
+# reach.io 0.6.0
+
+Spike checks that find dropouts and leave most floods alone. Tested on 40 level and 40 flow gauges picked
+at random; `DATA_CHECKS.md` has the results and what the checks miss.
+
+* One spike check for level and flow. A spike is a jump, up or down, that comes back within four readings,
+  with steady readings either side: over 0.1 m for level, and over half the flow and 0.05 m³/s for flow.
+  The old checks looked only for rises, so they marked flood peaks and tides and missed dropouts.
+* A level step is too fast to believe over 1 m, not 0.5 m.
+* `promote_to_silver()` takes `min_spike_change_m`, `min_spike_change_flow` and `min_spike_ratio`. They
+  replace `spike_k`, `min_spike_rise_m`, `absolute_spike_k`, `min_spike_flow`, `min_spike_rise_ratio` and
+  `absolute_spike_return_window`, which are gone. `spike_return_window` now covers flow too, and is 4.
+* Silver files made earlier keep their old flags. Promote the Bronze data again to change them.
+
 # reach.io 0.5.0
 
 * `read_performance_events()` reads the ranked flow and level events from the performance testing table,

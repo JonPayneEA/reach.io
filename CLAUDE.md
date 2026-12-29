@@ -216,9 +216,9 @@ devtools::build_vignettes()
 
 See `UPCOMING_FEATURES.md` for full detail. High-priority items:
 
-1. **Finish quality control** — the flat-run, datum, fluctuation and daily rain limits are set
-   (`DATA_CHECKS.md`); review the other thresholds in `silver.R` against real
-   data.
+1. **Finish quality control** — the flat-run, datum, fluctuation, daily rain, spike and level step
+   limits are set (`DATA_CHECKS.md`); review the flow drop limit and the rain depths in `silver.R`
+   against real data.
 2. **MOSES PE ingestion** — `ingest_moses_table()` / `ingest_moses_netcdf()` /
    `pe_sine.R` — requires schema changes first (add `PE` to `DATA_TYPE_CODES`)
 3. **Gold read functions** — `read_gold()` (`read_bronze()` and `read_silver()` exist)

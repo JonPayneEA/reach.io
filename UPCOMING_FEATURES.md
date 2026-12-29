@@ -13,7 +13,7 @@ This document tracks planned additions to **reach.io**, grouped by tier and prio
 counts gaps. What is left:
 
 - Unit normalisation, such as stage to flow by rating curve
-- Limits not yet set against real data: spikes, drops, rates of change and rain depths
+- Limits not yet set against real data: flow drops and rain depths
 - Limits for hourly and daily level and flow
 - The checks listed as planned below
 
@@ -95,7 +95,7 @@ both fire.
 | 0 | No issues |
 | 1 | Negative value |
 | 2 | Relative spike |
-| 3 | Absolute spike |
+| 3 | Spike |
 | 4 | Drop |
 | 5 | Fluctuation |
 | 6 | Truncated low flows |

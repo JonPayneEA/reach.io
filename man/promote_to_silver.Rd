@@ -8,13 +8,12 @@ promote_to_silver(
   bronze_data,
   output_dir,
   category = "hydrometric",
+  spike_return_window = 4L,
   allow_negative = FALSE,
   relative_spike_ratio = 10,
   min_baseline = 0.1,
-  absolute_spike_k = 5,
-  min_spike_flow = 1,
-  min_spike_rise_ratio = 0.5,
-  absolute_spike_return_window = 3L,
+  min_spike_change_flow = 0.05,
+  min_spike_ratio = 0.5,
   drop_ratio = 0.9,
   min_flow_for_drop = 1,
   fluctuation_window = 8L,
@@ -25,11 +24,9 @@ promote_to_silver(
   truncation_high_quantile = 0.9,
   min_datum = -Inf,
   max_credible = Inf,
-  spike_k = 5,
-  spike_return_window = 3L,
-  min_spike_rise_m = 0.2,
-  max_rise_per_step = 0.5,
-  max_fall_per_step = 0.5,
+  min_spike_change_m = 0.1,
+  max_rise_per_step = 1,
+  max_fall_per_step = 1,
   flatline_min_run = 96L,
   shift_window = 24L,
   shift_threshold = 0.1,
@@ -56,9 +53,12 @@ to \verb{silver/<category>/<data_type>/<year>/<dataset_id>.parquet}.}
 \item{category}{Character. Data category for the output path, e.g.
 \code{"hydrometric"}. Default \code{"hydrometric"}.}
 
+\item{spike_return_window}{Integer. Readings within which a flow or level must be
+back where it started to be a spike. Default 4 (one hour).}
+
 \item{allow_negative}{Logical. If \code{TRUE}, negative flow values are not
-flagged as Rejected. Appropriate for ultrasonic or tidal gauges.
-Default \code{FALSE}.}
+flagged as Rejected. Set it for ultrasonic and tidal gauges: a tide turns the
+flow round, and without this every such reading is Rejected. Default \code{FALSE}.}
 
 \item{relative_spike_ratio}{Numeric. Ten-fold increase threshold for
 relative spike detection. Default 10.}
@@ -66,17 +66,11 @@ relative spike detection. Default 10.}
 \item{min_baseline}{Numeric (m3/s). Minimum preceding value required for
 the relative spike check to fire. Default 0.1.}
 
-\item{absolute_spike_k}{Numeric. MAD multiplier for absolute spike
-detection. Default 5.}
+\item{min_spike_change_flow}{Numeric (m3/s). A flow must jump by more than this,
+up or down, to be a spike. Default 0.05.}
 
-\item{min_spike_flow}{Numeric (m3/s). Minimum current value for absolute
-spike check to fire. Default 1.0.}
-
-\item{min_spike_rise_ratio}{Numeric. Smallest rise the absolute spike check
-flags, as a fraction of the preceding flow. Default 0.5.}
-
-\item{absolute_spike_return_window}{Integer. Steps within which at least half
-the rise must be lost again for an absolute spike. Default 3.}
+\item{min_spike_ratio}{Numeric. A flow must also jump by more than this fraction
+of the flow before it. Default 0.5.}
 
 \item{drop_ratio}{Numeric (0–1). Fractional single-step decrease required
 to flag a drop. Default 0.9.}
@@ -105,17 +99,11 @@ high-flow truncation. Default 0.9.}
 \item{min_datum, max_credible}{Numeric. Credible stage range for the level
 range check. Defaults \code{-Inf} and \code{Inf} (no limit).}
 
-\item{spike_k}{Numeric. MAD multiplier for the level spike threshold.
-Default 5.}
-
-\item{spike_return_window}{Integer. Steps within which a level must return
-to be treated as a spike. Default 3.}
-
-\item{min_spike_rise_m}{Numeric (m). Smallest rise the level spike check
-flags. Default 0.2.}
+\item{min_spike_change_m}{Numeric (m). A level must jump by more than this, up or
+down, to be a spike. Default 0.1.}
 
 \item{max_rise_per_step, max_fall_per_step}{Numeric. Maximum credible rise
-and fall per timestep for the level rate-of-change check. Default 0.5.}
+and fall per timestep for the level rate-of-change check. Default 1.}
 
 \item{flatline_min_run}{Integer. Minimum run length of identical level
 values to flag as a flatline. Default 96 (24 hours).}
@@ -228,7 +216,7 @@ corrected or gap-filled values.}
 \item{3 — Suspect}{Anomaly detected but value may still be physically
 plausible. Y-digit codes 2–7.}
 \item{4 — Rejected}{Value is almost certainly erroneous. Y-digit codes
-1 (negative), 8 (rel + abs spike), or 9 (drop + neg/trunc_low).}
+1 (negative), 8 (ten-fold rise + spike), or 9 (drop + neg/trunc_low).}
 }
 
 A missing reading (\code{NA}) has no flag and no anomaly code: it was not checked, so
@@ -243,8 +231,10 @@ supplier, as \code{supplier_flag} shows, or from a snapped timestamp.
 The default limits for flat runs, datum shifts, fluctuations and daily rain were
 set in December 2026 on 30 level, 30 flow and 8 rain gauges picked at random from
 the EA Hydrology API, for the water years starting 2021 (a drought) and 2023 (a
-wet one). \code{DATA_CHECKS.md} in the repository has the results. The other limits
-have not been tested that widely.
+wet one). Those for spikes and for the level's rate of change were set the same
+month on 40 more level and 40 more flow gauges, for the water years starting 2019
+and 2023. \code{DATA_CHECKS.md} in the repository has the results, and what the checks
+miss.
 
 The level and flow limits count readings, not hours, and suit 15-minute data. Set
 \code{flatline_min_run}, \code{truncation_min_run} and the limits per step yourself for
@@ -263,8 +253,8 @@ readings by default: \code{min_quality = 3L} adds the Estimated and Suspect ones
 and \code{min_quality = NULL} returns every row, with the readings as received in
 \code{raw_value}.
 
-Of the spike checks, one alone marks a reading Suspect. Only a flow that is
-both a relative and an absolute spike (code 8) is Rejected.
+A spike alone marks a reading Suspect. Only a flow that rises ten-fold and is
+also a spike (code 8) is Rejected.
 }
 
 \examples{

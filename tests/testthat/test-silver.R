@@ -51,61 +51,62 @@ test_that("qc_relative_spike returns all FALSE for length-1 input", {
   expect_false(qc_relative_spike(42))
 })
 
-# ---- qc_absolute_spike ------------------------------------------------------
+# ---- qc_spike ---------------------------------------------------------------
 
-test_that("qc_absolute_spike flags a large isolated jump", {
-  # Stable series with one large spike
-  set.seed(1L)
-  v       <- c(rep(5, 50), 500, rep(5, 49))
-  flag    <- qc_absolute_spike(v, absolute_spike_k = 5, min_spike_flow = 1)
-  expect_true(flag[51L])   # spike position flagged
-  expect_true(sum(flag) <= 3L)  # only the spike region flagged
+test_that("qc_spike flags a jump up or down that comes back", {
+  base <- rep(1, 20)
+  expect_equal(which(qc_spike(c(base, 1.5, base), 0.1)), 21L)
+  expect_equal(which(qc_spike(c(base, 0.5, base), 0.1)), 21L)    # a dropout
+  expect_equal(which(qc_spike(c(base, 1.5, 1.6, base), 0.1)), 21:22)
 })
 
-test_that("qc_absolute_spike does not flag a flat series", {
-  v    <- rep(10, 20)
-  flag <- qc_absolute_spike(v)
-  expect_true(all(!flag))
+test_that("qc_spike needs the jump to be over both limits", {
+  level <- rep(1, 20)
+  expect_false(any(qc_spike(c(level, 1.1, level), 0.1)))   # 0.1 is not over 0.1
+  expect_true(qc_spike(c(level, 1.11, level), 0.1)[21L])
+  # From 10, half the flow is 5: 14 and 6 are not spikes, 16 and 4 are
+  flow <- function(v) which(qc_spike(c(rep(10, 20), v, rep(10, 20)), 0.05, 0.5))
+  expect_length(flow(14), 0L)
+  expect_length(flow(6), 0L)
+  expect_equal(flow(16), 21L)
+  expect_equal(flow(4), 21L)
+  # From 0.02 to 0.06 trebles the flow but is a change of only 0.04
+  expect_false(any(qc_spike(c(rep(0.02, 20), 0.06, rep(0.02, 20)), 0.05, 0.5)))
 })
 
-test_that("qc_absolute_spike returns all FALSE for length-1 input", {
-  expect_false(qc_absolute_spike(10))
-})
-
-test_that("qc_absolute_spike suppresses check below min_spike_flow", {
-  # Spike occurs at a very low flow level
-  v    <- c(rep(0.01, 10), 0.5, rep(0.01, 10))
-  flag <- qc_absolute_spike(v, min_spike_flow = 1.0)
-  expect_true(all(!flag))
-})
-
-test_that("qc_absolute_spike ignores a rise under half the flow before it", {
-  # From 10, the smallest rise to flag is over 5: 14 is not a spike, 16 is
-  base <- rep(10, 20)
-  expect_false(any(qc_absolute_spike(c(base, 14, base))))
-  expect_equal(which(qc_absolute_spike(c(base, 16, base))), 21L)
-})
-
-test_that("qc_absolute_spike ignores ordinary rises on a responsive river", {
-  # A flood wave rising 10% a step for 20 steps, then receding 2% a step. The
-  # usual step is tiny beside the rise, which the MAD alone would flag.
-  v <- c(10 + rep(c(0, 0.01), 200), 10 * 1.1^(1:20), 10 * 1.1^20 * 0.98^(1:90))
-  expect_false(any(qc_absolute_spike(v)))
-})
-
-test_that("qc_absolute_spike needs the flow to fall back within the window", {
-  # Up from 5 to 50: held for 3 steps it returns on the 3rd step after the rise;
-  # held for 4 it does not
+test_that("qc_spike needs the value back within the window", {
   held <- function(k) c(rep(5, 20), rep(50, k), rep(5, 20))
-  expect_equal(which(qc_absolute_spike(held(3))), 21:23)
-  expect_false(any(qc_absolute_spike(held(4))))
-  expect_false(any(qc_absolute_spike(c(rep(5, 20), rep(50, 20)))))
+  expect_equal(which(qc_spike(held(4), 0.05, 0.5)), 21:24)
+  expect_false(any(qc_spike(held(5), 0.05, 0.5)))
+  expect_false(any(qc_spike(c(rep(5, 20), rep(50, 20)), 0.05, 0.5)))
+  # A jump of 1 has to come back to within 0.25 of where it began
+  expect_true(qc_spike(c(rep(1, 20), 2, rep(1.2, 20)), 0.1)[21L])
+  expect_false(any(qc_spike(c(rep(1, 20), 2, rep(1.3, 20)), 0.1)))
 })
 
-test_that("qc_absolute_spike copes with missing values", {
-  v <- c(rep(5, 10), NA, rep(5, 5), 50, NA, 5, rep(5, 10))
-  expect_equal(which(qc_absolute_spike(v)), 17L)  # the missing step 18 is not flagged
-  expect_false(any(qc_absolute_spike(rep(NA_real_, 10))))
+test_that("qc_spike leaves a flood peak, a pumped level and a tide alone", {
+  # Up 0.3 m in one step, then falling by a fifth of what is left each step
+  flood <- c(rep(0.2, 20), 0.2 + 0.3 * 0.8^(0:30))
+  expect_false(any(qc_spike(flood, 0.1)))
+  # A pump takes 0.2 m off in one step; the level comes back 0.05 m a step
+  pump <- rep(c(0.8, 0.6, 0.65, 0.7, 0.75), 20)
+  expect_false(any(qc_spike(pump, 0.1)))
+  # A 12.4 hour tide of 5 m range changes by up to 0.32 m a step
+  tide <- 2.5 * sin(2 * pi * (0:400) * 0.25 / 12.4)
+  expect_gt(max(diff(tide)), 0.3)
+  expect_false(any(qc_spike(tide, 0.1)))
+})
+
+test_that("qc_spike copes with short, constant and missing readings", {
+  expect_false(any(qc_spike(rep(10, 20), 0.1)))
+  expect_equal(qc_spike(10, 0.1), FALSE)
+  expect_equal(qc_spike(c(1, 5), 0.1), c(FALSE, FALSE))
+  expect_false(any(qc_spike(rep(NA_real_, 10), 0.1)))
+  # A missing reading inside the spike is not flagged
+  v <- c(rep(5, 10), 50, NA, 49, rep(5, 10))
+  expect_equal(which(qc_spike(v, 0.05, 0.5)), c(11L, 13L))
+  # One reading before the jump is too few to call steady
+  expect_false(any(qc_spike(c(1, 5, rep(1, 10)), 0.1)))
 })
 
 # ---- qc_drop ----------------------------------------------------------------
@@ -225,11 +226,9 @@ test_that("apply_y_digit does not flag negative values when allow_negative = TRU
   expect_false(y[2L] == 1L)
 })
 
-test_that("apply_y_digit assigns code 8 when relative and absolute spike coincide", {
-  # A large single-step jump should trigger both relative and absolute spike
+test_that("apply_y_digit assigns code 8 when a ten-fold rise is also a spike", {
   v <- c(rep(2, 50), 500, rep(2, 49))
-  y <- apply_y_digit(v, relative_spike_ratio = 10, min_baseline = 0.1,
-                     absolute_spike_k = 5, min_spike_flow = 1.0)
+  y <- apply_y_digit(v, relative_spike_ratio = 10, min_baseline = 0.1)
   expect_equal(y[51L], 8L)
 })
 
@@ -588,30 +587,29 @@ test_that("qc_h_range returns FALSE for NA", {
   expect_false(qc_h_range(NA_real_, min_datum = 0, max_credible = 5))
 })
 
-test_that("qc_h_spike flags a sudden spike-and-return", {
-  v    <- c(rep(1.0, 20), 8.0, 1.1, rep(1.0, 20))
-  flag <- qc_h_spike(v, spike_k = 3, spike_return_window = 3L)
-  expect_true(any(flag[21:22]))
-  expect_true(all(!flag[1:20]))
+test_that("a level step counts as too fast over 1 m, not 0.5 m", {
+  step <- function(by) qc_h_rate_of_change(c(rep(1, 10), rep(1 + by, 10)))
+  expect_false(any(step(0.9)))
+  expect_false(any(step(-0.9)))
+  expect_equal(which(step(1.1)), 11L)
+  expect_equal(which(step(-1.1)), 11L)
 })
 
-test_that("qc_h_spike ignores a rise under the minimum", {
-  # Level flat at 1 m; the smallest rise to flag is over 0.2 m
-  flat <- rep(1, 20)
-  expect_false(any(qc_h_spike(c(flat, 1.15, flat))))
-  expect_true(qc_h_spike(c(flat, 1.25, flat))[21L])
-})
-
-test_that("qc_h_spike does not flag a missing reading", {
-  # The spike at step 21 returns at step 22, inside a window that runs to 24
-  flat <- rep(1, 20)
-  expect_equal(which(qc_h_spike(c(flat, 8, 1, NA, flat))), c(21L, 22L, 24L))
-})
-
-test_that("qc_h_spike does not flag a sustained high level", {
-  v    <- c(rep(1.0, 10), rep(5.0, 40), rep(1.0, 10))
-  flag <- qc_h_spike(v, spike_k = 3, spike_return_window = 3L)
-  expect_true(all(!flag[12:49]))
+test_that("a level or flow dropout is flagged Suspect by promote_to_silver", {
+  at <- as.POSIXct("2024-01-01", tz = "UTC") + 900 * (0:100)
+  for (type in c("H", "Q")) {
+    # 0.39 falls to 0.14 for two readings: 0.25 is over 0.1 m and over half the flow
+    v  <- c(rep(0.39, 50), 0.14, 0.14, rep(0.39, 49))
+    dt <- data.table::data.table(timestamp = at, value = v, supplier_flag = NA_character_,
+                                 dataset_id = paste0("EA_1_", type, "_20240201"),
+                                 site_id = "1", data_type = type)
+    out <- suppressWarnings(
+      promote_to_silver(dt, output_dir = tempdir(), write_output = FALSE)
+    )
+    expect_equal(which(out$qc_flag == 3L), 51:52, info = type)
+    code <- if (type == "H") out$qc_h_code else out$qc_y_code
+    expect_equal(code[51:52], if (type == "H") c(2L, 2L) else c(3L, 3L), info = type)
+  }
 })
 
 test_that("qc_h_rate_of_change flags an implausible single-step rise", {
