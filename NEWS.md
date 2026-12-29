@@ -1,3 +1,8 @@
+# reach.io 0.8.0
+
+* `read_hyrad()` reads the catchment average rain or evaporation HYRAD exports, in either of its layouts,
+  as a series object. Evaporation, in mm a day in the file, comes back in mm per step.
+
 # reach.io 0.7.0
 
 * `record_span()` asks the EA Hydrology API when a measure's record starts and ends, without downloading
