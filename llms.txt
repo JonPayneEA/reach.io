@@ -52,7 +52,7 @@ renv::restore()
     │   ├── package.R      # constants, PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES
     │   ├── schema.R       # Bronze schema, dataset IDs, supplier codes, provenance
     │   ├── setup.R        # setup_hydro_store()
-    │   ├── lookup.R       # find_stations(), get_measures()
+    │   ├── lookup.R       # find_stations(), get_measures(), record_span()
     │   ├── download.R     # download_hydrology()
     │   ├── sync.R         # fetch_readings(), make_date_chunks(), run_sync()
     │   ├── batch.R        # submit_batch(), poll_batch(), run_batch()
@@ -749,6 +749,8 @@ Framework v1.2. All ingested data follows the **Medallion Architecture**
   : Find stations matching a set of identifiers
 - [`get_measures()`](https://jonpaynea.github.io/reach.io/reference/get_measures.md)
   : Get measure metadata from the EA Hydrology API
+- [`record_span()`](https://jonpaynea.github.io/reach.io/reference/record_span.md)
+  : First and last reading of a measure
 
 ## Download
 

@@ -8,6 +8,8 @@
   : Find stations matching a set of identifiers
 - [`get_measures()`](https://jonpaynea.github.io/reach.io/reference/get_measures.md)
   : Get measure metadata from the EA Hydrology API
+- [`record_span()`](https://jonpaynea.github.io/reach.io/reference/record_span.md)
+  : First and last reading of a measure
 
 ## Download
 

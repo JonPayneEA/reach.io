@@ -26,7 +26,7 @@ and take their colours and theme from `reach.viz`.
     │   ├── package.R        # Package constants: PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES; shared helpers
     │   ├── schema.R         # Bronze schema, dataset IDs, supplier codes, provenance, year-partitioned Bronze writer
     │   ├── setup.R          # setup_hydro_store()
-    │   ├── lookup.R         # find_stations(), get_measures()
+    │   ├── lookup.R         # find_stations(), get_measures(), record_span()
     │   ├── download.R       # download_hydrology()
     │   ├── sync.R           # fetch_readings(), make_date_chunks(), run_sync()
     │   ├── batch.R          # submit_batch(), poll_batch(), run_batch()
@@ -127,6 +127,8 @@ of which store tier data comes from.
 - `find_stations(...)` — Query EA API by WISKI ID, RLOIid, notation,
   name, or proximity
 - `get_measures(station_id)` — List available measures for a station
+- `record_span(measure_notation)` — first and last reading of each
+  measure, without the download
 
 ### Download
 

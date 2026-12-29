@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@
 │   ├── package.R        # Package constants: PARAMETER_CONFIG, VALID_SOURCES, VALID_CATEGORIES; shared helpers
 │   ├── schema.R         # Bronze schema, dataset IDs, supplier codes, provenance, year-partitioned Bronze writer
 │   ├── setup.R          # setup_hydro_store()
-│   ├── lookup.R         # find_stations(), get_measures()
+│   ├── lookup.R         # find_stations(), get_measures(), record_span()
 │   ├── download.R       # download_hydrology()
 │   ├── sync.R           # fetch_readings(), make_date_chunks(), run_sync()
 │   ├── batch.R          # submit_batch(), poll_batch(), run_batch()
@@ -126,6 +126,8 @@
 <code>find_stations(...)</code> — Query EA API by WISKI ID, RLOIid, notation, name, or proximity</li>
 <li>
 <code>get_measures(station_id)</code> — List available measures for a station</li>
+<li>
+<code>record_span(measure_notation)</code> — first and last reading of each measure, without the download</li>
 </ul></div>
 <div class="section level3">
 <h3 id="download">Download<a class="anchor" aria-label="anchor" href="#download"></a></h3>
