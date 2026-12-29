@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -193,7 +193,7 @@ writing Parquet files:</p>
 <span><span class="va">result</span><span class="op">[</span><span class="va">qc_flag</span> <span class="op">&gt;</span> <span class="fl">1L</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">qc_y_code</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">qc_y_code</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    qc_y_code   N</span></span>
 <span><span class="co">#&gt; 1:         2  88   # relative spike (suspect)</span></span>
-<span><span class="co">#&gt; 2:         3  39   # absolute spike (suspect)</span></span>
+<span><span class="co">#&gt; 2:         3  39   # spike (suspect)</span></span>
 <span><span class="co">#&gt; 3:         8  22   # combined spike (rejected)</span></span></code></pre></div>
 <hr>
 </div>
@@ -215,8 +215,8 @@ gets at least that flag here. Set <code>use_supplier_flag = FALSE</code>
 to go by the checks alone. A missing reading has no flag, because there
 was nothing to check.</p>
 <p>The level and flow limits suit 15-minute data.
-<code>DATA_CHECKS.md</code> shows how they behave on 60 real gauges, and
-what they miss.</p>
+<code>DATA_CHECKS.md</code> shows how they behave on 140 real gauges,
+and what they miss.</p>
 <div class="section level3">
 <h3 id="flow-q-y-digit-codes">2.1 Flow (Q) — Y-digit codes<a class="anchor" aria-label="anchor" href="#flow-q-y-digit-codes"></a>
 </h3>
@@ -249,8 +249,8 @@ what they miss.</p>
 </tr>
 <tr class="even">
 <td>3</td>
-<td>Absolute spike (rises over 50% above the usual change, then falls
-back)</td>
+<td>Spike (jumps by over half the flow, up or down, and is back within
+an hour)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="odd">
@@ -302,13 +302,18 @@ catchment):</p>
 <span>                                   <span class="st">"EA_39001_Q_20260115.parquet"</span><span class="op">)</span>,</span>
 <span>  output_dir           <span class="op">=</span> <span class="st">"data/hydrometric"</span>,</span>
 <span>  relative_spike_ratio <span class="op">=</span> <span class="fl">20</span>,   <span class="co"># require 20× increase before flagging</span></span>
-<span>  absolute_spike_k     <span class="op">=</span> <span class="fl">8</span>     <span class="co"># 8 MADs rather than 5</span></span>
+<span>  min_spike_ratio      <span class="op">=</span> <span class="fl">1</span>     <span class="co"># a spike must double the flow, not add half</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="stage-level-h-h-digit-codes">2.2 Stage / level (H) — H-digit codes<a class="anchor" aria-label="anchor" href="#stage-level-h-h-digit-codes"></a>
 </h3>
 <table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
 <thead><tr class="header">
 <th>H-code</th>
 <th>Anomaly</th>
@@ -327,12 +332,13 @@ catchment):</p>
 </tr>
 <tr class="odd">
 <td>2</td>
-<td>Spike-and-return (debris, ice contact)</td>
+<td>Spike or dropout (jumps by over 0.1 m and is back within an
+hour)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="even">
 <td>3</td>
-<td>Implausible rate of change (&gt;0.5 m per step)</td>
+<td>Implausible rate of change (&gt;1 m per step)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="odd">

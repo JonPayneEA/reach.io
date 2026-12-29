@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,15 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.0" id="reachio-060">reach.io 0.6.0<a class="anchor" aria-label="anchor" href="#reachio-060"></a></h2>
+<p>Spike checks that find dropouts and leave most floods alone. Tested on 40 level and 40 flow gauges picked at random; <code>DATA_CHECKS.md</code> has the results and what the checks miss.</p>
+<ul><li>One spike check for level and flow. A spike is a jump, up or down, that comes back within four readings, with steady readings either side: over 0.1 m for level, and over half the flow and 0.05 m³/s for flow. The old checks looked only for rises, so they marked flood peaks and tides and missed dropouts.</li>
+<li>A level step is too fast to believe over 1 m, not 0.5 m.</li>
+<li>
+<code><a href="../reference/promote_to_silver.html">promote_to_silver()</a></code> takes <code>min_spike_change_m</code>, <code>min_spike_change_flow</code> and <code>min_spike_ratio</code>. They replace <code>spike_k</code>, <code>min_spike_rise_m</code>, <code>absolute_spike_k</code>, <code>min_spike_flow</code>, <code>min_spike_rise_ratio</code> and <code>absolute_spike_return_window</code>, which are gone. <code>spike_return_window</code> now covers flow too, and is 4.</li>
+<li>Silver files made earlier keep their old flags. Promote the Bronze data again to change them.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.0" id="reachio-050">reach.io 0.5.0<a class="anchor" aria-label="anchor" href="#reachio-050"></a></h2>
 <ul><li>

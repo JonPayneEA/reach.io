@@ -48,8 +48,8 @@ not block work**:
   add Estimated and Suspect, or `NULL` for every row, with the readings
   as received in `raw_value`.
 
-Of the spike checks, one alone gives Suspect. Only a flow that is both a
-relative and an absolute spike (Y=8) is Rejected.
+A spike alone gives Suspect. Only a flow that rises ten-fold and is also
+a spike (Y=8) is Rejected.
 
 ------------------------------------------------------------------------
 
@@ -63,12 +63,12 @@ when `data_type == "Q"`
 |----|----|----|----|----|
 | Y=1 | `qc_negative()` | Flow \< 0 | — | Rejected (4) |
 | Y=2 | `qc_relative_spike()` | Single-step ten-fold increase | ratio=10, min_baseline=0.1 m³/s | Suspect (3) |
-| Y=3 | `qc_absolute_spike()` | Rise \> 5 MADs above median step and \> 50% of the flow before, half lost again within 3 steps | k=5, min_flow=1.0 m³/s, min_rise=0.5, return_window=3 steps | Suspect (3) |
+| Y=3 | `qc_spike()` | A jump, up or down, of more than half the flow that comes back within 4 readings, with steady readings either side | min_ratio=0.5, min_change=0.05 m³/s, return_window=4 | Suspect (3) |
 | Y=4 | `qc_drop()` | Single-step 90% decrease | ratio=0.9, min_flow=1.0 m³/s | Suspect (3) |
 | Y=5 | `qc_fluctuation()` | ≥4 direction reversals in 8-step window, each swing at least 5% of the flow | window=8, reversals=4, min_swing=0.05 | Suspect (3) |
 | Y=6 | `qc_truncation_low()` | ≥96 identical values (24 hours) at ≤10th percentile, zero excepted | run=96, quantile=0.1 | Suspect (3) |
 | Y=7 | `qc_truncation_high()` | ≥96 identical values (24 hours) at ≥90th percentile, zero excepted | run=96, quantile=0.9 | Suspect (3) |
-| Y=8 | Combined (Y=2 AND Y=3) | Relative + absolute spike simultaneously | — | Rejected (4) |
+| Y=8 | Combined (Y=2 AND Y=3) | A ten-fold rise that is also a spike | — | Rejected (4) |
 | Y=9 | Combined (Y=4 AND Y=1/6) | Drop + negative or truncated low | — | Rejected (4) |
 
 **Priority order (highest overwrites lower):** Y=8 \> Y=9 \> Y=1 \> Y=2
@@ -85,8 +85,8 @@ when `data_type == "H"`
 | H-code | Function | What it detects | Default threshold | QC flag |
 |----|----|----|----|----|
 | H=1 | `qc_h_range()` | Value outside plausible datum bounds | min=-Inf, max=Inf | Suspect (3) |
-| H=2 | `qc_h_spike()` | Spike-and-return within short window | k=5 MADs, min_rise=0.2 m, return_window=3 steps | Suspect (3) |
-| H=3 | `qc_h_rate_of_change()` | Single-step change \> physical maximum | max_rise=0.5 m, max_fall=0.5 m per step | Suspect (3) |
+| H=2 | `qc_spike()` | A jump, up or down, that comes back within 4 readings, with steady readings either side | min_change=0.1 m, return_window=4 | Suspect (3) |
+| H=3 | `qc_h_rate_of_change()` | Single-step change \> physical maximum | max_rise=1 m, max_fall=1 m per step | Suspect (3) |
 | H=4 | `qc_h_flatline()` | ≥96 consecutive identical values (24 hours, any level) | run=96 steps | Suspect (3) |
 | H=5 | `qc_h_datum_shift()` | One step of more than 0.1 m, with the 24 readings each side ranging over no more than half of it | window=24, threshold=0.1 m, max_range=0.5 | Suspect (3) |
 
@@ -129,11 +129,12 @@ when `data_type == "P"`
 
 ## Where the limits come from
 
-The limits for flat runs, datum shifts, fluctuations and daily rain were
-set in December 2026 on EA Hydrology API data: 30 level, 30 flow and 8
-rain gauges picked at random, for the water years starting 2021 (a
-drought) and 2023 (a wet one). Level and flow gave 59 gauge-years each
-with readings, and rain 16.
+### Flat runs, datum shifts, fluctuations and daily rain (0.4.0)
+
+These were set in December 2026 on EA Hydrology API data: 30 level, 30
+flow and 8 rain gauges picked at random, for the water years starting
+2021 (a drought) and 2023 (a wet one). Level and flow gave 59
+gauge-years each with readings, and rain 16.
 
 Share of a year’s readings that the checks mark, leaving out the EA’s
 own flags:
@@ -171,8 +172,84 @@ their true value had 99% of readings marked; at 2%, 4%.
 - A datum shift during a flood is missed.
 - The level and flow limits count readings, so they suit 15-minute data.
   Set your own for hourly or daily series.
-- The other limits (spikes, drops, rates of change, rain depths) were
-  not re-set here.
+- The drop limit and the rain depths were not re-set.
+
+### Spikes and level steps (0.6.0)
+
+`qc_spike()` calls a jump a spike when all of these hold:
+
+1.  The jump is over the limit: 0.1 m for level; for flow, half the flow
+    before it and 0.05 m³/s.
+2.  A reading within the next four is back to within a quarter of the
+    jump.
+3.  The step back is at least half the jump. A flood or a pumped level
+    comes back gradually.
+4.  The 8 readings before the jump range over no more than half of it,
+    and so do the 8 after the return.
+
+It was set in December 2026 on 40 level and 40 flow gauges, picked at
+random and not the ones above, for the water years starting 2019 and
+2023. Each gave 72 gauge-years. The checks it replaces, on the same
+records:
+
+|  | Before (0.5.0) | Now (0.6.0) |
+|----|----|----|
+| Level spikes marked | 239 | 94 |
+| of which at one gauge whose level cycles, probably with a pump | 185 | 52 |
+| of which at one tidal outfall | 40 | 10 |
+| Level steps too fast to believe | 67 over 0.5 m | 8 over 1 m |
+| of which tides at that outfall | 53 | 0 |
+
+The old level check looked only for rises, and counted any later fall as
+the return. So it marked flood peaks and tides, and missed nearly all of
+a run of dropouts from 0.39 m to 0.14 m at Saltaire. Of the 8 steps over
+1 m, six are plain faults. The other two are a flood at Wimbledon Common
+and a sudden fall at Cononley.
+
+The new check marks 131 of 2.5 million level readings and 51 of 2.5
+million flow readings. Among the highest 1% of each record it marks 4
+level readings and no flows.
+
+**Tested with planted spikes.** About 1,000 of each kind and size, one
+or three readings long, at random times in 36 of the records for each
+quantity:
+
+| Planted spike            | Found by 0.5.0 | Found now |
+|--------------------------|----------------|-----------|
+| Level, 0.12 m up or down | 0%             | 89 to 90% |
+| Level, 0.25 m up         | 100%           | 93 to 94% |
+| Level, 0.25 m down       | 0%             | 93 to 94% |
+| Level, 1 m up            | 100%           | 99%       |
+| Flow, up to 1.7 times    | 66 to 67%      | 97%       |
+| Flow, up to 5 times      | 90%            | 100%      |
+| Flow, down to 0.3 times  | 0%             | 96 to 97% |
+
+The spikes missed fell where the level or flow was already moving.
+
+**Known limits.**
+
+- A spike on a fast rise or fall is missed, because the readings either
+  side are not steady.
+- A pump, sluice or gate that moves the water for under an hour can look
+  like a spike.
+- A spike longer than four readings is not marked. Nor is one that falls
+  next to a gap with fewer than two readings on its other side.
+- A gauge where the level or flow really does move by a metre or by half
+  in one step needs its own limits.
+
+### Negative flow at tidal gauges
+
+A tide turns the flow round, so a negative flow there is real. Westy, on
+the tidal Mersey, has 263 of them in the records above, and the EA marks
+them Good. By default each is Rejected. Use `allow_negative = TRUE` for
+tidal and ultrasonic gauges.
+
+### Rain depths
+
+No reading in 75 gauge-years of 15-minute rain passed a rain limit. The
+largest was 33.9 mm in 15 minutes and 112 mm in 24 hours. The limits
+give no false alarms there, but the records cannot show how many real
+faults they would catch.
 
 ------------------------------------------------------------------------
 

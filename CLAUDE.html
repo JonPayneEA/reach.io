@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -231,7 +231,7 @@
 <h2 id="active-development-areas">Active Development Areas<a class="anchor" aria-label="anchor" href="#active-development-areas"></a></h2>
 <p>See <code>UPCOMING_FEATURES.md</code> for full detail. High-priority items:</p>
 <ol style="list-style-type: decimal"><li>
-<strong>Finish quality control</strong> — the flat-run, datum, fluctuation and daily rain limits are set (<code>DATA_CHECKS.md</code>); review the other thresholds in <code>silver.R</code> against real data.</li>
+<strong>Finish quality control</strong> — the flat-run, datum, fluctuation, daily rain, spike and level step limits are set (<code>DATA_CHECKS.md</code>); review the flow drop limit and the rain depths in <code>silver.R</code> against real data.</li>
 <li>
 <strong>MOSES PE ingestion</strong> — <code>ingest_moses_table()</code> / <code>ingest_moses_netcdf()</code> / <code>pe_sine.R</code> — requires schema changes first (add <code>PE</code> to <code>DATA_TYPE_CODES</code>)</li>
 <li>

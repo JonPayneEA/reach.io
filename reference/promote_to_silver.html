@@ -15,7 +15,7 @@ qc_y_code, and qc_flagged_at."><meta property="og:image" content="https://jonpay
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,13 +61,12 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  <span class="va">bronze_data</span>,</span>
 <span>  <span class="va">output_dir</span>,</span>
 <span>  category <span class="op">=</span> <span class="st">"hydrometric"</span>,</span>
+<span>  spike_return_window <span class="op">=</span> <span class="fl">4L</span>,</span>
 <span>  allow_negative <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  relative_spike_ratio <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  min_baseline <span class="op">=</span> <span class="fl">0.1</span>,</span>
-<span>  absolute_spike_k <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  min_spike_flow <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  min_spike_rise_ratio <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  absolute_spike_return_window <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  min_spike_change_flow <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  min_spike_ratio <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  drop_ratio <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  min_flow_for_drop <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  fluctuation_window <span class="op">=</span> <span class="fl">8L</span>,</span>
@@ -78,11 +77,9 @@ extends the Bronze schema with four QC columns: <code>qc_flag</code>, <code>qc_v
 <span>  truncation_high_quantile <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  min_datum <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>,</span>
 <span>  max_credible <span class="op">=</span> <span class="cn">Inf</span>,</span>
-<span>  spike_k <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  spike_return_window <span class="op">=</span> <span class="fl">3L</span>,</span>
-<span>  min_spike_rise_m <span class="op">=</span> <span class="fl">0.2</span>,</span>
-<span>  max_rise_per_step <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  max_fall_per_step <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>  min_spike_change_m <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  max_rise_per_step <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  max_fall_per_step <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  flatline_min_run <span class="op">=</span> <span class="fl">96L</span>,</span>
 <span>  shift_window <span class="op">=</span> <span class="fl">24L</span>,</span>
 <span>  shift_threshold <span class="op">=</span> <span class="fl">0.1</span>,</span>
@@ -119,10 +116,15 @@ to <code>silver/&lt;category&gt;/&lt;data_type&gt;/&lt;year&gt;/&lt;dataset_id&g
 <code>"hydrometric"</code>. Default <code>"hydrometric"</code>.</p></dd>
 
 
+<dt id="arg-spike-return-window">spike_return_window<a class="anchor" aria-label="anchor" href="#arg-spike-return-window"></a></dt>
+<dd><p>Integer. Readings within which a flow or level must be
+back where it started to be a spike. Default 4 (one hour).</p></dd>
+
+
 <dt id="arg-allow-negative">allow_negative<a class="anchor" aria-label="anchor" href="#arg-allow-negative"></a></dt>
 <dd><p>Logical. If <code>TRUE</code>, negative flow values are not
-flagged as Rejected. Appropriate for ultrasonic or tidal gauges.
-Default <code>FALSE</code>.</p></dd>
+flagged as Rejected. Set it for ultrasonic and tidal gauges: a tide turns the
+flow round, and without this every such reading is Rejected. Default <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-relative-spike-ratio">relative_spike_ratio<a class="anchor" aria-label="anchor" href="#arg-relative-spike-ratio"></a></dt>
@@ -135,24 +137,14 @@ relative spike detection. Default 10.</p></dd>
 the relative spike check to fire. Default 0.1.</p></dd>
 
 
-<dt id="arg-absolute-spike-k">absolute_spike_k<a class="anchor" aria-label="anchor" href="#arg-absolute-spike-k"></a></dt>
-<dd><p>Numeric. MAD multiplier for absolute spike
-detection. Default 5.</p></dd>
+<dt id="arg-min-spike-change-flow">min_spike_change_flow<a class="anchor" aria-label="anchor" href="#arg-min-spike-change-flow"></a></dt>
+<dd><p>Numeric (m3/s). A flow must jump by more than this,
+up or down, to be a spike. Default 0.05.</p></dd>
 
 
-<dt id="arg-min-spike-flow">min_spike_flow<a class="anchor" aria-label="anchor" href="#arg-min-spike-flow"></a></dt>
-<dd><p>Numeric (m3/s). Minimum current value for absolute
-spike check to fire. Default 1.0.</p></dd>
-
-
-<dt id="arg-min-spike-rise-ratio">min_spike_rise_ratio<a class="anchor" aria-label="anchor" href="#arg-min-spike-rise-ratio"></a></dt>
-<dd><p>Numeric. Smallest rise the absolute spike check
-flags, as a fraction of the preceding flow. Default 0.5.</p></dd>
-
-
-<dt id="arg-absolute-spike-return-window">absolute_spike_return_window<a class="anchor" aria-label="anchor" href="#arg-absolute-spike-return-window"></a></dt>
-<dd><p>Integer. Steps within which at least half
-the rise must be lost again for an absolute spike. Default 3.</p></dd>
+<dt id="arg-min-spike-ratio">min_spike_ratio<a class="anchor" aria-label="anchor" href="#arg-min-spike-ratio"></a></dt>
+<dd><p>Numeric. A flow must also jump by more than this fraction
+of the flow before it. Default 0.5.</p></dd>
 
 
 <dt id="arg-drop-ratio">drop_ratio<a class="anchor" aria-label="anchor" href="#arg-drop-ratio"></a></dt>
@@ -200,24 +192,14 @@ high-flow truncation. Default 0.9.</p></dd>
 range check. Defaults <code>-Inf</code> and <code>Inf</code> (no limit).</p></dd>
 
 
-<dt id="arg-spike-k">spike_k<a class="anchor" aria-label="anchor" href="#arg-spike-k"></a></dt>
-<dd><p>Numeric. MAD multiplier for the level spike threshold.
-Default 5.</p></dd>
-
-
-<dt id="arg-spike-return-window">spike_return_window<a class="anchor" aria-label="anchor" href="#arg-spike-return-window"></a></dt>
-<dd><p>Integer. Steps within which a level must return
-to be treated as a spike. Default 3.</p></dd>
-
-
-<dt id="arg-min-spike-rise-m">min_spike_rise_m<a class="anchor" aria-label="anchor" href="#arg-min-spike-rise-m"></a></dt>
-<dd><p>Numeric (m). Smallest rise the level spike check
-flags. Default 0.2.</p></dd>
+<dt id="arg-min-spike-change-m">min_spike_change_m<a class="anchor" aria-label="anchor" href="#arg-min-spike-change-m"></a></dt>
+<dd><p>Numeric (m). A level must jump by more than this, up or
+down, to be a spike. Default 0.1.</p></dd>
 
 
 <dt id="arg-max-rise-per-step-max-fall-per-step">max_rise_per_step, max_fall_per_step<a class="anchor" aria-label="anchor" href="#arg-max-rise-per-step-max-fall-per-step"></a></dt>
 <dd><p>Numeric. Maximum credible rise
-and fall per timestep for the level rate-of-change check. Default 0.5.</p></dd>
+and fall per timestep for the level rate-of-change check. Default 1.</p></dd>
 
 
 <dt id="arg-flatline-min-run">flatline_min_run<a class="anchor" aria-label="anchor" href="#arg-flatline-min-run"></a></dt>
@@ -357,7 +339,7 @@ plausible. Y-digit codes 2–7.</p></dd>
 
 <dt>4 — Rejected</dt>
 <dd><p>Value is almost certainly erroneous. Y-digit codes
-1 (negative), 8 (rel + abs spike), or 9 (drop + neg/trunc_low).</p></dd>
+1 (negative), 8 (ten-fold rise + spike), or 9 (drop + neg/trunc_low).</p></dd>
 
 
 </dl><p>A missing reading (<code>NA</code>) has no flag and no anomaly code: it was not checked, so
@@ -372,8 +354,10 @@ supplier, as <code>supplier_flag</code> shows, or from a snapped timestamp.</p>
 <p>The default limits for flat runs, datum shifts, fluctuations and daily rain were
 set in December 2026 on 30 level, 30 flow and 8 rain gauges picked at random from
 the EA Hydrology API, for the water years starting 2021 (a drought) and 2023 (a
-wet one). <code>DATA_CHECKS.md</code> in the repository has the results. The other limits
-have not been tested that widely.</p>
+wet one). Those for spikes and for the level's rate of change were set the same
+month on 40 more level and 40 more flow gauges, for the water years starting 2019
+and 2023. <code>DATA_CHECKS.md</code> in the repository has the results, and what the checks
+miss.</p>
 <p>The level and flow limits count readings, not hours, and suit 15-minute data. Set
 <code>flatline_min_run</code>, <code>truncation_min_run</code> and the limits per step yourself for
 hourly or daily series.</p>
@@ -390,8 +374,8 @@ Suspect one keeps its value there. And <code><a href="read_silver.html">read_sil
 readings by default: <code>min_quality = 3L</code> adds the Estimated and Suspect ones,
 and <code>min_quality = NULL</code> returns every row, with the readings as received in
 <code>raw_value</code>.</p>
-<p>Of the spike checks, one alone marks a reading Suspect. Only a flow that is
-both a relative and an absolute spike (code 8) is Rejected.</p>
+<p>A spike alone marks a reading Suspect. Only a flow that rises ten-fold and is
+also a spike (code 8) is Rejected.</p>
     </div>
 
     <div class="section level2">

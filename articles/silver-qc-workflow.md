@@ -99,7 +99,7 @@ result[, .N, by = qc_flag][order(qc_flag)]
 result[qc_flag > 1L, .N, by = qc_y_code][order(qc_y_code)]
 #>    qc_y_code   N
 #> 1:         2  88   # relative spike (suspect)
-#> 2:         3  39   # absolute spike (suspect)
+#> 2:         3  39   # spike (suspect)
 #> 3:         8  22   # combined spike (rejected)
 ```
 
@@ -124,7 +124,7 @@ the checks alone. A missing reading has no flag, because there was
 nothing to check.
 
 The level and flow limits suit 15-minute data. `DATA_CHECKS.md` shows
-how they behave on 60 real gauges, and what they miss.
+how they behave on 140 real gauges, and what they miss.
 
 ### 2.1 Flow (Q) — Y-digit codes
 
@@ -133,7 +133,7 @@ how they behave on 60 real gauges, and what they miss.
 | 0 | Clean | Good (1) |
 | 1 | Negative value | Rejected (4) |
 | 2 | Relative spike (≥10× previous) | Suspect (3) |
-| 3 | Absolute spike (rises over 50% above the usual change, then falls back) | Suspect (3) |
+| 3 | Spike (jumps by over half the flow, up or down, and is back within an hour) | Suspect (3) |
 | 4 | Drop (≥90% in one step) | Suspect (3) |
 | 5 | Rapid fluctuation (alternating by 5% of the flow or more) | Suspect (3) |
 | 6 | Truncated low (one low value for 24 hours, zero excepted) | Suspect (3) |
@@ -162,20 +162,20 @@ promote_to_silver(
                                    "EA_39001_Q_20260115.parquet"),
   output_dir           = "data/hydrometric",
   relative_spike_ratio = 20,   # require 20× increase before flagging
-  absolute_spike_k     = 8     # 8 MADs rather than 5
+  min_spike_ratio      = 1     # a spike must double the flow, not add half
 )
 ```
 
 ### 2.2 Stage / level (H) — H-digit codes
 
-| H-code | Anomaly                                           | Default flag |
-|--------|---------------------------------------------------|--------------|
-| 0      | Clean                                             | Good (1)     |
-| 1      | Out-of-range (below datum / above credible max)   | Suspect (3)  |
-| 2      | Spike-and-return (debris, ice contact)            | Suspect (3)  |
-| 3      | Implausible rate of change (\>0.5 m per step)     | Suspect (3)  |
-| 4      | Flatline (one value for 24 hours)                 | Suspect (3)  |
-| 5      | Datum shift (one step over 0.1 m that then holds) | Suspect (3)  |
+| H-code | Anomaly | Default flag |
+|----|----|----|
+| 0 | Clean | Good (1) |
+| 1 | Out-of-range (below datum / above credible max) | Suspect (3) |
+| 2 | Spike or dropout (jumps by over 0.1 m and is back within an hour) | Suspect (3) |
+| 3 | Implausible rate of change (\>1 m per step) | Suspect (3) |
+| 4 | Flatline (one value for 24 hours) | Suspect (3) |
+| 5 | Datum shift (one step over 0.1 m that then holds) | Suspect (3) |
 
 All H anomalies produce Suspect (3), not Rejected — stage is noisier
 than flow and manual review is expected before rejection.

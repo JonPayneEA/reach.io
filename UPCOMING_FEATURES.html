@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,7 @@
 </blockquote>
 <p><code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> checks flow, level and rain, removes duplicates, carries over the EA’s own flags and counts gaps. What is left:</p>
 <ul><li>Unit normalisation, such as stage to flow by rating curve</li>
-<li>Limits not yet set against real data: spikes, drops, rates of change and rain depths</li>
+<li>Limits not yet set against real data: flow drops and rain depths</li>
 <li>Limits for hourly and daily level and flow</li>
 <li>The checks listed as planned below</li>
 </ul><div class="section level4">
@@ -139,7 +139,7 @@
 </tr><tr><td>2</td>
 <td>Relative spike</td>
 </tr><tr><td>3</td>
-<td>Absolute spike</td>
+<td>Spike</td>
 </tr><tr><td>4</td>
 <td>Drop</td>
 </tr><tr><td>5</td>
