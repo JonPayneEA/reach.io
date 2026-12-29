@@ -15,6 +15,10 @@ reference:
       - download_nrfa_peak_flows
       - fetch_readings
       - make_date_chunks
+  - title: Performance testing events
+    contents:
+      - read_performance_events
+      - download_event_data
   - title: Read from the store
     contents:
       - read_bronze
