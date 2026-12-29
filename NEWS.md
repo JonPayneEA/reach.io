@@ -1,3 +1,10 @@
+# reach.io 0.5.0
+
+* `read_performance_events()` reads the ranked flow and level events from the performance testing table,
+  `PT_raw_data.csv`, each once.
+* `download_event_data()` fetches the 15-minute record around each event from the EA Hydrology API, and
+  can write a file for each in the layout PDM for PCs reads.
+
 # reach.io 0.4.0
 
 Quality control that leaves floods alone. The old limits marked 38% of a year's level readings and 42%

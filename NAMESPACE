@@ -8,6 +8,7 @@ export(check_silver_gaps)
 export(compare_pe_sine)
 export(cumsum_na)
 export(double_mass_plot)
+export(download_event_data)
 export(download_hydrology)
 export(download_nrfa_peak_flows)
 export(fetch_from_hde)
@@ -33,6 +34,7 @@ export(qc_p_temporal_consistency)
 export(read_bronze)
 export(read_bronze_catchment)
 export(read_bronze_multi)
+export(read_performance_events)
 export(read_silver)
 export(read_silver_catchment)
 export(read_silver_multi)
@@ -48,29 +50,23 @@ export(summarise_coverage)
 export(summarise_silver_coverage)
 export(write_provenance_record)
 import(S7, except = ":=")
-importFrom(data.table,
-  ":=",
-  .BY,
-  .EACHI,
-  .GRP,
-  .I,
-  .N,
-  .NGRP,
-  .SD,
-  data.table
-)
-importFrom(reach.utils,
-  FlodeFlow_15min,
-  FlodeFlow_Daily,
-  FlodeHydroData,
-  FlodePotEvapData,
-  FlodePotEvap_Daily,
-  FlodeSeries,
-  as_date_string,
-  series_class
-)
-importFrom(stats,
-  mad,
-  median,
-  quantile
-)
+importFrom(data.table,":=")
+importFrom(data.table,.BY)
+importFrom(data.table,.EACHI)
+importFrom(data.table,.GRP)
+importFrom(data.table,.I)
+importFrom(data.table,.N)
+importFrom(data.table,.NGRP)
+importFrom(data.table,.SD)
+importFrom(data.table,data.table)
+importFrom(reach.utils,FlodeFlow_15min)
+importFrom(reach.utils,FlodeFlow_Daily)
+importFrom(reach.utils,FlodeHydroData)
+importFrom(reach.utils,FlodePotEvapData)
+importFrom(reach.utils,FlodePotEvap_Daily)
+importFrom(reach.utils,FlodeSeries)
+importFrom(reach.utils,as_date_string)
+importFrom(reach.utils,series_class)
+importFrom(stats,mad)
+importFrom(stats,median)
+importFrom(stats,quantile)

@@ -29,6 +29,7 @@ reach.io/
 │   ├── download.R       # download_hydrology()
 │   ├── sync.R           # fetch_readings(), make_date_chunks(), run_sync()
 │   ├── batch.R          # submit_batch(), poll_batch(), run_batch()
+│   ├── performance_events.R  # read_performance_events(), download_event_data()
 │   ├── output.R         # handle_output() (Bronze writer for downloads), format_for_pdm/fmp()
 │   ├── read_bronze.R    # read_bronze(), read_bronze_multi(), read_bronze_catchment()
 │   ├── read_silver.R    # read_silver(), read_silver_multi(), read_silver_catchment()
@@ -121,6 +122,8 @@ regardless of which store tier data comes from.
   sync or batch API download. `output = "memory"` returns S7 objects;
   `output = "disk"` writes year-partitioned Bronze Parquet + provenance (both
   methods). `to_date` is **exclusive**.
+- `read_performance_events(path, sites, type, n)` — ranked events from the performance testing
+  table; `download_event_data(events, hours, out_dir)` — the 15-minute record around each
 - `run_sync()` / `run_batch()` are internal per-measure workers.
 
 ### Read
