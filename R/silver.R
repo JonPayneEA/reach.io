@@ -1073,21 +1073,18 @@ y_to_qc_flag <- function(y) {
 # The limits that go with a series' step: 15 minutes, an hour or a day. They were set on
 # real records, and DATA_CHECKS.md has the results. `Inf` turns a check off.
 .QC_LIMITS <- list(
-  `15min` = list(
-    spike_return_window = 4L, spike_steady_window = 8L, upward_spikes = TRUE,
-    relative_spike_ratio = 10, drop_return_window = 192L, fluctuation_min_swing = 0.05,
-    truncation_min_run = 96L, max_rise_per_step = 1, max_fall_per_step = 1,
-    flatline_min_run = 96L, shift_window = 24L),
-  hourly = list(
-    spike_return_window = 1L, spike_steady_window = 8L, upward_spikes = TRUE,
-    relative_spike_ratio = 10, drop_return_window = 48L, fluctuation_min_swing = 0.2,
-    truncation_min_run = 48L, max_rise_per_step = 2, max_fall_per_step = 2,
-    flatline_min_run = 48L, shift_window = 24L),
-  daily = list(
-    spike_return_window = 1L, spike_steady_window = 5L, upward_spikes = FALSE,
-    relative_spike_ratio = Inf, drop_return_window = 2L, fluctuation_min_swing = Inf,
-    truncation_min_run = 10L, max_rise_per_step = 3, max_fall_per_step = 3,
-    flatline_min_run = 10L, shift_window = 10L)
+  `15min` = list(spike_return_window = 4L, spike_steady_window = 8L, upward_spikes = TRUE,
+                 relative_spike_ratio = 10, drop_return_window = 192L, fluctuation_min_swing = 0.05,
+                 truncation_min_run = 96L, max_rise_per_step = 1, max_fall_per_step = 1,
+                 flatline_min_run = 96L, shift_window = 24L),
+  hourly = list(spike_return_window = 1L, spike_steady_window = 8L, upward_spikes = TRUE,
+                relative_spike_ratio = 10, drop_return_window = 48L, fluctuation_min_swing = 0.2,
+                truncation_min_run = 48L, max_rise_per_step = 2, max_fall_per_step = 2,
+                flatline_min_run = 48L, shift_window = 24L),
+  daily = list(spike_return_window = 1L, spike_steady_window = 5L, upward_spikes = FALSE,
+               relative_spike_ratio = Inf, drop_return_window = 2L, fluctuation_min_swing = Inf,
+               truncation_min_run = 10L, max_rise_per_step = 3, max_fall_per_step = 3,
+               flatline_min_run = 10L, shift_window = 10L)
 )
 
 
@@ -1710,12 +1707,16 @@ promote_to_silver <- function(bronze_data,
 
   # -- Apply QC per series (dispatch by data_type) ------------------------------
   # Limits the caller set; the rest come from each series' step
-  given <- list(
-    spike_return_window = spike_return_window, upward_spikes = upward_spikes,
-    relative_spike_ratio = relative_spike_ratio, drop_return_window = drop_return_window,
-    fluctuation_min_swing = fluctuation_min_swing, truncation_min_run = truncation_min_run,
-    max_rise_per_step = max_rise_per_step, max_fall_per_step = max_fall_per_step,
-    flatline_min_run = flatline_min_run, shift_window = shift_window)
+  given <- list(spike_return_window = spike_return_window,
+                upward_spikes = upward_spikes,
+                relative_spike_ratio = relative_spike_ratio,
+                drop_return_window = drop_return_window,
+                fluctuation_min_swing = fluctuation_min_swing,
+                truncation_min_run = truncation_min_run,
+                max_rise_per_step = max_rise_per_step,
+                max_fall_per_step = max_fall_per_step,
+                flatline_min_run = flatline_min_run,
+                shift_window = shift_window)
   data.table::setorder(dt, site_id, .series, timestamp)
 
   # One timestamp for the whole run, so every row of a promotion shares the

@@ -88,8 +88,8 @@ test_that("each series takes the limits for its own step", {
     data.table(timestamp = start + step * (0:59), value = flood, supplier_flag = "Good",
                dataset_id = "EA_T_Q_20260101", site_id = "T", data_type = "Q", period = period)
   }
-  out <- suppressWarnings(promote_to_silver(rbind(one(900, "15min"), one(86400, "daily")), tempdir(),
-                                            write_output = FALSE))
+  both <- rbind(one(900, "15min"), one(86400, "daily"))
+  out <- suppressWarnings(promote_to_silver(both, tempdir(), write_output = FALSE))
   expect_identical(out[period == "15min" & value == 25]$qc_y_code, 8L)
   expect_true(all(out[period == "daily"]$qc_y_code == 0L))
 })

@@ -1,28 +1,28 @@
 step,type,check,limit,marked,pct,gauge_years,fault_known_pct,highest_1_pct
-daily_mean,flow,spike,"back within 1, steady 3, both ways",282,0.601,82,12,6.7
-daily_mean,level,spike,"back within 1, steady 3, both ways",182,0.391,79,8,6.2
-daily_mean,flow,spike,"back within 1, steady 5, both ways",159,0.339,65,14,5.4
-daily_mean,level,spike,"back within 1, steady 5, both ways",100,0.215,56,10,4.3
-daily_mean,flow,spike,"back within 1, steady 8, both ways",98,0.209,53,15,4.2
-daily_mean,level,spike,"back within 1, steady 8, both ways",57,0.123,31,7,3.1
-daily_mean,flow,spike,"back within 2, steady 3, both ways",574,1.22,93,13,9.8
-daily_mean,level,spike,"back within 2, steady 3, both ways",342,0.736,93,7,9.9
-daily_mean,flow,spike,"back within 2, steady 5, both ways",315,0.671,83,16,7.6
-daily_mean,level,spike,"back within 2, steady 5, both ways",176,0.379,69,7,6.2
-daily_mean,flow,spike,"back within 2, steady 8, both ways",194,0.413,72,15,5.8
-daily_mean,level,spike,"back within 2, steady 8, both ways",91,0.196,41,7,3.9
 daily_mean,flow,spike,"back within 1, steady 3, downward",0,0,0,0,0
 daily_mean,level,spike,"back within 1, steady 3, downward",7,0.0151,6,43,0
+daily_mean,flow,spike,"back within 1, steady 3, both ways",282,0.601,82,12,6.7
+daily_mean,level,spike,"back within 1, steady 3, both ways",182,0.391,79,8,6.2
 daily_mean,flow,spike,"back within 1, steady 5, downward",0,0,0,0,0
 daily_mean,level,spike,"back within 1, steady 5, downward",7,0.0151,6,43,0
+daily_mean,flow,spike,"back within 1, steady 5, both ways",159,0.339,65,14,5.4
+daily_mean,level,spike,"back within 1, steady 5, both ways",100,0.215,56,10,4.3
 daily_mean,flow,spike,"back within 1, steady 8, downward",0,0,0,0,0
 daily_mean,level,spike,"back within 1, steady 8, downward",4,0.0086,4,50,0
+daily_mean,flow,spike,"back within 1, steady 8, both ways",98,0.209,53,15,4.2
+daily_mean,level,spike,"back within 1, steady 8, both ways",57,0.123,31,7,3.1
 daily_mean,flow,spike,"back within 2, steady 3, downward",2,0.00426,1,0,0
 daily_mean,level,spike,"back within 2, steady 3, downward",13,0.028,9,54,0
+daily_mean,flow,spike,"back within 2, steady 3, both ways",574,1.22,93,13,9.8
+daily_mean,level,spike,"back within 2, steady 3, both ways",342,0.736,93,7,9.9
 daily_mean,flow,spike,"back within 2, steady 5, downward",0,0,0,0,0
 daily_mean,level,spike,"back within 2, steady 5, downward",9,0.0194,7,33,0
+daily_mean,flow,spike,"back within 2, steady 5, both ways",315,0.671,83,16,7.6
+daily_mean,level,spike,"back within 2, steady 5, both ways",176,0.379,69,7,6.2
 daily_mean,flow,spike,"back within 2, steady 8, downward",0,0,0,0,0
 daily_mean,level,spike,"back within 2, steady 8, downward",4,0.0086,4,50,0
+daily_mean,flow,spike,"back within 2, steady 8, both ways",194,0.413,72,15,5.8
+daily_mean,level,spike,"back within 2, steady 8, both ways",91,0.196,41,7,3.9
 daily_mean,flow,relative spike,3,468,0.997,80,21,9.9
 daily_mean,flow,relative spike,10,61,0.13,33,38,2.1
 daily_mean,flow,relative spike,20,16,0.0341,10,50,0.26
@@ -36,22 +36,22 @@ daily_mean,flow,fluctuation,0.2,2135,4.55,65,16,8.7
 daily_mean,flow,fluctuation,0.3,688,1.47,33,27,3.3
 daily_mean,flow,fluctuation,0.5,125,0.266,5,74,1
 daily_mean,flow,truncated low,5,130,0.277,9,17,0
-daily_mean,flow,truncated high,5,229,0.488,3,89,29
-daily_mean,level,flat run,5,571,1.23,20,1,0
 daily_mean,flow,truncated low,7,64,0.136,3,0,0
-daily_mean,flow,truncated high,7,218,0.464,3,93,28
-daily_mean,level,flat run,7,341,0.733,8,1,0
 daily_mean,flow,truncated low,10,33,0.0703,1,0,0
-daily_mean,flow,truncated high,10,195,0.415,2,100,25
-daily_mean,level,flat run,10,243,0.523,3,2,0
 daily_mean,flow,truncated low,14,33,0.0703,1,0,0
-daily_mean,flow,truncated high,14,185,0.394,2,100,24
-daily_mean,level,flat run,14,178,0.383,2,1,0
 daily_mean,flow,truncated low,21,0,0,0,0,0
-daily_mean,flow,truncated high,21,139,0.296,2,100,18
-daily_mean,level,flat run,21,163,0.351,1,1,0
 daily_mean,flow,truncated low,30,0,0,0,0,0
+daily_mean,flow,truncated high,5,229,0.488,3,89,29
+daily_mean,flow,truncated high,7,218,0.464,3,93,28
+daily_mean,flow,truncated high,10,195,0.415,2,100,25
+daily_mean,flow,truncated high,14,185,0.394,2,100,24
+daily_mean,flow,truncated high,21,139,0.296,2,100,18
 daily_mean,flow,truncated high,30,94,0.2,1,100,12
+daily_mean,level,flat run,5,571,1.23,20,1,0
+daily_mean,level,flat run,7,341,0.733,8,1,0
+daily_mean,level,flat run,10,243,0.523,3,2,0
+daily_mean,level,flat run,14,178,0.383,2,1,0
+daily_mean,level,flat run,21,163,0.351,1,1,0
 daily_mean,level,flat run,30,163,0.351,1,1,0
 daily_mean,level,rate of change,0.5,846,1.82,71,7,25
 daily_mean,level,rate of change,1,162,0.348,33,7,7.2
