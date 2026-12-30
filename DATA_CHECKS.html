@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,8 +119,8 @@
 <td>Suspect (3)</td>
 </tr><tr><td>Y=4</td>
 <td><code>qc_drop()</code></td>
-<td>Single-step 90% decrease</td>
-<td>ratio=0.9, min_flow=1.0 m³/s</td>
+<td>A dropout: a fall of at least 80% in one step that comes back suddenly within 48 hours. Every low reading is marked</td>
+<td>ratio=0.8, min_flow=0.1 m³/s, return_window=192</td>
 <td>Suspect (3)</td>
 </tr><tr><td>Y=5</td>
 <td><code>qc_fluctuation()</code></td>
@@ -143,10 +143,10 @@
 <td>—</td>
 <td>Rejected (4)</td>
 </tr><tr><td>Y=9</td>
-<td>Combined (Y=4 AND Y=1/6)</td>
-<td>Drop + negative or truncated low</td>
+<td>Combined (Y=4 AND Y=6)</td>
+<td>Dropout + truncated low</td>
 <td>—</td>
-<td>Rejected (4)</td>
+<td>Suspect (3)</td>
 </tr></tbody></table><p><strong>Priority order (highest overwrites lower):</strong> Y=8 &gt; Y=9 &gt; Y=1 &gt; Y=2 &gt; Y=3 &gt; Y=4 &gt; Y=6=Y=7 &gt; Y=5</p>
 <hr></div>
 <div class="section level2">
@@ -205,18 +205,18 @@
 <td>Rejected (4)</td>
 </tr><tr><td>P=2</td>
 <td><code>qc_p_intensity()</code></td>
-<td>Single 15-min value &gt; 50 mm (15-minute rain only)</td>
-<td>max=50 mm/15min</td>
+<td>Single 15-min value &gt; 60 mm (15-minute rain only)</td>
+<td>max=60 mm/15min</td>
 <td>Suspect (3)</td>
 </tr><tr><td>P=3</td>
 <td><code>qc_p_daily_cap()</code></td>
-<td>Rolling 24-h total &gt; 300 mm</td>
-<td>max=300 mm, window from the series’ step</td>
+<td>Rolling 24-h total &gt; 350 mm</td>
+<td>max=350 mm, window from the series’ step</td>
 <td>Suspect (3)</td>
 </tr><tr><td>P=5</td>
 <td><code>qc_p_reset()</code></td>
-<td>Counter overflow spike with immediate return (15-minute rain only)</td>
-<td>k=10 MADs, min=25 mm, return_window=2 steps</td>
+<td>A deep reading with almost no rain in the two readings either side (15-minute rain only)</td>
+<td>min=25 mm, window=2, max_beside=0.1</td>
 <td>Suspect (3)</td>
 </tr></tbody></table><p><strong>Standalone utilities (require external data):</strong></p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Function</th>
@@ -267,7 +267,6 @@
 <ul><li>11 of the 59 flow gauge-years still have over 5% marked. Some are noisy gauges. Others are small streams whose flow, held to three decimals, does stand still for days in dry weather.</li>
 <li>A datum shift during a flood is missed.</li>
 <li>The level and flow limits count readings, so they suit 15-minute data. Set your own for hourly or daily series.</li>
-<li>The drop limit and the rain depths were not re-set.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="spikes-and-level-steps-060">Spikes and level steps (0.6.0)<a class="anchor" aria-label="anchor" href="#spikes-and-level-steps-060"></a></h3>
@@ -334,8 +333,77 @@
 <p>A tide turns the flow round, so a negative flow there is real. Westy, on the tidal Mersey, has 263 of them in the records above, and the EA marks them Good. By default each is Rejected. Use <code>allow_negative = TRUE</code> for tidal and ultrasonic gauges.</p>
 </div>
 <div class="section level3">
-<h3 id="rain-depths">Rain depths<a class="anchor" aria-label="anchor" href="#rain-depths"></a></h3>
-<p>No reading in 75 gauge-years of 15-minute rain passed a rain limit. The largest was 33.9 mm in 15 minutes and 112 mm in 24 hours. The limits give no false alarms there, but the records cannot show how many real faults they would catch.</p>
+<h3 id="flow-dropouts-090">Flow dropouts (0.9.0)<a class="anchor" aria-label="anchor" href="#flow-dropouts-090"></a></h3>
+<p><code>qc_drop()</code> marks every low reading of a dropout. All of these must hold:</p>
+<ol style="list-style-type: decimal"><li>The flow falls by at least 80% in one step, from over 0.1 m³/s. The fall is also measured from the median of the 8 readings before, so that the return from a bad spike is not a dropout.</li>
+<li>It is back to half the flow before within 48 hours.</li>
+<li>It comes back suddenly: no more than one reading lies between the last low one and that return.</li>
+<li>No flow within a day either side is negative, which leaves out most tides.</li>
+</ol><p>It was set in December 2026 on both sets of flow gauges above: 67 gauges, 131 gauge-years and 4.5 million readings.</p>
+<table class="table"><thead><tr><th></th>
+<th>Before (0.8.0)</th>
+<th>Now (0.9.0)</th>
+</tr></thead><tbody><tr><td>Readings marked</td>
+<td>117</td>
+<td>519</td>
+</tr><tr><td>of which at the tidal gauge, Westy</td>
+<td>100</td>
+<td>4</td>
+</tr><tr><td>Among the highest 1% of flows</td>
+<td>0</td>
+<td>0</td>
+</tr></tbody></table><p>The old check marked a fall of over 90% from over 1 m³/s, and only its first reading. More than half the gauge-years have a median flow under 1 m³/s. The new one marks 26 dropouts at 8 gauges. Beckingham Bridge has 457 of the readings, at or near zero for up to two days at a time. The EA has 502 of the 519 as Unchecked, 11 as Suspect and 6 as Good. About six, at Coolham, are ordinary readings between bad spikes.</p>
+<p><strong>Tested with planted dropouts.</strong> 600 of each, at random times in the same records without the tidal gauge. Share of the low readings that the drop or spike check marks:</p>
+<table class="table"><colgroup><col width="20%"><col width="20%"><col width="20%"><col width="20%"><col width="20%"></colgroup><thead><tr><th>Length</th>
+<th>To zero, before</th>
+<th>To zero, now</th>
+<th>To 15%, before</th>
+<th>To 15%, now</th>
+</tr></thead><tbody><tr><td>45 minutes</td>
+<td>98%</td>
+<td>100%</td>
+<td>97%</td>
+<td>99%</td>
+</tr><tr><td>1.5 hours</td>
+<td>9%</td>
+<td>100%</td>
+<td>0%</td>
+<td>98%</td>
+</tr><tr><td>6 hours</td>
+<td>2%</td>
+<td>99%</td>
+<td>0%</td>
+<td>93%</td>
+</tr><tr><td>18 hours</td>
+<td>1%</td>
+<td>96%</td>
+<td>0%</td>
+<td>79%</td>
+</tr><tr><td>36 hours</td>
+<td>0%</td>
+<td>96%</td>
+<td>0%</td>
+<td>75%</td>
+</tr><tr><td>60 hours</td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+</tr></tbody></table><p><strong>Known limits.</strong></p>
+<ul><li>A dropout longer than 48 hours is missed, unless it is a flat run.</li>
+<li>So is a fall of less than 80% that lasts over an hour.</li>
+<li>So is one that comes back gradually. At Rectory the flow falls to almost nothing for hours and then climbs back, probably because of a sluice or mill upstream.</li>
+</ul><p>A dropout that is also a flat run (Y=9) is Suspect. It was Rejected before, when only its first reading was marked. A negative flow is still Rejected.</p>
+</div>
+<div class="section level3">
+<h3 id="rain-depths-and-gauge-resets-090">Rain depths and gauge resets (0.9.0)<a class="anchor" aria-label="anchor" href="#rain-depths-and-gauge-resets-090"></a></h3>
+<p>Both depth limits sit just over the UK record: about 56 mm in 15 minutes (Bolton, 1964) and 341.4 mm in 24 hours (Honister Pass, December 2015). The old limits of 50 and 300 mm would have marked those storms.</p>
+<p>They were tested in December 2026 on every EA 15-minute gauge that reported 20 mm or more in 15 minutes on any of 37 dates from 2004 on, about 20 of them known for cloudbursts, and on 75 gauge-years of ordinary rain.</p>
+<ul><li>The most at a sound gauge was 41.8 mm in 15 minutes, and 292 mm in 24 hours on 5 December 2015.</li>
+<li>One gauge was broken, with 3,327 mm in a day. All 480 of its readings fetched are marked, before and now.</li>
+<li>Nothing in the 75 gauge-years passed a limit, before or now. The largest there was 33.9 mm in 15 minutes and 112 mm in 24 hours.</li>
+</ul><p><strong>Gauge resets.</strong> <code>qc_p_reset()</code> marks 25 mm or more in 15 minutes when neither of the two readings either side holds over a tenth of it. It used to ask only for a dry reading within half an hour afterwards. On the 11 readings of 25 mm or more at sound gauges, the old check marked six. Five of those have heavy rain just before and look real. The new one marks the sixth alone: 38 mm, with 0.2 mm before and 0.4 mm after.</p>
+<p>Of planted resets of 26, 35 and 48 mm, 200 of each, the new check found 99 to 100% at any time and 97 to 100% while it was raining. The old one found 94 to 96% and 54 to 58%.</p>
 <hr></div>
 </div>
 <div class="section level2">

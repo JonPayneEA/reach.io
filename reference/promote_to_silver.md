@@ -19,8 +19,9 @@ promote_to_silver(
   min_baseline = 0.1,
   min_spike_change_flow = 0.05,
   min_spike_ratio = 0.5,
-  drop_ratio = 0.9,
-  min_flow_for_drop = 1,
+  drop_ratio = 0.8,
+  min_flow_for_drop = 0.1,
+  drop_return_window = 192L,
   fluctuation_window = 8L,
   fluctuation_min_reversals = 4L,
   fluctuation_min_swing = 0.05,
@@ -36,12 +37,12 @@ promote_to_silver(
   shift_window = 24L,
   shift_threshold = 0.1,
   shift_max_range = 0.5,
-  max_intensity_15min = 50,
-  max_daily_mm = 300,
+  max_intensity_15min = 60,
+  max_daily_mm = 350,
   steps_per_day = NULL,
-  reset_spike_k = 10,
-  reset_return_window = 2L,
   min_reset_mm = 25,
+  reset_window = 2L,
+  reset_max_beside = 0.1,
   use_supplier_flag = TRUE,
   write_output = TRUE,
   dedup = TRUE,
@@ -99,13 +100,19 @@ promote_to_silver(
 
 - drop_ratio:
 
-  Numeric (0–1). Fractional single-step decrease required to flag a
-  drop. Default 0.9.
+  Numeric (0–1). A flow must fall by at least this fraction in one step
+  to be a dropout. Default 0.8.
 
 - min_flow_for_drop:
 
-  Numeric (m3/s). Minimum preceding value for drop check to fire.
-  Default 1.0.
+  Numeric (m3/s). The flow before a dropout must be more than this.
+  Default 0.1.
+
+- drop_return_window:
+
+  Integer. Readings within which the flow must come back, suddenly, to
+  be a dropout. All the low readings are flagged. Default 192 (48
+  hours).
 
 - fluctuation_window:
 
@@ -173,11 +180,13 @@ promote_to_silver(
 - max_intensity_15min:
 
   Numeric. Credible maximum rainfall intensity (mm per 15 minutes).
-  Default 50. Not applied to hourly or daily rain.
+  Default 60, just over the UK record. Not applied to hourly or daily
+  rain.
 
 - max_daily_mm:
 
-  Numeric. Credible maximum 24-hour rainfall total (mm). Default 300.
+  Numeric. Credible maximum 24-hour rainfall total (mm). Default 350,
+  just over the UK record.
 
 - steps_per_day:
 
@@ -185,20 +194,20 @@ promote_to_silver(
   limit. `NULL` (default) works it out from the series: 96 for 15-minute
   rain, 1 for daily.
 
-- reset_spike_k:
-
-  Numeric. MAD multiplier for the gauge-reset spike threshold. Default
-  10.
-
-- reset_return_window:
-
-  Integer. Steps within which a return to normal marks a gauge reset.
-  Default 2.
-
 - min_reset_mm:
 
   Numeric (mm per 15 minutes). Smallest rainfall the gauge-reset check
   flags. Default 25. Not applied to hourly or daily rain.
+
+- reset_window:
+
+  Integer. Readings on each side that must hold almost no rain for a
+  deep one to be a gauge reset. Default 2 (half an hour).
+
+- reset_max_beside:
+
+  Numeric (0–1). The most rain each of those may hold, as a fraction of
+  the deep one. Default 0.1.
 
 - use_supplier_flag:
 
@@ -297,12 +306,12 @@ automatically; they can be added to the output manually via the
 - 3 — Suspect:
 
   Anomaly detected but value may still be physically plausible. Y-digit
-  codes 2–7.
+  codes 2–7 and 9.
 
 - 4 — Rejected:
 
-  Value is almost certainly erroneous. Y-digit codes 1 (negative), 8
-  (ten-fold rise + spike), or 9 (drop + neg/trunc_low).
+  Value is almost certainly erroneous. Y-digit codes 1 (negative) or 8
+  (ten-fold rise + spike).
 
 A missing reading (`NA`) has no flag and no anomaly code: it was not
 checked, so it is not Good.
@@ -317,9 +326,10 @@ rain were set in December 2026 on 30 level, 30 flow and 8 rain gauges
 picked at random from the EA Hydrology API, for the water years starting
 2021 (a drought) and 2023 (a wet one). Those for spikes and for the
 level's rate of change were set the same month on 40 more level and 40
-more flow gauges, for the water years starting 2019 and 2023.
-`DATA_CHECKS.md` in the repository has the results, and what the checks
-miss.
+more flow gauges, for the water years starting 2019 and 2023. Those for
+flow dropouts were set on both samples, and those for rain depths and
+gauge resets on known cloudburst days. `DATA_CHECKS.md` in the
+repository has the results, and what the checks miss.
 
 The level and flow limits count readings, not hours, and suit 15-minute
 data. Set `flatline_min_run`, `truncation_min_run` and the limits per

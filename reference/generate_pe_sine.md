@@ -83,7 +83,7 @@ pe_obj  # FlodePotEvap_Daily S7 object
 #>   @from_date      2010-01-01
 #>   @to_date        2014-12-31
 #>   @n_rows         1,826
-#>   @created_at     2026-12-29 20:06:12 UTC
+#>   @created_at     2026-12-30 07:04:41 UTC
 #>   @readings       data.table [1,826 × 3], 0 missing
 #>       $dateTime                POSIXct
 #>       $date                    Date

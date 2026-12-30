@@ -17,7 +17,6 @@ checks flow, level and rain, removes duplicates, carries over the EA’s
 own flags and counts gaps. What is left:
 
 - Unit normalisation, such as stage to flow by rating curve
-- Limits not yet set against real data: flow drops and rain depths
 - Limits for hourly and daily level and flow
 - The checks listed as planned below
 
@@ -95,18 +94,18 @@ priority over POT where both fire.
 
 **Y-digit — traditional automated QC (implemented in Option A)**
 
-| Code | Meaning                       |
-|------|-------------------------------|
-| 0    | No issues                     |
-| 1    | Negative value                |
-| 2    | Relative spike                |
-| 3    | Spike                         |
-| 4    | Drop                          |
-| 5    | Fluctuation                   |
-| 6    | Truncated low flows           |
-| 7    | Truncated high flows          |
-| 8    | Codes 2 + 3 combined          |
-| 9    | Code 4 + code 1 or 6 combined |
+| Code | Meaning                  |
+|------|--------------------------|
+| 0    | No issues                |
+| 1    | Negative value           |
+| 2    | Relative spike           |
+| 3    | Spike                    |
+| 4    | Dropout                  |
+| 5    | Fluctuation              |
+| 6    | Truncated low flows      |
+| 7    | Truncated high flows     |
+| 8    | Codes 2 + 3 combined     |
+| 9    | Code 4 + code 6 combined |
 
 **Z-digit — high-flow event plausibility**
 

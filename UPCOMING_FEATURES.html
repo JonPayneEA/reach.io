@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,6 @@
 </blockquote>
 <p><code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> checks flow, level and rain, removes duplicates, carries over the EA’s own flags and counts gaps. What is left:</p>
 <ul><li>Unit normalisation, such as stage to flow by rating curve</li>
-<li>Limits not yet set against real data: flow drops and rain depths</li>
 <li>Limits for hourly and daily level and flow</li>
 <li>The checks listed as planned below</li>
 </ul><div class="section level4">
@@ -141,7 +140,7 @@
 </tr><tr><td>3</td>
 <td>Spike</td>
 </tr><tr><td>4</td>
-<td>Drop</td>
+<td>Dropout</td>
 </tr><tr><td>5</td>
 <td>Fluctuation</td>
 </tr><tr><td>6</td>
@@ -151,7 +150,7 @@
 </tr><tr><td>8</td>
 <td>Codes 2 + 3 combined</td>
 </tr><tr><td>9</td>
-<td>Code 4 + code 1 or 6 combined</td>
+<td>Code 4 + code 6 combined</td>
 </tr></tbody></table><p><strong>Z-digit — high-flow event plausibility</strong></p>
 <table class="table"><thead><tr><th>Code</th>
 <th>Meaning</th>

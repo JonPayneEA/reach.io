@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,15 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.9.0" id="reachio-090">reach.io 0.9.0<a class="anchor" aria-label="anchor" href="#reachio-090"></a></h2>
+<p>Flow and rain checks set on real Environment Agency records. <code>DATA_CHECKS.md</code> has the results and what the checks miss.</p>
+<ul><li>The flow drop check finds dropouts: a fall of 80% or more that jumps back within 48 hours. It marks every low reading, not just the first, on flows over 0.1 m³/s, not 1. It leaves tides alone where the flow turns negative within a day. <code>drop_ratio</code> is now 0.8 and <code>min_flow_for_drop</code> 0.1, and <code>drop_return_window</code> is new.</li>
+<li>A dropout that is also a flat run (code 9) is Suspect, not Rejected. Negative flows are still Rejected.</li>
+<li>The rain limits are 60 mm in 15 minutes and 350 mm in 24 hours, just over the UK records. They were 50 and 300.</li>
+<li>A gauge reset is 25 mm or more with almost no rain in the half hour either side. The old check marked real cloudbursts that stopped quickly. <code><a href="../reference/promote_to_silver.html">promote_to_silver()</a></code> takes <code>reset_window</code> and <code>reset_max_beside</code>; <code>reset_spike_k</code> and <code>reset_return_window</code> are gone.</li>
+<li>Silver files made earlier keep their old flags. Promote the Bronze data again to change them.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.8.0" id="reachio-080">reach.io 0.8.0<a class="anchor" aria-label="anchor" href="#reachio-080"></a></h2>
 <ul><li>

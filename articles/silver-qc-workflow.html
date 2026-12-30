@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -255,7 +255,7 @@ an hour)</td>
 </tr>
 <tr class="odd">
 <td>4</td>
-<td>Drop (≥90% in one step)</td>
+<td>Dropout (falls by 80% or more, then jumps back within 48 hours)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="even">
@@ -280,8 +280,8 @@ an hour)</td>
 </tr>
 <tr class="even">
 <td>9</td>
-<td>Combined drop + negative/truncation</td>
-<td>Rejected (4)</td>
+<td>Combined dropout + truncated low</td>
+<td>Suspect (3)</td>
 </tr>
 </tbody>
 </table>
@@ -391,12 +391,12 @@ than flow and manual review is expected before rejection.</p>
 </tr>
 <tr class="odd">
 <td>2</td>
-<td>Intensity spike (&gt;50 mm/15min, 15-minute rain only)</td>
+<td>Intensity spike (&gt;60 mm/15min, 15-minute rain only)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="even">
 <td>3</td>
-<td>Daily cap exceeded (&gt;300 mm/24hr)</td>
+<td>Daily cap exceeded (&gt;350 mm/24hr)</td>
 <td>Suspect (3)</td>
 </tr>
 <tr class="odd">
@@ -406,8 +406,8 @@ than flow and manual review is expected before rejection.</p>
 </tr>
 <tr class="even">
 <td>5</td>
-<td>Tipping-bucket reset spike (25 mm or more, then dry, 15-minute rain
-only)</td>
+<td>Tipping-bucket reset spike (25 mm or more with almost no rain either
+side, 15-minute rain only)</td>
 <td>Suspect (3)</td>
 </tr>
 </tbody>

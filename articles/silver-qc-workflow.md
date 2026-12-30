@@ -134,12 +134,12 @@ how they behave on 140 real gauges, and what they miss.
 | 1 | Negative value | Rejected (4) |
 | 2 | Relative spike (≥10× previous) | Suspect (3) |
 | 3 | Spike (jumps by over half the flow, up or down, and is back within an hour) | Suspect (3) |
-| 4 | Drop (≥90% in one step) | Suspect (3) |
+| 4 | Dropout (falls by 80% or more, then jumps back within 48 hours) | Suspect (3) |
 | 5 | Rapid fluctuation (alternating by 5% of the flow or more) | Suspect (3) |
 | 6 | Truncated low (one low value for 24 hours, zero excepted) | Suspect (3) |
 | 7 | Truncated high (one high value for 24 hours, zero excepted) | Suspect (3) |
 | 8 | Combined spike (codes 2 + 3) | Rejected (4) |
-| 9 | Combined drop + negative/truncation | Rejected (4) |
+| 9 | Combined dropout + truncated low | Suspect (3) |
 
 Ultrasonic and tidal gauges can legitimately record negative values.
 Disable the negative-flow check with `allow_negative = TRUE`:
@@ -198,10 +198,10 @@ promote_to_silver(
 |----|----|----|
 | 0 | Clean | Good (1) |
 | 1 | Negative value | Rejected (4) |
-| 2 | Intensity spike (\>50 mm/15min, 15-minute rain only) | Suspect (3) |
-| 3 | Daily cap exceeded (\>300 mm/24hr) | Suspect (3) |
+| 2 | Intensity spike (\>60 mm/15min, 15-minute rain only) | Suspect (3) |
+| 3 | Daily cap exceeded (\>350 mm/24hr) | Suspect (3) |
 | 4 | Dry-run during wet period | Suspect (3) |
-| 5 | Tipping-bucket reset spike (25 mm or more, then dry, 15-minute rain only) | Suspect (3) |
+| 5 | Tipping-bucket reset spike (25 mm or more with almost no rain either side, 15-minute rain only) | Suspect (3) |
 
 ``` r
 
