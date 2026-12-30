@@ -1,3 +1,16 @@
+# reach.io 0.10.0
+
+Hourly and daily flow and level have quality limits of their own. `DATA_CHECKS.md` has the results.
+
+* `promote_to_silver()` picks the limits from the step of each series. The limits for 15-minute data have
+  not changed. On daily flow they marked 21% of readings and 43% of the highest 1%; the daily ones mark
+  0.7% and 1.3%.
+* The arguments that depend on the step are now `NULL` by default. A value of your own is used at every
+  step, as before.
+* `upward_spikes` is new. It is `FALSE` for daily data, where a short flood looks like a spike.
+* Hourly and daily Silver files made earlier keep their old flags. Promote the Bronze data again to
+  change them.
+
 # reach.io 0.9.0
 
 Flow and rain checks set on real Environment Agency records. `DATA_CHECKS.md` has the results and what

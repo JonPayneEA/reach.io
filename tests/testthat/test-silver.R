@@ -18,6 +18,93 @@ test_that("qc_negative returns FALSE for NA", {
   expect_false(qc_negative(NA_real_))
 })
 
+# ---- Limits for each step ---------------------------------------------------
+
+promoted <- function(value, step, type, ...) {
+  start <- as.POSIXct("2020-01-01 09:00", tz = "UTC")
+  dt <- data.table(timestamp = start + step * (seq_along(value) - 1), value = value,
+                   supplier_flag = "Good", dataset_id = "EA_T_X_20260101", site_id = "T",
+                   data_type = type)
+  out <- suppressWarnings(promote_to_silver(dt, tempdir(), write_output = FALSE, ...))
+  out[[if (type == "Q") "qc_y_code" else "qc_h_code"]]
+}
+at_code <- function(code, k) which(code == k)
+
+test_that("daily floods and ordinary daily changes are not marked", {
+  # A flood of one day, 25 times the flow before
+  flow <- replace(rep(c(1, 1.01), 30), 30, 25)
+  expect_true(all(promoted(flow, 86400, "Q") == 0L))
+  # At 15 minutes that is a ten-fold rise and a spike
+  expect_identical(promoted(flow, 900, "Q")[30], 8L)
+  # Swings of 10% from day to day. The first reading has no change before it to judge
+  expect_true(all(promoted(rep(c(1, 1.1), 30), 86400, "Q") == 0L))
+  expect_true(all(promoted(rep(c(1, 1.1), 30), 900, "Q")[-1] == 5L))
+  # A level up by half a metre for a day
+  expect_true(all(promoted(replace(rep(c(1, 1.01), 30), 30, 1.5), 86400, "H") == 0L))
+})
+
+test_that("daily faults are still marked", {
+  level <- replace(rep(c(1, 1.01), 30), 30, 0.5)
+  expect_identical(at_code(promoted(level, 86400, "H"), 2L), 30L)
+  # Dropouts of two days are found, and of three are not
+  flow <- rep(c(5, 5.1), 30)
+  expect_identical(at_code(promoted(replace(flow, 30:31, 0), 86400, "Q"), 4L), 30:31)
+  expect_length(at_code(promoted(replace(flow, 30:32, 0), 86400, "Q"), 4L), 0)
+  # Ten days on one value, and nine
+  level <- 1 + seq_len(60) / 1000
+  expect_identical(at_code(promoted(replace(level, 21:30, 1.02), 86400, "H"), 4L), 20:30)
+  expect_length(at_code(promoted(replace(level, 22:29, 1.021), 86400, "H"), 4L), 0)
+  # The level moves by 0.2 m and stays there: marked for ten days
+  expect_identical(at_code(promoted(level + 0.2 * (seq_len(60) > 30), 86400, "H"), 5L), 31:40)
+})
+
+test_that("hourly data take the hourly limits", {
+  flow <- rep(c(5, 5.1), 100)
+  # Back at the next reading is a spike, and two readings later is not
+  expect_identical(at_code(promoted(replace(flow, 50, 10), 3600, "Q"), 3L), 50L)
+  expect_length(at_code(promoted(replace(flow, 50:51, 10), 3600, "Q"), 3L), 0)
+  # 48 hours of no flow, and 49
+  expect_identical(at_code(promoted(replace(flow, 50:97, 0), 3600, "Q"), 4L), 50:97)
+  expect_length(at_code(promoted(replace(flow, 50:98, 0), 3600, "Q"), 4L), 0)
+  # A rise of 1.5 m in an hour that stays
+  level <- c(rep(c(1, 1.01), 5), rep(c(2.5, 2.51), 5))
+  expect_length(at_code(promoted(level, 3600, "H"), 3L), 0)
+  expect_identical(at_code(promoted(level, 900, "H"), 3L), 11L)
+})
+
+test_that("a limit the caller gives is used at any step", {
+  flood <- replace(rep(c(1, 1.01), 30), 30, 25)
+  expect_identical(promoted(flood, 86400, "Q", relative_spike_ratio = 10)[30], 2L)
+  expect_identical(promoted(flood, 86400, "Q", upward_spikes = TRUE)[30], 3L)
+  level <- c(rep(c(1, 1.01), 5), rep(c(2.5, 2.51), 5))
+  expect_identical(at_code(promoted(level, 3600, "H", max_rise_per_step = 1), 3L), 11L)
+})
+
+test_that("each series takes the limits for its own step", {
+  # Daily and 15-minute readings of one gauge in one call, with the same values
+  flood <- replace(rep(c(1, 1.01), 30), 30, 25)
+  start <- as.POSIXct("2020-01-01 09:00", tz = "UTC")
+  one <- function(step, period) {
+    data.table(timestamp = start + step * (0:59), value = flood, supplier_flag = "Good",
+               dataset_id = "EA_T_Q_20260101", site_id = "T", data_type = "Q", period = period)
+  }
+  out <- suppressWarnings(promote_to_silver(rbind(one(900, "15min"), one(86400, "daily")), tempdir(),
+                                            write_output = FALSE))
+  expect_identical(out[period == "15min" & value == 25]$qc_y_code, 8L)
+  expect_true(all(out[period == "daily"]$qc_y_code == 0L))
+})
+
+test_that("the step chooses the limits, and 15-minute ones are the checks' own", {
+  expect_identical(.qc_limits(900), .QC_LIMITS$`15min`)
+  expect_identical(.qc_limits(1800), .QC_LIMITS$`15min`)
+  expect_identical(.qc_limits(3600), .QC_LIMITS$hourly)
+  expect_identical(.qc_limits(86400), .QC_LIMITS$daily)
+  for (f in list(apply_y_digit, apply_h_code)) {
+    same <- intersect(names(formals(f)), names(.QC_LIMITS$`15min`))
+    expect_identical(lapply(as.list(formals(f))[same], eval), .QC_LIMITS$`15min`[same])
+  }
+})
+
 # ---- qc_relative_spike ------------------------------------------------------
 
 test_that("qc_relative_spike flags a ten-fold increase", {

@@ -1,0 +1,13 @@
+sample,step,type,limits,gauge_years,mean_pct,median_pct,over_5_pct,highest_1_pct
+2019 and 2023,daily_mean,flow,15-minute limits,72,24.18,25.07,54,45.1
+2021 and 2023,daily_mean,flow,15-minute limits,59,16.88,14.01,48,41.2
+both,daily_mean,flow,15-minute limits,131,20.89,18.37,102,43.4
+2019 and 2023,daily_mean,flow,limits for the step,72,0.75,0,2,2.4
+2021 and 2023,daily_mean,flow,limits for the step,59,0.54,0,2,0
+both,daily_mean,flow,limits for the step,131,0.66,0,4,1.3
+2019 and 2023,daily_mean,level,15-minute limits,72,0.66,0,0,13.7
+2021 and 2023,daily_mean,level,15-minute limits,59,1.17,0,1,11.9
+both,daily_mean,level,15-minute limits,131,0.89,0,1,12.8
+2019 and 2023,daily_mean,level,limits for the step,72,0.27,0,1,0.3
+2021 and 2023,daily_mean,level,limits for the step,59,1.2,0,3,0
+both,daily_mean,level,limits for the step,131,0.69,0,4,0.2
