@@ -51,12 +51,12 @@ A spike alone gives Suspect. Only a flow that rises ten-fold and is also a spike
 | Y=1 | `qc_negative()` | Flow < 0 | — | Rejected (4) |
 | Y=2 | `qc_relative_spike()` | Single-step ten-fold increase | ratio=10, min_baseline=0.1 m³/s | Suspect (3) |
 | Y=3 | `qc_spike()` | A jump, up or down, of more than half the flow that comes back within 4 readings, with steady readings either side | min_ratio=0.5, min_change=0.05 m³/s, return_window=4 | Suspect (3) |
-| Y=4 | `qc_drop()` | Single-step 90% decrease | ratio=0.9, min_flow=1.0 m³/s | Suspect (3) |
+| Y=4 | `qc_drop()` | A dropout: a fall of at least 80% in one step that comes back suddenly within 48 hours. Every low reading is marked | ratio=0.8, min_flow=0.1 m³/s, return_window=192 | Suspect (3) |
 | Y=5 | `qc_fluctuation()` | ≥4 direction reversals in 8-step window, each swing at least 5% of the flow | window=8, reversals=4, min_swing=0.05 | Suspect (3) |
 | Y=6 | `qc_truncation_low()` | ≥96 identical values (24 hours) at ≤10th percentile, zero excepted | run=96, quantile=0.1 | Suspect (3) |
 | Y=7 | `qc_truncation_high()` | ≥96 identical values (24 hours) at ≥90th percentile, zero excepted | run=96, quantile=0.9 | Suspect (3) |
 | Y=8 | Combined (Y=2 AND Y=3) | A ten-fold rise that is also a spike | — | Rejected (4) |
-| Y=9 | Combined (Y=4 AND Y=1/6) | Drop + negative or truncated low | — | Rejected (4) |
+| Y=9 | Combined (Y=4 AND Y=6) | Dropout + truncated low | — | Suspect (3) |
 
 **Priority order (highest overwrites lower):** Y=8 > Y=9 > Y=1 > Y=2 > Y=3 > Y=4 > Y=6=Y=7 > Y=5
 
@@ -93,9 +93,9 @@ A spike alone gives Suspect. Only a flow that rises ten-fold and is also a spike
 | P-code | Function | What it detects | Default threshold | QC flag |
 |---|---|---|---|---|
 | P=1 | `qc_p_negative()` | Negative rainfall increment | — | Rejected (4) |
-| P=2 | `qc_p_intensity()` | Single 15-min value > 50 mm (15-minute rain only) | max=50 mm/15min | Suspect (3) |
-| P=3 | `qc_p_daily_cap()` | Rolling 24-h total > 300 mm | max=300 mm, window from the series' step | Suspect (3) |
-| P=5 | `qc_p_reset()` | Counter overflow spike with immediate return (15-minute rain only) | k=10 MADs, min=25 mm, return_window=2 steps | Suspect (3) |
+| P=2 | `qc_p_intensity()` | Single 15-min value > 60 mm (15-minute rain only) | max=60 mm/15min | Suspect (3) |
+| P=3 | `qc_p_daily_cap()` | Rolling 24-h total > 350 mm | max=350 mm, window from the series' step | Suspect (3) |
+| P=5 | `qc_p_reset()` | A deep reading with almost no rain in the two readings either side (15-minute rain only) | min=25 mm, window=2, max_beside=0.1 | Suspect (3) |
 
 **Standalone utilities (require external data):**
 
@@ -138,7 +138,6 @@ The EA's own flags come on top. With them, 6.7% of level, 7.2% of flow and 11% o
 - 11 of the 59 flow gauge-years still have over 5% marked. Some are noisy gauges. Others are small streams whose flow, held to three decimals, does stand still for days in dry weather.
 - A datum shift during a flood is missed.
 - The level and flow limits count readings, so they suit 15-minute data. Set your own for hourly or daily series.
-- The drop limit and the rain depths were not re-set.
 
 ### Spikes and level steps (0.6.0)
 
@@ -188,9 +187,57 @@ The spikes missed fell where the level or flow was already moving.
 
 A tide turns the flow round, so a negative flow there is real. Westy, on the tidal Mersey, has 263 of them in the records above, and the EA marks them Good. By default each is Rejected. Use `allow_negative = TRUE` for tidal and ultrasonic gauges.
 
-### Rain depths
+### Flow dropouts (0.9.0)
 
-No reading in 75 gauge-years of 15-minute rain passed a rain limit. The largest was 33.9 mm in 15 minutes and 112 mm in 24 hours. The limits give no false alarms there, but the records cannot show how many real faults they would catch.
+`qc_drop()` marks every low reading of a dropout. All of these must hold:
+
+1. The flow falls by at least 80% in one step, from over 0.1 m³/s. The fall is also measured from the median of the 8 readings before, so that the return from a bad spike is not a dropout.
+2. It is back to half the flow before within 48 hours.
+3. It comes back suddenly: no more than one reading lies between the last low one and that return.
+4. No flow within a day either side is negative, which leaves out most tides.
+
+It was set in December 2026 on both sets of flow gauges above: 67 gauges, 131 gauge-years and 4.5 million readings.
+
+| | Before (0.8.0) | Now (0.9.0) |
+|---|---|---|
+| Readings marked | 117 | 519 |
+| of which at the tidal gauge, Westy | 100 | 4 |
+| Among the highest 1% of flows | 0 | 0 |
+
+The old check marked a fall of over 90% from over 1 m³/s, and only its first reading. More than half the gauge-years have a median flow under 1 m³/s. The new one marks 26 dropouts at 8 gauges. Beckingham Bridge has 457 of the readings, at or near zero for up to two days at a time. The EA has 502 of the 519 as Unchecked, 11 as Suspect and 6 as Good. About six, at Coolham, are ordinary readings between bad spikes.
+
+**Tested with planted dropouts.** 600 of each, at random times in the same records without the tidal gauge. Share of the low readings that the drop or spike check marks:
+
+| Length | To zero, before | To zero, now | To 15%, before | To 15%, now |
+|---|---|---|---|---|
+| 45 minutes | 98% | 100% | 97% | 99% |
+| 1.5 hours | 9% | 100% | 0% | 98% |
+| 6 hours | 2% | 99% | 0% | 93% |
+| 18 hours | 1% | 96% | 0% | 79% |
+| 36 hours | 0% | 96% | 0% | 75% |
+| 60 hours | 0% | 0% | 0% | 0% |
+
+**Known limits.**
+
+- A dropout longer than 48 hours is missed, unless it is a flat run.
+- So is a fall of less than 80% that lasts over an hour.
+- So is one that comes back gradually. At Rectory the flow falls to almost nothing for hours and then climbs back, probably because of a sluice or mill upstream.
+
+A dropout that is also a flat run (Y=9) is Suspect. It was Rejected before, when only its first reading was marked. A negative flow is still Rejected.
+
+### Rain depths and gauge resets (0.9.0)
+
+Both depth limits sit just over the UK record: about 56 mm in 15 minutes (Bolton, 1964) and 341.4 mm in 24 hours (Honister Pass, December 2015). The old limits of 50 and 300 mm would have marked those storms.
+
+They were tested in December 2026 on every EA 15-minute gauge that reported 20 mm or more in 15 minutes on any of 37 dates from 2004 on, about 20 of them known for cloudbursts, and on 75 gauge-years of ordinary rain.
+
+- The most at a sound gauge was 41.8 mm in 15 minutes, and 292 mm in 24 hours on 5 December 2015.
+- One gauge was broken, with 3,327 mm in a day. All 480 of its readings fetched are marked, before and now.
+- Nothing in the 75 gauge-years passed a limit, before or now. The largest there was 33.9 mm in 15 minutes and 112 mm in 24 hours.
+
+**Gauge resets.** `qc_p_reset()` marks 25 mm or more in 15 minutes when neither of the two readings either side holds over a tenth of it. It used to ask only for a dry reading within half an hour afterwards. On the 11 readings of 25 mm or more at sound gauges, the old check marked six. Five of those have heavy rain just before and look real. The new one marks the sixth alone: 38 mm, with 0.2 mm before and 0.4 mm after.
+
+Of planted resets of 26, 35 and 48 mm, 200 of each, the new check found 99 to 100% at any time and 97 to 100% while it was raining. The old one found 94 to 96% and 54 to 58%.
 
 ---
 

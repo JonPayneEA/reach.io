@@ -50,13 +50,13 @@
 #                                1  Negative value
 #                                2  Relative spike
 #                                3  Absolute spike
-#                                4  Drop
+#                                4  Dropout
 #                                5  Fluctuation
 #                                6  Truncated low flows
 #                                7  Truncated high flows
 #                                8  Combination of 2 and 3 (rel + abs spike)
-#                                9  Combination of 4 with 1 or 6
-#                                   (drop + negative / truncated low)
+#                                9  Combination of 4 with 6
+#                                   (dropout + truncated low)
 #   qc_flagged_at  POSIXct UTC   Timestamp of QC promotion run
 #
 # Y-digit → qc_flag mapping:
@@ -197,34 +197,62 @@ qc_spike <- function(value,
 }
 
 
-#' Detect sudden drops in flow (Y = 4)
+#' Detect dropouts in flow (Y = 4)
 #'
-#' A drop is a single-step decrease in flow that is disproportionately large
-#' relative to the preceding value. Only applied where the preceding flow
-#' exceeds `min_flow_for_drop` so the check is not triggered during low-flow
-#' periods where small absolute changes produce large relative drops.
+#' A dropout is a sudden fall to a small part of the flow, and a sudden return.
+#' Every low reading is marked. All of these must hold:
 #'
-#' Drops receive lower QC priority than spikes per the UK-Flow15 paper,
-#' as abrupt decreases are less likely to represent spurious data.
+#' 1. The flow falls by at least `drop_ratio` in one step, from more than
+#'    `min_flow_for_drop`. The fall is also measured from the median of the eight
+#'    readings before, so that the return from a bad spike is not one.
+#' 2. It is back to half the flow before within `drop_return_window` readings.
+#' 3. No more than one reading lies between the last low one and that return. Water
+#'    let through a sluice or mill comes back gradually.
+#' 4. No flow within a day either side (96 readings) is negative, which leaves out
+#'    most tides.
+#'
+#' `DATA_CHECKS.md` has the results on real gauges.
 #'
 #' @param value Numeric vector of flow values, ordered by time.
-#' @param drop_ratio Numeric. Minimum fractional decrease (0–1) to flag.
-#'   Default 0.9 (90% drop in a single step).
-#' @param min_flow_for_drop Numeric. Minimum preceding flow (m3/s).
-#'   Default 1.0.
-#' @return Logical vector; `TRUE` where a sudden drop is detected.
+#' @param drop_ratio Numeric. Smallest fall to mark, as a fraction of the flow
+#'   before it. Default 0.8.
+#' @param min_flow_for_drop Numeric. The flow before must be more than this
+#'   (m3/s). Default 0.1.
+#' @param drop_return_window Integer. Readings within which the flow must be back.
+#'   Default 192 (48 hours).
+#' @return Logical vector; `TRUE` for each reading of a dropout.
 #' @noRd
 qc_drop <- function(value,
-                    drop_ratio        = 0.9,
-                    min_flow_for_drop = 1.0) {
-  n       <- length(value)
-  flag    <- logical(n)
-  if (n < 2L) return(flag)
+                    drop_ratio         = 0.8,
+                    min_flow_for_drop  = 0.1,
+                    drop_return_window = 192L) {
+  n    <- length(value)
+  flag <- logical(n)
+  if (n < 3L) return(flag)
 
-  lag_val <- c(NA_real_, value[-n])
-  tested  <- !is.na(lag_val) & !is.na(value) & lag_val > min_flow_for_drop
-  flag[tested] <- ((lag_val - value) / lag_val)[tested] > drop_ratio
-  flag
+  before   <- c(NA_real_, value[-n])
+  negative <- which(value < 0)
+  # The tolerance absorbs decimal rounding, as in qc_spike()
+  falls <- which(value >= 0 & before > min_flow_for_drop &
+                   before - value >= drop_ratio * before - 1e-8)
+
+  for (i in falls) {
+    if (flag[i] || i == n) next
+    usual <- stats::median(value[max(1L, i - 8L):(i - 1L)], na.rm = TRUE)
+    low   <- (1 - drop_ratio) * usual + 1e-8
+    if (usual <= min_flow_for_drop || value[i] > low) next
+
+    ahead <- i + seq_len(min(as.integer(drop_return_window), n - i))
+    back  <- ahead[which(value[ahead] >= 0.5 * before[i])]
+    if (length(back) == 0L) next
+    run  <- i:(back[1L] - 1L)
+    last <- max(run[which(value[run] <= low)])
+    if (back[1L] - last > 2L) next
+    if (any(value[i:last] > low, na.rm = TRUE)) next
+    if (any(negative >= i - 96L & negative <= last + 96L)) next
+    flag[i:last] <- TRUE
+  }
+  flag & !is.na(value)
 }
 
 
@@ -644,16 +672,16 @@ qc_p_negative <- function(value) {
 #' Detect 15-min intensities exceeding a credible maximum (P = 2)
 #'
 #' Flags individual 15-min values that exceed the physically credible
-#' maximum rainfall intensity for the UK climate. The default of 50 mm per
-#' 15 minutes is a conservative upper bound; adjust for specific regional
-#' contexts.
+#' maximum rainfall intensity for the UK climate. The default of 60 mm per
+#' 15 minutes is just over the UK record of about 56 mm (Bolton, 1964); adjust for
+#' specific regional contexts.
 #'
 #' @param value Numeric vector of 15-min rainfall increments (mm).
 #' @param max_intensity_15min Numeric. Credible maximum (mm/15 min).
-#'   Default 50.
+#'   Default 60.
 #' @return Logical vector; \code{TRUE} where intensity exceeds the cap.
 #' @noRd
-qc_p_intensity <- function(value, max_intensity_15min = 50) {
+qc_p_intensity <- function(value, max_intensity_15min = 60) {
   !is.na(value) & value > max_intensity_15min
 }
 
@@ -662,20 +690,20 @@ qc_p_intensity <- function(value, max_intensity_15min = 50) {
 #'
 #' Computes a rolling sum over \code{steps_per_day} consecutive timesteps
 #' and flags all observations in windows whose total exceeds
-#' \code{max_daily_mm}. The default of 300 mm is a conservative upper bound
-#' for UK conditions.
+#' \code{max_daily_mm}. The default of 350 mm is just over the UK record of
+#' 341.4 mm (Honister Pass, 2015).
 #'
 #' @param value Numeric vector of 15-min rainfall increments (mm),
 #'   ordered by time.
 #' @param max_daily_mm Numeric. Maximum credible 24-hour total (mm).
-#'   Default 300.
+#'   Default 350.
 #' @param steps_per_day Integer. Number of timesteps per 24 hours.
 #'   Default 96 (15-min data).
 #' @return Logical vector; \code{TRUE} for all observations in windows
 #'   that exceed the daily cap.
 #' @noRd
 qc_p_daily_cap <- function(value,
-                           max_daily_mm  = 300,
+                           max_daily_mm  = 350,
                            steps_per_day = 96L) {
   n    <- length(value)
   flag <- logical(n)
@@ -732,48 +760,35 @@ qc_p_dry_run <- function(value, wet_period_mask, dry_run_min_steps = 12L) {
 
 #' Detect tipping-bucket counter resets and overflows (P = 5)
 #'
-#' A counter overflow causes a sudden isolated spike — a large positive
-#' increment immediately followed by a return to typical low values. This is
-#' distinct from a genuine rain event in that the spike is not preceded by
-#' rising increments and is followed by an abrupt return. Detection mirrors
-#' the absolute spike approach: a value that exceeds the median by
-#' \code{reset_spike_k} MADs and is followed within
-#' \code{reset_return_window} steps by a value at or below the median is
-#' flagged, provided it is at least \code{min_reset_mm}. A short cloudburst can
-#' look the same, so the flag is Suspect and the value is kept.
+#' A counter reset or overflow gives one deep reading with almost no rain either
+#' side. A cloudburst of the same depth builds up and tails off, so the readings
+#' beside it hold rain. A reading is marked where it is at least `min_reset_mm` and
+#' none of the `reset_window` readings either side is more than `reset_max_beside`
+#' of it. A very short cloudburst can still look the same, so the flag is Suspect
+#' and the value is kept.
 #'
 #' @param value Numeric vector of 15-min rainfall increments (mm),
 #'   ordered by time.
-#' @param reset_spike_k Numeric. MAD multiplier for the spike threshold.
-#'   Default 10.
-#' @param reset_return_window Integer. Steps within which a return to
-#'   normal must be observed. Default 2.
 #' @param min_reset_mm Numeric (mm). Smallest increment to flag. Default 25.
+#' @param reset_window Integer. Readings looked at on each side. Default 2 (half an
+#'   hour). At least one after it must be present.
+#' @param reset_max_beside Numeric. The most rain a reading beside it may hold, as a
+#'   fraction of it. Default 0.1.
 #' @return Logical vector; \code{TRUE} at the overflow timestep.
 #' @noRd
 qc_p_reset <- function(value,
-                       reset_spike_k       = 10,
-                       reset_return_window = 2L,
-                       min_reset_mm        = 25) {
+                       min_reset_mm     = 25,
+                       reset_window     = 2L,
+                       reset_max_beside = 0.1) {
   n    <- length(value)
   flag <- logical(n)
-  if (n < 3L) return(flag)
+  side <- seq_len(as.integer(reset_window))
 
-  dv_mad <- mad(value, constant = 1, na.rm = TRUE)
-  if (is.na(dv_mad)) return(flag)
-
-  dv_med    <- median(value, na.rm = TRUE)
-  threshold <- dv_med + reset_spike_k * dv_mad
-
-  # Most 15-min steps are dry, so the MAD is usually zero and the minimum depth
-  # decides
-  spikes <- which(!is.na(value) & value > threshold & value >= min_reset_mm)
-  for (s in spikes) {
-    idx_end <- min(s + as.integer(reset_return_window), n)
-    if (idx_end > s &&
-          any(value[(s + 1L):idx_end] <= dv_med + dv_mad, na.rm = TRUE)) {
-      flag[s] <- TRUE
-    }
+  for (i in which(value >= min_reset_mm)) {
+    after  <- value[(i + side)[i + side <= n]]
+    beside <- c(value[(i - side)[i - side >= 1L]], after)
+    flag[i] <- !all(is.na(after)) &&
+      all(beside <= reset_max_beside * value[i], na.rm = TRUE)
   }
   flag
 }
@@ -844,18 +859,18 @@ qc_p_temporal_consistency <- function(value, neighbours,
 #' @param max_daily_mm Forwarded to \code{qc_p_daily_cap()}.
 #' @param steps_per_day Forwarded to \code{qc_p_daily_cap()}. \code{NULL} (default)
 #'   works it out from \code{step_secs}.
-#' @param reset_spike_k,reset_return_window,min_reset_mm Forwarded to
+#' @param min_reset_mm,reset_window,reset_max_beside Forwarded to
 #'   \code{qc_p_reset()}.
 #' @return Integer vector of P-digit codes (0–5), one per observation.
 #' @noRd
 apply_p_code <- function(value,
                          step_secs           = 900,
-                         max_intensity_15min = 50,
-                         max_daily_mm        = 300,
+                         max_intensity_15min = 60,
+                         max_daily_mm        = 350,
                          steps_per_day       = NULL,
-                         reset_spike_k       = 10,
-                         reset_return_window = 2L,
-                         min_reset_mm        = 25) {
+                         min_reset_mm        = 25,
+                         reset_window        = 2L,
+                         reset_max_beside    = 0.1) {
   if (is.null(steps_per_day)) steps_per_day <- max(1L, as.integer(round(86400 / step_secs)))
 
   none <- logical(length(value))
@@ -863,7 +878,7 @@ apply_p_code <- function(value,
   neg  <- qc_p_negative(value)
   int  <- if (fine) qc_p_intensity(value, max_intensity_15min) else none
   cap  <- qc_p_daily_cap(value, max_daily_mm, steps_per_day)
-  rst  <- if (fine) qc_p_reset(value, reset_spike_k, reset_return_window, min_reset_mm) else none
+  rst  <- if (fine) qc_p_reset(value, min_reset_mm, reset_window, reset_max_beside) else none
 
   p        <- integer(length(value))
   p[cap]   <- 3L
@@ -899,11 +914,11 @@ p_to_qc_flag <- function(p) {
 #' Priority rules applied (highest priority overwrites lower):
 #' \enumerate{
 #'   \item Code 8 — relative spike + spike (combined, highest priority)
-#'   \item Code 9 — drop + negative or truncated low (combined)
+#'   \item Code 9 — dropout + truncated low (combined)
 #'   \item Code 1 — negative value
 #'   \item Code 2 — relative spike
 #'   \item Code 3 — spike
-#'   \item Code 4 — drop
+#'   \item Code 4 — dropout
 #'   \item Code 6/7 — truncated low / high
 #'   \item Code 5 — fluctuation (lowest priority; recurrent and lower severity)
 #' }
@@ -919,8 +934,7 @@ p_to_qc_flag <- function(p) {
 #' @param min_baseline Numeric. Forwarded to `qc_relative_spike()`.
 #' @param min_spike_change_flow,min_spike_ratio,spike_return_window Forwarded to
 #'   `qc_spike()`.
-#' @param drop_ratio Numeric. Forwarded to `qc_drop()`.
-#' @param min_flow_for_drop Numeric. Forwarded to `qc_drop()`.
+#' @param drop_ratio,min_flow_for_drop,drop_return_window Forwarded to `qc_drop()`.
 #' @param fluctuation_window Integer. Forwarded to `qc_fluctuation()`.
 #' @param fluctuation_min_reversals Integer. Forwarded to `qc_fluctuation()`.
 #' @param fluctuation_min_swing Numeric. Forwarded to `qc_fluctuation()`.
@@ -937,8 +951,9 @@ apply_y_digit <- function(value,
                           min_spike_change_flow     = 0.05,
                           min_spike_ratio           = 0.5,
                           spike_return_window       = 4L,
-                          drop_ratio                = 0.9,
-                          min_flow_for_drop         = 1.0,
+                          drop_ratio                = 0.8,
+                          min_flow_for_drop         = 0.1,
+                          drop_return_window        = 192L,
                           fluctuation_window        = 8L,
                           fluctuation_min_reversals = 4L,
                           fluctuation_min_swing     = 0.05,
@@ -949,7 +964,7 @@ apply_y_digit <- function(value,
   neg <- !allow_negative & qc_negative(value)
   rsp <- qc_relative_spike(value, relative_spike_ratio, min_baseline)
   spk <- qc_spike(value, min_spike_change_flow, min_spike_ratio, spike_return_window)
-  drp <- qc_drop(value, drop_ratio, min_flow_for_drop)
+  drp <- qc_drop(value, drop_ratio, min_flow_for_drop, drop_return_window)
   flu <- qc_fluctuation(value, fluctuation_window, fluctuation_min_reversals,
                         fluctuation_min_swing)
   trl <- qc_truncation_low(value, truncation_min_run, truncation_low_quantile)
@@ -957,7 +972,7 @@ apply_y_digit <- function(value,
 
   # Combined codes
   code8 <- rsp & spk           # a ten-fold rise AND a return
-  code9 <- drp & (neg | trl)  # drop AND (negative OR truncated low)
+  code9 <- drp & trl          # dropout AND truncated low
 
   # Assign in ascending priority order; later assignments overwrite earlier
   y           <- integer(length(value))
@@ -981,8 +996,8 @@ apply_y_digit <- function(value,
 #'
 #' \describe{
 #'   \item{1 — Good}{Y = 0 (no anomaly detected)}
-#'   \item{3 — Suspect}{Y = 2, 3, 4, 5, 6, 7}
-#'   \item{4 — Rejected}{Y = 1, 8, 9}
+#'   \item{3 — Suspect}{Y = 2, 3, 4, 5, 6, 7, 9}
+#'   \item{4 — Rejected}{Y = 1, 8}
 #' }
 #'
 #' Estimated (flag 2) is not assigned by the automated checks; it is
@@ -994,8 +1009,8 @@ apply_y_digit <- function(value,
 y_to_qc_flag <- function(y) {
   flag <- integer(length(y))
   flag[y == 0L]              <- 1L  # Good
-  flag[y %in% c(2L:7L)]     <- 3L  # Suspect
-  flag[y %in% c(1L, 8L, 9L)] <- 4L  # Rejected
+  flag[y %in% c(2L:7L, 9L)] <- 3L  # Suspect
+  flag[y %in% c(1L, 8L)]    <- 4L  # Rejected
   flag
 }
 
@@ -1365,9 +1380,9 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'     15-min grid and snapped to the nearest slot. Also used for manually
 #'     corrected or gap-filled values.}
 #'   \item{3 — Suspect}{Anomaly detected but value may still be physically
-#'     plausible. Y-digit codes 2–7.}
+#'     plausible. Y-digit codes 2–7 and 9.}
 #'   \item{4 — Rejected}{Value is almost certainly erroneous. Y-digit codes
-#'     1 (negative), 8 (ten-fold rise + spike), or 9 (drop + neg/trunc_low).}
+#'     1 (negative) or 8 (ten-fold rise + spike).}
 #' }
 #'
 #' A missing reading (`NA`) has no flag and no anomaly code: it was not checked, so
@@ -1382,8 +1397,9 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' the EA Hydrology API, for the water years starting 2021 (a drought) and 2023 (a
 #' wet one). Those for spikes and for the level's rate of change were set the same
 #' month on 40 more level and 40 more flow gauges, for the water years starting 2019
-#' and 2023. `DATA_CHECKS.md` in the repository has the results, and what the checks
-#' miss.
+#' and 2023. Those for flow dropouts were set on both samples, and those for rain
+#' depths and gauge resets on known cloudburst days. `DATA_CHECKS.md` in the
+#' repository has the results, and what the checks miss.
 #'
 #' The level and flow limits count readings, not hours, and suit 15-minute data. Set
 #' `flatline_min_run`, `truncation_min_run` and the limits per step yourself for
@@ -1422,10 +1438,13 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   up or down, to be a spike. Default 0.05.
 #' @param min_spike_ratio Numeric. A flow must also jump by more than this fraction
 #'   of the flow before it. Default 0.5.
-#' @param drop_ratio Numeric (0–1). Fractional single-step decrease required
-#'   to flag a drop. Default 0.9.
-#' @param min_flow_for_drop Numeric (m3/s). Minimum preceding value for drop
-#'   check to fire. Default 1.0.
+#' @param drop_ratio Numeric (0–1). A flow must fall by at least this fraction in
+#'   one step to be a dropout. Default 0.8.
+#' @param min_flow_for_drop Numeric (m3/s). The flow before a dropout must be more
+#'   than this. Default 0.1.
+#' @param drop_return_window Integer. Readings within which the flow must come back,
+#'   suddenly, to be a dropout. All the low readings are flagged. Default 192 (48
+#'   hours).
 #' @param fluctuation_window Integer. Rolling window size (timesteps) for
 #'   fluctuation detection. Default 8 (two hours).
 #' @param fluctuation_min_reversals Integer. Minimum direction reversals in
@@ -1453,18 +1472,18 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' @param shift_max_range Numeric. How far the level may range on each side of the
 #'   step, as a fraction of it. Default 0.5.
 #' @param max_intensity_15min Numeric. Credible maximum rainfall intensity
-#'   (mm per 15 minutes). Default 50. Not applied to hourly or daily rain.
+#'   (mm per 15 minutes). Default 60, just over the UK record. Not applied to hourly or daily rain.
 #' @param max_daily_mm Numeric. Credible maximum 24-hour rainfall total (mm).
-#'   Default 300.
+#'   Default 350, just over the UK record.
 #' @param steps_per_day Integer or `NULL`. Timesteps per 24 hours, for the daily
 #'   rainfall limit. `NULL` (default) works it out from the series: 96 for 15-minute
 #'   rain, 1 for daily.
-#' @param reset_spike_k Numeric. MAD multiplier for the gauge-reset spike
-#'   threshold. Default 10.
-#' @param reset_return_window Integer. Steps within which a return to normal
-#'   marks a gauge reset. Default 2.
 #' @param min_reset_mm Numeric (mm per 15 minutes). Smallest rainfall the
 #'   gauge-reset check flags. Default 25. Not applied to hourly or daily rain.
+#' @param reset_window Integer. Readings on each side that must hold almost no rain
+#'   for a deep one to be a gauge reset. Default 2 (half an hour).
+#' @param reset_max_beside Numeric (0–1). The most rain each of those may hold, as a
+#'   fraction of the deep one. Default 0.1.
 #' @param use_supplier_flag Logical. If `TRUE` (default), a reading whose
 #'   `supplier_flag` is `"Suspect"` or `"Estimated"` gets at least that flag. Set
 #'   `FALSE` to go by the checks alone.
@@ -1521,8 +1540,9 @@ promote_to_silver <- function(bronze_data,
                               min_baseline              = 0.1,
                               min_spike_change_flow     = 0.05,
                               min_spike_ratio           = 0.5,
-                              drop_ratio                = 0.9,
-                              min_flow_for_drop         = 1.0,
+                              drop_ratio                = 0.8,
+                              min_flow_for_drop         = 0.1,
+                              drop_return_window        = 192L,
                               fluctuation_window        = 8L,
                               fluctuation_min_reversals = 4L,
                               fluctuation_min_swing     = 0.05,
@@ -1540,12 +1560,12 @@ promote_to_silver <- function(bronze_data,
                               shift_threshold           = 0.1,
                               shift_max_range           = 0.5,
                               # --- Rainfall (P) parameters ---
-                              max_intensity_15min       = 50,
-                              max_daily_mm              = 300,
+                              max_intensity_15min       = 60,
+                              max_daily_mm              = 350,
                               steps_per_day             = NULL,
-                              reset_spike_k             = 10,
-                              reset_return_window       = 2L,
                               min_reset_mm              = 25,
+                              reset_window              = 2L,
+                              reset_max_beside          = 0.1,
                               # --- Pipeline options ---
                               use_supplier_flag         = TRUE,
                               write_output              = TRUE,
@@ -1638,6 +1658,7 @@ promote_to_silver <- function(bronze_data,
           spike_return_window       = spike_return_window,
           drop_ratio                = drop_ratio,
           min_flow_for_drop         = min_flow_for_drop,
+          drop_return_window        = drop_return_window,
           fluctuation_window        = fluctuation_window,
           fluctuation_min_reversals = fluctuation_min_reversals,
           fluctuation_min_swing     = fluctuation_min_swing,
@@ -1682,9 +1703,9 @@ promote_to_silver <- function(bronze_data,
           max_intensity_15min = max_intensity_15min,
           max_daily_mm        = max_daily_mm,
           steps_per_day       = steps_per_day,
-          reset_spike_k       = reset_spike_k,
-          reset_return_window = reset_return_window,
-          min_reset_mm        = min_reset_mm
+          min_reset_mm        = min_reset_mm,
+          reset_window        = reset_window,
+          reset_max_beside    = reset_max_beside
         )
       })
     }, by = .series]

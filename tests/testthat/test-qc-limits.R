@@ -63,13 +63,13 @@ test_that("daily and hourly rain are held to limits for their own step", {
   expect_true(all(promoted(day, "P", at(60, 86400), period = "daily")$qc_flag == 1L))
   # 5 mm on each of 200 days is 480 mm in 96 days, and only 5 mm in any one
   expect_true(all(promoted(rep(5, 200), "P", at(200, 86400), period = "daily")$qc_flag == 1L))
-  expect_equal(which(promoted(replace(day, 40, 301), "P", at(60, 86400),
+  expect_equal(which(promoted(replace(day, 40, 351), "P", at(60, 86400),
                               period = "daily")$qc_flag == 3L), 40L)
   # With no period stored, the spacing says it is daily
   expect_true(all(promoted(day, "P", at(60, 86400), period = NA)$qc_flag == 1L))
-  # 13 mm an hour is 312 mm in 24 hours; 12 mm is 288
-  expect_true(all(promoted(rep(13, 48), "P", at(48, 3600), period = "hourly")$qc_flag == 3L))
-  expect_true(all(promoted(rep(12, 48), "P", at(48, 3600), period = "hourly")$qc_flag == 1L))
+  # 15 mm an hour is 360 mm in 24 hours; 14 mm is 336
+  expect_true(all(promoted(rep(15, 48), "P", at(48, 3600), period = "hourly")$qc_flag == 3L))
+  expect_true(all(promoted(rep(14, 48), "P", at(48, 3600), period = "hourly")$qc_flag == 1L))
 })
 
 test_that("readings either side of a gap are not compared", {
@@ -101,7 +101,7 @@ test_that("the supplier's own doubts lower a flag and never raise it", {
   flag[c(1, 2, 3, 4, 5)] <- c("Suspect", "Estimated", "Unchecked", NA, "Estimated")
   out <- promoted(v, "Q", flag = flag)
   expect_equal(out$qc_flag[1:6], c(3L, 2L, 1L, 1L, 4L, 1L))
-  expect_equal(out$qc_y_code[1:5], c(0L, 0L, 0L, 0L, 9L))   # 9: a drop to a negative flow
+  expect_equal(out$qc_y_code[1:5], c(0L, 0L, 0L, 0L, 1L))   # 1: a negative flow
   expect_equal(out$qc_value[1L], v[1L])
   off <- promoted(v, "Q", flag = flag, use_supplier_flag = FALSE)
   expect_equal(off$qc_flag[1:5], c(1L, 1L, 1L, 1L, 4L))

@@ -1,3 +1,20 @@
+# reach.io 0.9.0
+
+Flow and rain checks set on real Environment Agency records. `DATA_CHECKS.md` has the results and what
+the checks miss.
+
+* The flow drop check finds dropouts: a fall of 80% or more that jumps back within 48 hours. It marks
+  every low reading, not just the first, on flows over 0.1 m³/s, not 1. It leaves tides alone where the
+  flow turns negative within a day. `drop_ratio` is now 0.8 and `min_flow_for_drop` 0.1, and
+  `drop_return_window` is new.
+* A dropout that is also a flat run (code 9) is Suspect, not Rejected. Negative flows are still Rejected.
+* The rain limits are 60 mm in 15 minutes and 350 mm in 24 hours, just over the UK records. They were 50
+  and 300.
+* A gauge reset is 25 mm or more with almost no rain in the half hour either side. The old check marked
+  real cloudbursts that stopped quickly. `promote_to_silver()` takes `reset_window` and
+  `reset_max_beside`; `reset_spike_k` and `reset_return_window` are gone.
+* Silver files made earlier keep their old flags. Promote the Bronze data again to change them.
+
 # reach.io 0.8.0
 
 * `read_hyrad()` reads the catchment average rain or evaporation HYRAD exports, in either of its layouts,
