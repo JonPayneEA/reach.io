@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -214,9 +214,12 @@ unless you ask for them (section 4.1).</p>
 gets at least that flag here. Set <code>use_supplier_flag = FALSE</code>
 to go by the checks alone. A missing reading has no flag, because there
 was nothing to check.</p>
-<p>The level and flow limits suit 15-minute data.
-<code>DATA_CHECKS.md</code> shows how they behave on 140 real gauges,
-and what they miss.</p>
+<p>The tables below give the level and flow limits for 15-minute data.
+Hourly and daily series have their own, chosen from the step:
+<code><a href="../reference/promote_to_silver.html">?promote_to_silver</a></code> lists them. Daily data hide most short
+faults, so check 15-minute data where there are any.
+<code>DATA_CHECKS.md</code> shows how the limits behave on 140 real
+gauges, and what they miss.</p>
 <div class="section level3">
 <h3 id="flow-q-y-digit-codes">2.1 Flow (Q) — Y-digit codes<a class="anchor" aria-label="anchor" href="#flow-q-y-digit-codes"></a>
 </h3>

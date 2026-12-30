@@ -13,28 +13,29 @@ promote_to_silver(
   bronze_data,
   output_dir,
   category = "hydrometric",
-  spike_return_window = 4L,
+  spike_return_window = NULL,
+  upward_spikes = NULL,
   allow_negative = FALSE,
-  relative_spike_ratio = 10,
+  relative_spike_ratio = NULL,
   min_baseline = 0.1,
   min_spike_change_flow = 0.05,
   min_spike_ratio = 0.5,
   drop_ratio = 0.8,
   min_flow_for_drop = 0.1,
-  drop_return_window = 192L,
+  drop_return_window = NULL,
   fluctuation_window = 8L,
   fluctuation_min_reversals = 4L,
-  fluctuation_min_swing = 0.05,
-  truncation_min_run = 96L,
+  fluctuation_min_swing = NULL,
+  truncation_min_run = NULL,
   truncation_low_quantile = 0.1,
   truncation_high_quantile = 0.9,
   min_datum = -Inf,
   max_credible = Inf,
   min_spike_change_m = 0.1,
-  max_rise_per_step = 1,
-  max_fall_per_step = 1,
-  flatline_min_run = 96L,
-  shift_window = 24L,
+  max_rise_per_step = NULL,
+  max_fall_per_step = NULL,
+  flatline_min_run = NULL,
+  shift_window = NULL,
   shift_threshold = 0.1,
   shift_max_range = 0.5,
   max_intensity_15min = 60,
@@ -70,7 +71,14 @@ promote_to_silver(
 - spike_return_window:
 
   Integer. Readings within which a flow or level must be back where it
-  started to be a spike. Default 4 (one hour).
+  started to be a spike. `NULL` (default) goes by the step: 4 for
+  15-minute data, 1 for hourly and daily.
+
+- upward_spikes:
+
+  Logical. `FALSE` marks downward spikes only. `NULL` (default) goes by
+  the step: `FALSE` for daily data, where a short flood looks like a
+  spike.
 
 - allow_negative:
 
@@ -80,8 +88,9 @@ promote_to_silver(
 
 - relative_spike_ratio:
 
-  Numeric. Ten-fold increase threshold for relative spike detection.
-  Default 10.
+  Numeric. A flow that rises to this many times the one before is a
+  relative spike. `NULL` (default) goes by the step: 10, and off for
+  daily.
 
 - min_baseline:
 
@@ -111,8 +120,8 @@ promote_to_silver(
 - drop_return_window:
 
   Integer. Readings within which the flow must come back, suddenly, to
-  be a dropout. All the low readings are flagged. Default 192 (48
-  hours).
+  be a dropout. All the low readings are flagged. `NULL` (default) is 48
+  hours of readings: 192, 48 or 2.
 
 - fluctuation_window:
 
@@ -127,12 +136,14 @@ promote_to_silver(
 - fluctuation_min_swing:
 
   Numeric. Smallest change that counts towards a fluctuation, as a
-  fraction of the flow. Default 0.05.
+  fraction of the flow. `NULL` (default) goes by the step: 0.05 for
+  15-minute data, 0.2 for hourly, and off for daily.
 
 - truncation_min_run:
 
   Integer. Minimum consecutive identical values to flag a truncation.
-  Default 96 (24 hours). Zero is never flagged.
+  Zero is never flagged. `NULL` (default) goes by the step: 96 (24
+  hours) for 15-minute data, 48 (two days) for hourly, 10 for daily.
 
 - truncation_low_quantile:
 
@@ -155,17 +166,18 @@ promote_to_silver(
 - max_rise_per_step, max_fall_per_step:
 
   Numeric. Maximum credible rise and fall per timestep for the level
-  rate-of-change check. Default 1.
+  rate-of-change check. `NULL` (default) goes by the step: 1, 2 or 3.
 
 - flatline_min_run:
 
   Integer. Minimum run length of identical level values to flag as a
-  flatline. Default 96 (24 hours).
+  flatline. `NULL` (default) goes by the step, as for
+  `truncation_min_run`.
 
 - shift_window:
 
   Integer. Readings the datum-shift check looks at on each side of a
-  step. Default 24.
+  step. `NULL` (default) goes by the step: 24, 24 or 10.
 
 - shift_threshold:
 
@@ -331,9 +343,29 @@ flow dropouts were set on both samples, and those for rain depths and
 gauge resets on known cloudburst days. `DATA_CHECKS.md` in the
 repository has the results, and what the checks miss.
 
-The level and flow limits count readings, not hours, and suit 15-minute
-data. Set `flatline_min_run`, `truncation_min_run` and the limits per
-step yourself for hourly or daily series.
+## Limits for each step
+
+Some flow and level limits go with the step of the series, 15 minutes,
+an hour or a day. Their arguments are `NULL` by default, which takes the
+limit below; a value of your own is used at every step.
+
+|                                          |           |        |         |
+|------------------------------------------|-----------|--------|---------|
+| Argument                                 | 15-minute | Hourly | Daily   |
+| `spike_return_window`                    | 4         | 1      | 1       |
+| `upward_spikes`                          | `TRUE`    | `TRUE` | `FALSE` |
+| `relative_spike_ratio`                   | 10        | 10     | off     |
+| `drop_return_window`                     | 192       | 48     | 2       |
+| `fluctuation_min_swing`                  | 0.05      | 0.2    | off     |
+| `truncation_min_run`, `flatline_min_run` | 96        | 48     | 10      |
+| `max_rise_per_step`, `max_fall_per_step` | 1         | 2      | 3       |
+| `shift_window`                           | 24        | 24     | 10      |
+
+A step under 45 minutes takes the 15-minute limits, one under 12 hours
+the hourly ones, and any longer the daily ones. The hourly and daily
+limits were set in December 2026 on the same gauges' 15-minute records,
+sampled or averaged. Daily data hide most faults that last under a day,
+so check 15-minute data where there are any.
 
 ## What a flag does
 

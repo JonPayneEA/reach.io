@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,16 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.10.0" id="reachio-0100">reach.io 0.10.0<a class="anchor" aria-label="anchor" href="#reachio-0100"></a></h2>
+<p>Hourly and daily flow and level have quality limits of their own. <code>DATA_CHECKS.md</code> has the results.</p>
+<ul><li>
+<code><a href="../reference/promote_to_silver.html">promote_to_silver()</a></code> picks the limits from the step of each series. The limits for 15-minute data have not changed. On daily flow they marked 21% of readings and 43% of the highest 1%; the daily ones mark 0.7% and 1.3%.</li>
+<li>The arguments that depend on the step are now <code>NULL</code> by default. A value of your own is used at every step, as before.</li>
+<li>
+<code>upward_spikes</code> is new. It is <code>FALSE</code> for daily data, where a short flood looks like a spike.</li>
+<li>Hourly and daily Silver files made earlier keep their old flags. Promote the Bronze data again to change them.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.9.0" id="reachio-090">reach.io 0.9.0<a class="anchor" aria-label="anchor" href="#reachio-090"></a></h2>
 <p>Flow and rain checks set on real Environment Agency records. <code>DATA_CHECKS.md</code> has the results and what the checks miss.</p>

@@ -17,7 +17,8 @@ checks flow, level and rain, removes duplicates, carries over the EA’s
 own flags and counts gaps. What is left:
 
 - Unit normalisation, such as stage to flow by rating curve
-- Limits for hourly and daily level and flow
+- Try the hourly and daily limits on the EA’s own daily series and on
+  WISKI exports
 - The checks listed as planned below
 
 #### QC flag definitions (Silver schema)

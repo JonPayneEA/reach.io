@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,7 +92,8 @@
 <li>A Suspect (3) reading keeps its value in <code>qc_value</code>. A Rejected (4) one has <code>NA</code> there.</li>
 <li>
 <code><a href="reference/read_silver.html">read_silver()</a></code> returns only Good (1) readings by default. Use <code>min_quality = 3L</code> to add Estimated and Suspect, or <code>NULL</code> for every row, with the readings as received in <code>raw_value</code>.</li>
-</ul><p>A spike alone gives Suspect. Only a flow that rises ten-fold and is also a spike (Y=8) is Rejected.</p>
+</ul><p>The limits in sections 3 and 4 are for 15-minute data. Hourly and daily series have their own, listed below under <em>Hourly and daily flow and level</em>.</p>
+<p>A spike alone gives Suspect. Only a flow that rises ten-fold and is also a spike (Y=8) is Rejected.</p>
 <hr></div>
 <div class="section level2">
 <h2 id="id_3-flow-qc-checks--y-digit-uk-flow15">3. Flow QC Checks — Y-digit (UK-Flow15)<a class="anchor" aria-label="anchor" href="#id_3-flow-qc-checks--y-digit-uk-flow15"></a></h2>
@@ -266,7 +267,6 @@
 <p><strong>Known limits.</strong></p>
 <ul><li>11 of the 59 flow gauge-years still have over 5% marked. Some are noisy gauges. Others are small streams whose flow, held to three decimals, does stand still for days in dry weather.</li>
 <li>A datum shift during a flood is missed.</li>
-<li>The level and flow limits count readings, so they suit 15-minute data. Set your own for hourly or daily series.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="spikes-and-level-steps-060">Spikes and level steps (0.6.0)<a class="anchor" aria-label="anchor" href="#spikes-and-level-steps-060"></a></h3>
@@ -394,6 +394,122 @@
 <li>So is a fall of less than 80% that lasts over an hour.</li>
 <li>So is one that comes back gradually. At Rectory the flow falls to almost nothing for hours and then climbs back, probably because of a sluice or mill upstream.</li>
 </ul><p>A dropout that is also a flat run (Y=9) is Suspect. It was Rejected before, when only its first reading was marked. A negative flow is still Rejected.</p>
+</div>
+<div class="section level3">
+<h3 id="hourly-and-daily-flow-and-level-0100">Hourly and daily flow and level (0.10.0)<a class="anchor" aria-label="anchor" href="#hourly-and-daily-flow-and-level-0100"></a></h3>
+<p>The limits above are for 15-minute data. Hourly and daily series have their own, chosen from the step:</p>
+<table class="table"><colgroup><col width="25%"><col width="25%"><col width="25%"><col width="25%"></colgroup><thead><tr><th>Check</th>
+<th>15-minute</th>
+<th>Hourly</th>
+<th>Daily</th>
+</tr></thead><tbody><tr><td>Spike (Y=3, H=2)</td>
+<td>back within 4 readings</td>
+<td>back at the next reading</td>
+<td>downward only, back the next day</td>
+</tr><tr><td>Ten-fold rise (Y=2)</td>
+<td>on</td>
+<td>on</td>
+<td>off</td>
+</tr><tr><td>Dropout (Y=4)</td>
+<td>up to 48 hours</td>
+<td>up to 48 hours</td>
+<td>up to 2 days</td>
+</tr><tr><td>Fluctuation (Y=5)</td>
+<td>5% swings</td>
+<td>20% swings</td>
+<td>off</td>
+</tr><tr><td>Flat or truncated run (Y=6, Y=7, H=4)</td>
+<td>96 readings</td>
+<td>48 readings</td>
+<td>10 readings</td>
+</tr><tr><td>Rate of change (H=3)</td>
+<td>1 m a step</td>
+<td>2 m a step</td>
+<td>3 m a step</td>
+</tr><tr><td>Datum shift (H=5)</td>
+<td>24 readings each side</td>
+<td>24 readings each side</td>
+<td>10 readings each side</td>
+</tr></tbody></table><p>A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly ones, and any longer the daily ones. A limit given to <code><a href="reference/promote_to_silver.html">promote_to_silver()</a></code> is used at every step.</p>
+<p>They were set in December 2026 on both sets of gauges above, 131 gauge-years each of flow and level. <strong>The hourly and daily series were made from the 15-minute records</strong>: the reading on the hour, the hourly mean, and the mean from 09:00 to 09:00. The EA’s own daily series, and WISKI’s exports, are not tested yet.</p>
+<p>Share of a gauge-year’s readings marked, on average, leaving out the EA’s own flags:</p>
+<table class="table"><thead><tr><th></th>
+<th>All, before</th>
+<th>All, now</th>
+<th>Highest 1%, before</th>
+<th>Highest 1%, now</th>
+</tr></thead><tbody><tr><td>Daily flow</td>
+<td>20.9%</td>
+<td>0.7%</td>
+<td>43%</td>
+<td>1.3%</td>
+</tr><tr><td>Daily level</td>
+<td>0.9%</td>
+<td>0.7%</td>
+<td>13%</td>
+<td>0.2%</td>
+</tr><tr><td>Hourly flow, on the hour</td>
+<td>2.6%</td>
+<td>1.3%</td>
+<td>3.1%</td>
+<td>3.5%</td>
+</tr><tr><td>Hourly level, on the hour</td>
+<td>0.5%</td>
+<td>0.5%</td>
+<td>0.9%</td>
+<td>0.2%</td>
+</tr><tr><td>Hourly mean flow</td>
+<td>1.5%</td>
+<td>1.2%</td>
+<td>2.5%</td>
+<td>3.3%</td>
+</tr><tr><td>Hourly mean level</td>
+<td>0.5%</td>
+<td>0.5%</td>
+<td>0.9%</td>
+<td>0%</td>
+</tr></tbody></table><p>The two sets of gauges agree. The highest hourly flows still marked are mostly records stuck at a maximum.</p>
+<p><strong>Why so different for daily.</strong> A daily flow often changes by 5% and turns round, so the fluctuation check marked normal days. A flood that lasts a day looks like a spike, and a ten-fold rise in a day is a flood.</p>
+<p><strong>Tested with planted faults.</strong> 400 of each:</p>
+<table class="table"><colgroup><col width="33%"><col width="33%"><col width="33%"></colgroup><thead><tr><th>Planted fault</th>
+<th>Hourly, on the hour</th>
+<th>Daily</th>
+</tr></thead><tbody><tr><td>Level spike, one reading, 0.25 m down</td>
+<td>82%</td>
+<td>49%</td>
+</tr><tr><td>Level spike, one reading, 0.5 m down</td>
+<td>88%</td>
+<td>71%</td>
+</tr><tr><td>Level spike, one reading, 0.5 m up</td>
+<td>91%</td>
+<td>0%</td>
+</tr><tr><td>Flow, one reading, down to 0.4 times</td>
+<td>78%</td>
+<td>32%</td>
+</tr><tr><td>Flow dropout to zero, within the time allowed</td>
+<td>96 to 100%</td>
+<td>90 to 95%</td>
+</tr><tr><td>Flow dropout to 15%, within the time allowed</td>
+<td>75 to 94%</td>
+<td>73 to 78%</td>
+</tr><tr><td>Flow dropout, longer</td>
+<td>0 to 1%</td>
+<td>0 to 1%</td>
+</tr><tr><td>Level step of 0.3 m</td>
+<td>72%</td>
+<td>44%</td>
+</tr><tr><td>Level step of 1 m</td>
+<td>91%</td>
+<td>76%</td>
+</tr><tr><td>Flow alternating 20% either way</td>
+<td>100%</td>
+<td>not looked for</td>
+</tr></tbody></table><p><strong>Known limits.</strong></p>
+<ul><li>Daily data hide most faults that last under a day. Where there are 15-minute data, check those first and average the good ones.</li>
+<li>An upward spike in daily data is never marked.</li>
+<li>An hourly spike of two readings or more is missed. Short floods on small streams are still marked now and then.</li>
+<li>The dropout check is off within 96 readings of a negative flow, which is four days of hourly data and over three months of daily.</li>
+</ul><p>Every limit tried, and the script, are in <code>data-raw/qc_limits_by_step/</code>.</p>
 </div>
 <div class="section level3">
 <h3 id="rain-depths-and-gauge-resets-090">Rain depths and gauge resets (0.9.0)<a class="anchor" aria-label="anchor" href="#rain-depths-and-gauge-resets-090"></a></h3>

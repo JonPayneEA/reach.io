@@ -123,8 +123,12 @@ gets at least that flag here. Set `use_supplier_flag = FALSE` to go by
 the checks alone. A missing reading has no flag, because there was
 nothing to check.
 
-The level and flow limits suit 15-minute data. `DATA_CHECKS.md` shows
-how they behave on 140 real gauges, and what they miss.
+The tables below give the level and flow limits for 15-minute data.
+Hourly and daily series have their own, chosen from the step:
+[`?promote_to_silver`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)
+lists them. Daily data hide most short faults, so check 15-minute data
+where there are any. `DATA_CHECKS.md` shows how the limits behave on 140
+real gauges, and what they miss.
 
 ### 2.1 Flow (Q) — Y-digit codes
 

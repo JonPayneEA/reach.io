@@ -48,6 +48,10 @@ not block work**:
   add Estimated and Suspect, or `NULL` for every row, with the readings
   as received in `raw_value`.
 
+The limits in sections 3 and 4 are for 15-minute data. Hourly and daily
+series have their own, listed below under *Hourly and daily flow and
+level*.
+
 A spike alone gives Suspect. Only a flow that rises ten-fold and is also
 a spike (Y=8) is Rejected.
 
@@ -170,8 +174,6 @@ their true value had 99% of readings marked; at 2%, 4%.
   noisy gauges. Others are small streams whose flow, held to three
   decimals, does stand still for days in dry weather.
 - A datum shift during a flood is missed.
-- The level and flow limits count readings, so they suit 15-minute data.
-  Set your own for hourly or daily series.
 
 ### Spikes and level steps (0.6.0)
 
@@ -297,6 +299,78 @@ drop or spike check marks:
 A dropout that is also a flat run (Y=9) is Suspect. It was Rejected
 before, when only its first reading was marked. A negative flow is still
 Rejected.
+
+### Hourly and daily flow and level (0.10.0)
+
+The limits above are for 15-minute data. Hourly and daily series have
+their own, chosen from the step:
+
+| Check | 15-minute | Hourly | Daily |
+|----|----|----|----|
+| Spike (Y=3, H=2) | back within 4 readings | back at the next reading | downward only, back the next day |
+| Ten-fold rise (Y=2) | on | on | off |
+| Dropout (Y=4) | up to 48 hours | up to 48 hours | up to 2 days |
+| Fluctuation (Y=5) | 5% swings | 20% swings | off |
+| Flat or truncated run (Y=6, Y=7, H=4) | 96 readings | 48 readings | 10 readings |
+| Rate of change (H=3) | 1 m a step | 2 m a step | 3 m a step |
+| Datum shift (H=5) | 24 readings each side | 24 readings each side | 10 readings each side |
+
+A step under 45 minutes takes the 15-minute limits, one under 12 hours
+the hourly ones, and any longer the daily ones. A limit given to
+[`promote_to_silver()`](https://jonpaynea.github.io/reach.io/reference/promote_to_silver.md)
+is used at every step.
+
+They were set in December 2026 on both sets of gauges above, 131
+gauge-years each of flow and level. **The hourly and daily series were
+made from the 15-minute records**: the reading on the hour, the hourly
+mean, and the mean from 09:00 to 09:00. The EA’s own daily series, and
+WISKI’s exports, are not tested yet.
+
+Share of a gauge-year’s readings marked, on average, leaving out the
+EA’s own flags:
+
+|  | All, before | All, now | Highest 1%, before | Highest 1%, now |
+|----|----|----|----|----|
+| Daily flow | 20.9% | 0.7% | 43% | 1.3% |
+| Daily level | 0.9% | 0.7% | 13% | 0.2% |
+| Hourly flow, on the hour | 2.6% | 1.3% | 3.1% | 3.5% |
+| Hourly level, on the hour | 0.5% | 0.5% | 0.9% | 0.2% |
+| Hourly mean flow | 1.5% | 1.2% | 2.5% | 3.3% |
+| Hourly mean level | 0.5% | 0.5% | 0.9% | 0% |
+
+The two sets of gauges agree. The highest hourly flows still marked are
+mostly records stuck at a maximum.
+
+**Why so different for daily.** A daily flow often changes by 5% and
+turns round, so the fluctuation check marked normal days. A flood that
+lasts a day looks like a spike, and a ten-fold rise in a day is a flood.
+
+**Tested with planted faults.** 400 of each:
+
+| Planted fault | Hourly, on the hour | Daily |
+|----|----|----|
+| Level spike, one reading, 0.25 m down | 82% | 49% |
+| Level spike, one reading, 0.5 m down | 88% | 71% |
+| Level spike, one reading, 0.5 m up | 91% | 0% |
+| Flow, one reading, down to 0.4 times | 78% | 32% |
+| Flow dropout to zero, within the time allowed | 96 to 100% | 90 to 95% |
+| Flow dropout to 15%, within the time allowed | 75 to 94% | 73 to 78% |
+| Flow dropout, longer | 0 to 1% | 0 to 1% |
+| Level step of 0.3 m | 72% | 44% |
+| Level step of 1 m | 91% | 76% |
+| Flow alternating 20% either way | 100% | not looked for |
+
+**Known limits.**
+
+- Daily data hide most faults that last under a day. Where there are
+  15-minute data, check those first and average the good ones.
+- An upward spike in daily data is never marked.
+- An hourly spike of two readings or more is missed. Short floods on
+  small streams are still marked now and then.
+- The dropout check is off within 96 readings of a negative flow, which
+  is four days of hourly data and over three months of daily.
+
+Every limit tried, and the script, are in `data-raw/qc_limits_by_step/`.
 
 ### Rain depths and gauge resets (0.9.0)
 
