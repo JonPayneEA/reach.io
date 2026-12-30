@@ -111,22 +111,46 @@ test_that("qc_spike copes with short, constant and missing readings", {
 
 # ---- qc_drop ----------------------------------------------------------------
 
-test_that("qc_drop flags a near-complete collapse from high flow", {
-  v    <- c(10, 0.1)
-  flag <- qc_drop(v, drop_ratio = 0.9, min_flow_for_drop = 1.0)
-  expect_equal(flag, c(FALSE, TRUE))
+test_that("qc_drop marks every reading of a dropout, on a small stream too", {
+  # 20 readings at 0.4 m3/s, 21 at zero, then 0.4 again
+  v <- c(rep(0.4, 20), rep(0, 21), rep(0.4, 20))
+  expect_equal(which(qc_drop(v)), 21:41)
+  # One reading part of the way back does not hide it, and is not marked
+  v <- c(rep(1, 20), rep(0, 30), 0.4, rep(1, 20))
+  expect_equal(which(qc_drop(v)), 21:50)
+  # A missing reading inside the dropout stays missing
+  v <- c(rep(1, 20), 0, NA, 0, rep(1, 20))
+  expect_equal(which(qc_drop(v)), c(21L, 23L))
 })
 
-test_that("qc_drop does not flag a gradual decrease", {
-  v    <- c(10, 8)
-  flag <- qc_drop(v, drop_ratio = 0.9, min_flow_for_drop = 1.0)
-  expect_equal(flag, c(FALSE, FALSE))
+test_that("qc_drop marks a fall of exactly 80%, and no less", {
+  dip <- function(x) c(rep(1, 10), rep(x, 6), rep(1, 10))
+  expect_equal(which(qc_drop(dip(0.2))), 11:16)
+  expect_false(any(qc_drop(dip(0.21))))
+  # The flow before must be over 0.1 m3/s
+  expect_false(any(qc_drop(0.1 * dip(0))))
+  expect_equal(which(qc_drop(0.11 * dip(0))), 11:16)
 })
 
-test_that("qc_drop suppresses check when preceding value is below threshold", {
-  v    <- c(0.5, 0.0)
-  flag <- qc_drop(v, drop_ratio = 0.9, min_flow_for_drop = 1.0)
-  expect_equal(flag, c(FALSE, FALSE))
+test_that("qc_drop needs the flow back, suddenly, within 48 hours", {
+  hold <- function(n) c(rep(1, 20), rep(0, n), rep(1, 20))
+  # With 192 low readings, the flow is back 192 readings after the first of them
+  expect_equal(sum(qc_drop(hold(192))), 192L)
+  expect_false(any(qc_drop(hold(193))))
+  expect_equal(sum(qc_drop(hold(193), drop_return_window = 193L)), 193L)
+  # A sluice shuts and opens: the flow climbs back over an hour
+  expect_false(any(qc_drop(c(rep(1, 20), rep(0.01, 20), 0.25, 0.3, 0.4, 0.6, 0.8, rep(1, 20)))))
+  # It never comes back
+  expect_false(any(qc_drop(c(rep(1, 20), rep(0, 20)))))
+})
+
+test_that("qc_drop leaves out tides and the return from a bad spike", {
+  # The flow turns negative within a day of the fall, so it is a tide
+  tide <- c(rep(50, 20), 1, 1, rep(50, 40), -5, rep(50, 20))
+  expect_false(any(qc_drop(tide)))
+  expect_equal(which(qc_drop(abs(tide)))[1:2], 21:22)
+  # Good readings between two bad spikes: the usual flow is 1, not 40
+  expect_false(any(qc_drop(c(rep(1, 20), 40, rep(1, 10), 46, rep(1, 20)))))
 })
 
 test_that("qc_drop returns all FALSE for length-1 input", {
@@ -203,21 +227,30 @@ test_that("apply_y_digit returns 0 for a clean series", {
 })
 
 test_that("apply_y_digit assigns code 1 for negative values when allow_negative = FALSE", {
-  # The flow before is under min_flow_for_drop (1), so this is not also a drop
   v <- c(0.5, -1, 0.5)
   y <- apply_y_digit(v, allow_negative = FALSE)
   expect_equal(y[2L], 1L)
 })
 
-test_that("apply_y_digit assigns code 9 to a drop to a negative value", {
+test_that("a fall to a negative flow is a negative flow, and still Rejected", {
   y <- apply_y_digit(c(5, -1, 5), allow_negative = FALSE)
-  expect_equal(y[2L], 9L)
+  expect_equal(y[2L], 1L)
+  expect_equal(y_to_qc_flag(y[2L]), 4L)
 })
 
-test_that("apply_y_digit keeps an allowed negative value after a drop as a drop only", {
-  # 5 to -1 loses 120% of the flow, over the 90% that defines a drop (code 4)
+test_that("a long dropout on one value is code 9, and Suspect", {
+  # 100 readings at 0.01 m3/s is a dropout and a flat run in the lowest tenth
+  set.seed(1)
+  v <- c(1 + runif(900, 0, 0.1), rep(0.01, 100), 1 + runif(100, 0, 0.1))
+  y <- apply_y_digit(v)
+  expect_true(all(y[901:1000] == 9L))
+  expect_equal(unique(y_to_qc_flag(y[901:1000])), 3L)
+})
+
+test_that("apply_y_digit leaves an allowed negative flow alone", {
+  # The tide turned: not a dropout, however far the flow fell
   y <- apply_y_digit(c(5, -1, 5), allow_negative = TRUE)
-  expect_equal(y[2L], 4L)
+  expect_equal(y[2L], 0L)
 })
 
 test_that("apply_y_digit does not flag negative values when allow_negative = TRUE", {
@@ -254,7 +287,7 @@ test_that("y_to_qc_flag maps suspect codes to 3", {
 })
 
 test_that("y_to_qc_flag maps rejected codes to 4", {
-  expect_true(all(y_to_qc_flag(c(1L, 8L, 9L)) == 4L))
+  expect_true(all(y_to_qc_flag(c(1L, 8L)) == 4L))
 })
 
 test_that("y_to_qc_flag never returns 2 (Estimated is manual-only)", {
@@ -706,6 +739,13 @@ test_that("qc_p_intensity flags values exceeding the cap", {
   expect_equal(flag, c(FALSE, FALSE, TRUE))
 })
 
+test_that("the UK's record rain is under the default limits", {
+  # 56 mm in 15 minutes at Bolton in 1964; 341.4 mm in 24 hours at Honister in 2015
+  expect_equal(qc_p_intensity(c(56, 60, 60.2)), c(FALSE, FALSE, TRUE))
+  expect_false(any(qc_p_daily_cap(rep(341.4 / 96, 96))))
+  expect_true(all(qc_p_daily_cap(rep(351 / 96, 96))))
+})
+
 test_that("qc_p_intensity does not flag values at or below the cap", {
   expect_false(qc_p_intensity(50.0, max_intensity_15min = 50))
 })
@@ -742,7 +782,7 @@ test_that("qc_p_dry_run errors when mask length differs from value", {
 
 test_that("qc_p_reset flags a large isolated spike followed by return to normal", {
   v    <- c(rep(0.2, 30L), 55.0, 0.2, rep(0.2, 30L))
-  flag <- qc_p_reset(v, reset_spike_k = 5, reset_return_window = 2L)
+  flag <- qc_p_reset(v)
   expect_true(flag[31L])
   expect_true(all(!flag[1:30]))
 })
@@ -754,6 +794,18 @@ test_that("qc_p_reset works on a mostly dry series and keeps real rain", {
   expect_equal(which(qc_p_reset(c(dry, 25, dry))), 51L)
   # A 30 mm burst that tails off over three steps is a storm, not a reset
   expect_false(any(qc_p_reset(c(dry, 4, 30, 6, 2, 1, dry))))
+  # Nor is one that builds up and then stops dead
+  expect_false(any(qc_p_reset(c(dry, 1.8, 8, 41.8, 0, 3.2, dry))))
+})
+
+test_that("qc_p_reset allows a tenth of the depth either side, and finds one in rain", {
+  wet <- rep(2, 20)
+  expect_equal(which(qc_p_reset(c(wet, 30, wet))), 21L)
+  expect_equal(which(qc_p_reset(c(wet, 3, 30, wet))), 22L)
+  expect_false(any(qc_p_reset(c(wet, 3.1, 30, wet))))
+  # With nothing after it, there is no telling
+  expect_false(any(qc_p_reset(c(wet, 30))))
+  expect_false(any(qc_p_reset(c(wet, 30, NA, NA))))
 })
 
 test_that("a gauge reset is Suspect, and only a negative value is Rejected", {
@@ -762,8 +814,8 @@ test_that("a gauge reset is Suspect, and only a negative value is Rejected", {
 
 test_that("qc_p_reset does not flag all of a sustained high-rainfall block", {
   v    <- c(rep(0.2, 10L), rep(5.0, 20L), rep(0.2, 10L))
-  flag <- qc_p_reset(v, reset_spike_k = 5, reset_return_window = 2L)
-  expect_true(sum(flag) < 5L)
+  flag <- qc_p_reset(v, min_reset_mm = 5)
+  expect_false(any(flag))
 })
 
 test_that("qc_p_temporal_consistency flags rain when all neighbours show zero", {
