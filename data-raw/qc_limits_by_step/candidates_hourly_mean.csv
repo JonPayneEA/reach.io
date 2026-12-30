@@ -1,0 +1,72 @@
+step,type,check,limit,marked,pct,gauge_years,fault_known_pct,highest_1_pct
+hourly_mean,flow,spike,"back within 1, steady 4, downward",10,0.000884,2,100,0
+hourly_mean,level,spike,"back within 1, steady 4, downward",26,0.00232,13,88,0
+hourly_mean,flow,spike,"back within 1, steady 4, both ways",41,0.00362,11,63,0.032
+hourly_mean,level,spike,"back within 1, steady 4, both ways",101,0.00902,24,38,0.035
+hourly_mean,flow,spike,"back within 1, steady 8, downward",8,0.000707,2,100,0
+hourly_mean,level,spike,"back within 1, steady 8, downward",21,0.00188,11,100,0
+hourly_mean,flow,spike,"back within 1, steady 8, both ways",29,0.00256,9,72,0.021
+hourly_mean,level,spike,"back within 1, steady 8, both ways",85,0.00759,20,41,0.026
+hourly_mean,flow,spike,"back within 1, steady 12, downward",0,0,0,0,0
+hourly_mean,level,spike,"back within 1, steady 12, downward",20,0.00179,11,100,0
+hourly_mean,flow,spike,"back within 1, steady 12, both ways",19,0.00168,7,63,0.021
+hourly_mean,level,spike,"back within 1, steady 12, both ways",39,0.00348,18,74,0.026
+hourly_mean,flow,spike,"back within 2, steady 4, downward",10,0.000884,2,100,0
+hourly_mean,level,spike,"back within 2, steady 4, downward",32,0.00286,14,72,0
+hourly_mean,flow,spike,"back within 2, steady 4, both ways",89,0.00786,17,36,0.054
+hourly_mean,level,spike,"back within 2, steady 4, both ways",455,0.0406,33,9,0.35
+hourly_mean,flow,spike,"back within 2, steady 8, downward",8,0.000707,2,100,0
+hourly_mean,level,spike,"back within 2, steady 8, downward",27,0.00241,12,78,0
+hourly_mean,flow,spike,"back within 2, steady 8, both ways",57,0.00504,14,44,0.043
+hourly_mean,level,spike,"back within 2, steady 8, both ways",417,0.0372,26,9,0.32
+hourly_mean,flow,spike,"back within 2, steady 12, downward",0,0,0,0,0
+hourly_mean,level,spike,"back within 2, steady 12, downward",22,0.00196,11,91,0
+hourly_mean,flow,spike,"back within 2, steady 12, both ways",43,0.0038,11,37,0.043
+hourly_mean,level,spike,"back within 2, steady 12, both ways",69,0.00616,22,45,0.1
+hourly_mean,flow,spike,"back within 4, steady 4, downward",23,0.00203,3,96,0.011
+hourly_mean,level,spike,"back within 4, steady 4, downward",194,0.0173,16,12,0
+hourly_mean,flow,spike,"back within 4, steady 4, both ways",182,0.0161,25,25,0.064
+hourly_mean,level,spike,"back within 4, steady 4, both ways",928,0.0829,39,6,0.72
+hourly_mean,flow,spike,"back within 4, steady 8, downward",17,0.0015,3,100,0.011
+hourly_mean,level,spike,"back within 4, steady 8, downward",150,0.0134,14,14,0
+hourly_mean,flow,spike,"back within 4, steady 8, both ways",123,0.0109,21,29,0.054
+hourly_mean,level,spike,"back within 4, steady 8, both ways",787,0.0703,33,6,0.6
+hourly_mean,flow,spike,"back within 4, steady 12, downward",3,0.000265,1,100,0
+hourly_mean,level,spike,"back within 4, steady 12, downward",22,0.00196,11,91,0
+hourly_mean,flow,spike,"back within 4, steady 12, both ways",89,0.00786,16,24,0.043
+hourly_mean,level,spike,"back within 4, steady 12, both ways",102,0.00911,28,41,0.17
+hourly_mean,flow,relative spike,3,101,0.00892,32,45,0.12
+hourly_mean,flow,relative spike,10,19,0.00168,4,89,0.043
+hourly_mean,flow,relative spike,20,8,0.000707,3,100,0.027
+hourly_mean,flow,dropout,24,72,0.00636,8,57,0
+hourly_mean,flow,dropout,48,112,0.0099,8,72,0
+hourly_mean,flow,dropout,192,184,0.0163,8,44,0
+hourly_mean,flow,fluctuation,0.05,8577,0.758,39,11,0.43
+hourly_mean,flow,fluctuation,0.1,3124,0.276,23,17,0.12
+hourly_mean,flow,fluctuation,0.2,948,0.0838,11,31,0.027
+hourly_mean,flow,fluctuation,0.3,489,0.0432,6,37,0
+hourly_mean,flow,fluctuation,0.5,302,0.0267,4,42,0
+hourly_mean,flow,truncated low,12,13653,1.21,73,8,0
+hourly_mean,flow,truncated low,24,5916,0.523,32,7,0
+hourly_mean,flow,truncated low,48,2923,0.258,14,8,0
+hourly_mean,flow,truncated low,72,2022,0.179,10,9,0
+hourly_mean,flow,truncated low,96,1304,0.115,4,13,0
+hourly_mean,flow,truncated high,12,8421,0.744,13,69,41
+hourly_mean,flow,truncated high,24,7680,0.679,8,75,40
+hourly_mean,flow,truncated high,48,7139,0.631,5,78,38
+hourly_mean,flow,truncated high,72,6531,0.577,4,81,35
+hourly_mean,flow,truncated high,96,5783,0.511,3,87,31
+hourly_mean,level,flat run,12,39129,3.49,94,4,0
+hourly_mean,level,flat run,24,12600,1.13,40,4,0
+hourly_mean,level,flat run,48,5783,0.516,8,1,0
+hourly_mean,level,flat run,72,4642,0.414,4,0,0
+hourly_mean,level,flat run,96,4417,0.394,2,0,0
+hourly_mean,level,rate of change,0.5,773,0.069,34,8,1.2
+hourly_mean,level,rate of change,1,127,0.0113,11,13,0.43
+hourly_mean,level,rate of change,1.5,15,0.00134,4,53,0.078
+hourly_mean,level,rate of change,2,5,0.000446,2,100,0.0087
+hourly_mean,level,rate of change,3,0,0,0,0,0
+hourly_mean,level,datum shift,6,1518,0.136,57,8,0.41
+hourly_mean,level,datum shift,8,584,0.0521,34,12,0.07
+hourly_mean,level,datum shift,12,492,0.0439,24,14,0.1
+hourly_mean,level,datum shift,24,240,0.0214,6,20,0

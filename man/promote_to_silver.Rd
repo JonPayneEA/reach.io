@@ -8,28 +8,29 @@ promote_to_silver(
   bronze_data,
   output_dir,
   category = "hydrometric",
-  spike_return_window = 4L,
+  spike_return_window = NULL,
+  upward_spikes = NULL,
   allow_negative = FALSE,
-  relative_spike_ratio = 10,
+  relative_spike_ratio = NULL,
   min_baseline = 0.1,
   min_spike_change_flow = 0.05,
   min_spike_ratio = 0.5,
   drop_ratio = 0.8,
   min_flow_for_drop = 0.1,
-  drop_return_window = 192L,
+  drop_return_window = NULL,
   fluctuation_window = 8L,
   fluctuation_min_reversals = 4L,
-  fluctuation_min_swing = 0.05,
-  truncation_min_run = 96L,
+  fluctuation_min_swing = NULL,
+  truncation_min_run = NULL,
   truncation_low_quantile = 0.1,
   truncation_high_quantile = 0.9,
   min_datum = -Inf,
   max_credible = Inf,
   min_spike_change_m = 0.1,
-  max_rise_per_step = 1,
-  max_fall_per_step = 1,
-  flatline_min_run = 96L,
-  shift_window = 24L,
+  max_rise_per_step = NULL,
+  max_fall_per_step = NULL,
+  flatline_min_run = NULL,
+  shift_window = NULL,
   shift_threshold = 0.1,
   shift_max_range = 0.5,
   max_intensity_15min = 60,
@@ -55,14 +56,18 @@ to \verb{silver/<category>/<data_type>/<year>/<dataset_id>.parquet}.}
 \code{"hydrometric"}. Default \code{"hydrometric"}.}
 
 \item{spike_return_window}{Integer. Readings within which a flow or level must be
-back where it started to be a spike. Default 4 (one hour).}
+back where it started to be a spike. \code{NULL} (default) goes by the step: 4 for
+15-minute data, 1 for hourly and daily.}
+
+\item{upward_spikes}{Logical. \code{FALSE} marks downward spikes only. \code{NULL} (default)
+goes by the step: \code{FALSE} for daily data, where a short flood looks like a spike.}
 
 \item{allow_negative}{Logical. If \code{TRUE}, negative flow values are not
 flagged as Rejected. Set it for ultrasonic and tidal gauges: a tide turns the
 flow round, and without this every such reading is Rejected. Default \code{FALSE}.}
 
-\item{relative_spike_ratio}{Numeric. Ten-fold increase threshold for
-relative spike detection. Default 10.}
+\item{relative_spike_ratio}{Numeric. A flow that rises to this many times the one
+before is a relative spike. \code{NULL} (default) goes by the step: 10, and off for daily.}
 
 \item{min_baseline}{Numeric (m3/s). Minimum preceding value required for
 the relative spike check to fire. Default 0.1.}
@@ -80,8 +85,8 @@ one step to be a dropout. Default 0.8.}
 than this. Default 0.1.}
 
 \item{drop_return_window}{Integer. Readings within which the flow must come back,
-suddenly, to be a dropout. All the low readings are flagged. Default 192 (48
-hours).}
+suddenly, to be a dropout. All the low readings are flagged. \code{NULL} (default) is 48
+hours of readings: 192, 48 or 2.}
 
 \item{fluctuation_window}{Integer. Rolling window size (timesteps) for
 fluctuation detection. Default 8 (two hours).}
@@ -90,10 +95,12 @@ fluctuation detection. Default 8 (two hours).}
 the window to flag fluctuation. Default 4.}
 
 \item{fluctuation_min_swing}{Numeric. Smallest change that counts towards a
-fluctuation, as a fraction of the flow. Default 0.05.}
+fluctuation, as a fraction of the flow. \code{NULL} (default) goes by the step: 0.05 for
+15-minute data, 0.2 for hourly, and off for daily.}
 
 \item{truncation_min_run}{Integer. Minimum consecutive identical values
-to flag a truncation. Default 96 (24 hours). Zero is never flagged.}
+to flag a truncation. Zero is never flagged. \code{NULL} (default) goes by the step: 96
+(24 hours) for 15-minute data, 48 (two days) for hourly, 10 for daily.}
 
 \item{truncation_low_quantile}{Numeric (0–1). Quantile ceiling for
 low-flow truncation. Default 0.1.}
@@ -108,13 +115,15 @@ range check. Defaults \code{-Inf} and \code{Inf} (no limit).}
 down, to be a spike. Default 0.1.}
 
 \item{max_rise_per_step, max_fall_per_step}{Numeric. Maximum credible rise
-and fall per timestep for the level rate-of-change check. Default 1.}
+and fall per timestep for the level rate-of-change check. \code{NULL} (default) goes by
+the step: 1, 2 or 3.}
 
 \item{flatline_min_run}{Integer. Minimum run length of identical level
-values to flag as a flatline. Default 96 (24 hours).}
+values to flag as a flatline. \code{NULL} (default) goes by the step, as for
+\code{truncation_min_run}.}
 
 \item{shift_window}{Integer. Readings the datum-shift check looks at on each side
-of a step. Default 24.}
+of a step. \code{NULL} (default) goes by the step: 24, 24 or 10.}
 
 \item{shift_threshold}{Numeric. Smallest single step (same units as the stage) to
 flag as a datum shift. Default 0.1.}
@@ -241,10 +250,29 @@ month on 40 more level and 40 more flow gauges, for the water years starting 201
 and 2023. Those for flow dropouts were set on both samples, and those for rain
 depths and gauge resets on known cloudburst days. \code{DATA_CHECKS.md} in the
 repository has the results, and what the checks miss.
+}
 
-The level and flow limits count readings, not hours, and suit 15-minute data. Set
-\code{flatline_min_run}, \code{truncation_min_run} and the limits per step yourself for
-hourly or daily series.
+\section{Limits for each step}{
+
+Some flow and level limits go with the step of the series, 15 minutes, an hour or a
+day. Their arguments are \code{NULL} by default, which takes the limit below; a value of
+your own is used at every step.\tabular{llll}{
+   Argument \tab 15-minute \tab Hourly \tab Daily \cr
+   \code{spike_return_window} \tab 4 \tab 1 \tab 1 \cr
+   \code{upward_spikes} \tab \code{TRUE} \tab \code{TRUE} \tab \code{FALSE} \cr
+   \code{relative_spike_ratio} \tab 10 \tab 10 \tab off \cr
+   \code{drop_return_window} \tab 192 \tab 48 \tab 2 \cr
+   \code{fluctuation_min_swing} \tab 0.05 \tab 0.2 \tab off \cr
+   \code{truncation_min_run}, \code{flatline_min_run} \tab 96 \tab 48 \tab 10 \cr
+   \code{max_rise_per_step}, \code{max_fall_per_step} \tab 1 \tab 2 \tab 3 \cr
+   \code{shift_window} \tab 24 \tab 24 \tab 10 \cr
+}
+
+
+A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
+ones, and any longer the daily ones. The hourly and daily limits were set in December
+2026 on the same gauges' 15-minute records, sampled or averaged. Daily data hide most
+faults that last under a day, so check 15-minute data where there are any.
 }
 
 \section{What a flag does}{

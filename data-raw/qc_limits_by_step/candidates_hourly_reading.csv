@@ -1,0 +1,72 @@
+step,type,check,limit,marked,pct,gauge_years,fault_known_pct,highest_1_pct
+hourly_reading,flow,spike,"back within 1, steady 4, downward",17,0.0015,10,71,0
+hourly_reading,level,spike,"back within 1, steady 4, downward",244,0.0218,15,28,0
+hourly_reading,flow,spike,"back within 1, steady 4, both ways",87,0.00769,32,55,0.032
+hourly_reading,level,spike,"back within 1, steady 4, both ways",381,0.034,34,24,0.17
+hourly_reading,flow,spike,"back within 1, steady 8, downward",12,0.00106,8,75,0
+hourly_reading,level,spike,"back within 1, steady 8, downward",107,0.00955,13,36,0
+hourly_reading,flow,spike,"back within 1, steady 8, both ways",59,0.00521,24,61,0.032
+hourly_reading,level,spike,"back within 1, steady 8, both ways",227,0.0203,32,26,0.13
+hourly_reading,flow,spike,"back within 1, steady 12, downward",8,0.000707,8,75,0
+hourly_reading,level,spike,"back within 1, steady 12, downward",67,0.00598,13,39,0
+hourly_reading,flow,spike,"back within 1, steady 12, both ways",51,0.00451,23,61,0.032
+hourly_reading,level,spike,"back within 1, steady 12, both ways",113,0.0101,27,35,0.12
+hourly_reading,flow,spike,"back within 2, steady 4, downward",19,0.00168,11,63,0
+hourly_reading,level,spike,"back within 2, steady 4, downward",262,0.0234,17,26,0
+hourly_reading,flow,spike,"back within 2, steady 4, both ways",127,0.0112,36,39,0.053
+hourly_reading,level,spike,"back within 2, steady 4, both ways",731,0.0653,38,12,0.4
+hourly_reading,flow,spike,"back within 2, steady 8, downward",12,0.00106,8,75,0
+hourly_reading,level,spike,"back within 2, steady 8, downward",113,0.0101,15,34,0
+hourly_reading,flow,spike,"back within 2, steady 8, both ways",83,0.00733,27,46,0.043
+hourly_reading,level,spike,"back within 2, steady 8, both ways",557,0.0497,36,11,0.36
+hourly_reading,flow,spike,"back within 2, steady 12, downward",8,0.000707,8,75,0
+hourly_reading,level,spike,"back within 2, steady 12, downward",67,0.00598,13,39,0
+hourly_reading,flow,spike,"back within 2, steady 12, both ways",71,0.00627,25,46,0.043
+hourly_reading,level,spike,"back within 2, steady 12, both ways",143,0.0128,29,27,0.13
+hourly_reading,flow,spike,"back within 4, steady 4, downward",47,0.00415,14,60,0.016
+hourly_reading,level,spike,"back within 4, steady 4, downward",405,0.0362,18,19,0
+hourly_reading,flow,spike,"back within 4, steady 4, both ways",247,0.0218,41,28,0.08
+hourly_reading,level,spike,"back within 4, steady 4, both ways",1104,0.0986,40,10,0.73
+hourly_reading,flow,spike,"back within 4, steady 8, downward",33,0.00292,11,55,0.016
+hourly_reading,level,spike,"back within 4, steady 8, downward",198,0.0177,16,19,0
+hourly_reading,flow,spike,"back within 4, steady 8, both ways",148,0.0131,30,32,0.059
+hourly_reading,level,spike,"back within 4, steady 8, both ways",826,0.0738,36,8,0.61
+hourly_reading,flow,spike,"back within 4, steady 12, downward",15,0.00133,10,60,0
+hourly_reading,level,spike,"back within 4, steady 12, downward",71,0.00634,14,37,0
+hourly_reading,flow,spike,"back within 4, steady 12, both ways",115,0.0102,27,31,0.043
+hourly_reading,level,spike,"back within 4, steady 12, both ways",169,0.0151,30,27,0.16
+hourly_reading,flow,relative spike,3,152,0.0134,38,19,0.16
+hourly_reading,flow,relative spike,10,23,0.00203,8,61,0.075
+hourly_reading,flow,relative spike,20,9,0.000795,4,100,0.043
+hourly_reading,flow,dropout,24,93,0.00822,9,63,0
+hourly_reading,flow,dropout,48,134,0.0118,9,75,0
+hourly_reading,flow,dropout,192,206,0.0182,9,49,0
+hourly_reading,flow,fluctuation,0.05,20744,1.83,55,11,0.76
+hourly_reading,flow,fluctuation,0.1,7579,0.67,32,12,0.27
+hourly_reading,flow,fluctuation,0.2,2146,0.19,17,18,0.059
+hourly_reading,flow,fluctuation,0.3,961,0.0849,11,29,0
+hourly_reading,flow,fluctuation,0.5,363,0.0321,3,37,0
+hourly_reading,flow,truncated low,12,15753,1.39,83,7,0
+hourly_reading,flow,truncated low,24,6688,0.591,35,7,0
+hourly_reading,flow,truncated low,48,3211,0.284,15,7,0
+hourly_reading,flow,truncated low,72,1963,0.173,10,9,0
+hourly_reading,flow,truncated low,96,1168,0.103,4,15,0
+hourly_reading,flow,truncated high,12,8893,0.786,13,66,41
+hourly_reading,flow,truncated high,24,7818,0.691,9,74,40
+hourly_reading,flow,truncated high,48,7261,0.641,5,77,38
+hourly_reading,flow,truncated high,72,6548,0.579,4,81,35
+hourly_reading,flow,truncated high,96,5794,0.512,3,87,31
+hourly_reading,level,flat run,12,27946,2.5,80,4,0
+hourly_reading,level,flat run,24,9624,0.859,29,4,0
+hourly_reading,level,flat run,48,4775,0.426,5,1,0
+hourly_reading,level,flat run,72,4571,0.408,3,0,0
+hourly_reading,level,flat run,96,4418,0.394,2,0,0
+hourly_reading,level,rate of change,0.5,1158,0.103,40,4,1.4
+hourly_reading,level,rate of change,1,188,0.0168,19,18,0.51
+hourly_reading,level,rate of change,1.5,42,0.00375,10,43,0.24
+hourly_reading,level,rate of change,2,13,0.00116,5,85,0.053
+hourly_reading,level,rate of change,3,0,0,0,0,0
+hourly_reading,level,datum shift,6,3360,0.3,67,4,0.54
+hourly_reading,level,datum shift,8,1448,0.129,52,8,0.19
+hourly_reading,level,datum shift,12,972,0.0868,35,10,0.13
+hourly_reading,level,datum shift,24,504,0.045,14,10,0

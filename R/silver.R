@@ -155,6 +155,8 @@ qc_relative_spike <- function(value,
 #'   either side. Defaults 0.25, 0.5 and 0.5.
 #' @param steady_window Integer. Readings compared on each side. Default 8. At least
 #'   two must be present on each.
+#' @param upward_spikes Logical. `FALSE` looks for downward spikes only. A flood that
+#'   lasts a day looks like an upward one in daily data. Default `TRUE`.
 #' @return Logical vector; `TRUE` from the jump until the value is back.
 #' @noRd
 qc_spike <- function(value,
@@ -164,7 +166,8 @@ qc_spike <- function(value,
                      return_tolerance    = 0.25,
                      min_step_back       = 0.5,
                      steady_range        = 0.5,
-                     steady_window       = 8L) {
+                     steady_window       = 8L,
+                     upward_spikes       = TRUE) {
   n    <- length(value)
   flag <- logical(n)
   if (n < 3L) return(flag)
@@ -180,7 +183,7 @@ qc_spike <- function(value,
     length(x) >= 2L && diff(range(x)) <= steady_range * size
   }
 
-  for (i in which(!is.na(jump) & abs(jump) > limit)) {
+  for (i in which(!is.na(jump) & abs(jump) > limit & (upward_spikes | jump < 0))) {
     size  <- abs(jump[i])
     ahead <- i + seq_len(min(as.integer(spike_return_window), n - i))
     back  <- ahead[which(abs(value[ahead] - before[i]) <= return_tolerance * size)]
@@ -208,8 +211,8 @@ qc_spike <- function(value,
 #' 2. It is back to half the flow before within `drop_return_window` readings.
 #' 3. No more than one reading lies between the last low one and that return. Water
 #'    let through a sluice or mill comes back gradually.
-#' 4. No flow within a day either side (96 readings) is negative, which leaves out
-#'    most tides.
+#' 4. No flow within 96 readings either side (a day of 15-minute ones) is negative,
+#'    which leaves out most tides.
 #'
 #' `DATA_CHECKS.md` has the results on real gauges.
 #'
@@ -596,6 +599,8 @@ apply_h_code <- function(value,
                          max_credible        =  Inf,
                          min_spike_change_m  = 0.1,
                          spike_return_window = 4L,
+                         spike_steady_window = 8L,
+                         upward_spikes       = TRUE,
                          max_rise_per_step   = 1,
                          max_fall_per_step   = 1,
                          flatline_min_run    = 96L,
@@ -603,7 +608,8 @@ apply_h_code <- function(value,
                          shift_threshold     = 0.1,
                          shift_max_range     = 0.5) {
   rng <- qc_h_range(value, min_datum, max_credible)
-  spk <- qc_spike(value, min_spike_change_m, spike_return_window = spike_return_window)
+  spk <- qc_spike(value, min_spike_change_m, spike_return_window = spike_return_window,
+                  steady_window = spike_steady_window, upward_spikes = upward_spikes)
   roc <- qc_h_rate_of_change(value, max_rise_per_step, max_fall_per_step)
   flt <- qc_h_flatline(value, flatline_min_run)
   dst <- qc_h_datum_shift(value, shift_window, shift_threshold, shift_max_range)
@@ -932,8 +938,9 @@ p_to_qc_flag <- function(p) {
 #'   (appropriate for ultrasonic gauges or tidal reaches). Default `FALSE`.
 #' @param relative_spike_ratio Numeric. Forwarded to `qc_relative_spike()`.
 #' @param min_baseline Numeric. Forwarded to `qc_relative_spike()`.
-#' @param min_spike_change_flow,min_spike_ratio,spike_return_window Forwarded to
-#'   `qc_spike()`.
+#' @param min_spike_change_flow,min_spike_ratio,spike_return_window,upward_spikes
+#'   Forwarded to `qc_spike()`.
+#' @param spike_steady_window Integer. The `steady_window` of `qc_spike()`.
 #' @param drop_ratio,min_flow_for_drop,drop_return_window Forwarded to `qc_drop()`.
 #' @param fluctuation_window Integer. Forwarded to `qc_fluctuation()`.
 #' @param fluctuation_min_reversals Integer. Forwarded to `qc_fluctuation()`.
@@ -951,6 +958,8 @@ apply_y_digit <- function(value,
                           min_spike_change_flow     = 0.05,
                           min_spike_ratio           = 0.5,
                           spike_return_window       = 4L,
+                          spike_steady_window       = 8L,
+                          upward_spikes             = TRUE,
                           drop_ratio                = 0.8,
                           min_flow_for_drop         = 0.1,
                           drop_return_window        = 192L,
@@ -963,7 +972,8 @@ apply_y_digit <- function(value,
 
   neg <- !allow_negative & qc_negative(value)
   rsp <- qc_relative_spike(value, relative_spike_ratio, min_baseline)
-  spk <- qc_spike(value, min_spike_change_flow, min_spike_ratio, spike_return_window)
+  spk <- qc_spike(value, min_spike_change_flow, min_spike_ratio, spike_return_window,
+                  steady_window = spike_steady_window, upward_spikes = upward_spikes)
   drp <- qc_drop(value, drop_ratio, min_flow_for_drop, drop_return_window)
   flu <- qc_fluctuation(value, fluctuation_window, fluctuation_min_reversals,
                         fluctuation_min_swing)
@@ -1057,6 +1067,41 @@ y_to_qc_flag <- function(y) {
   }
   secs <- stats::median(as.numeric(diff(timestamp), units = "secs"), na.rm = TRUE)
   if (is.na(secs) || secs <= 0) 900 else secs
+}
+
+
+# The limits that go with a series' step: 15 minutes, an hour or a day. They were set on
+# real records, and DATA_CHECKS.md has the results. `Inf` turns a check off.
+.QC_LIMITS <- list(
+  `15min` = list(spike_return_window = 4L, spike_steady_window = 8L, upward_spikes = TRUE,
+                 relative_spike_ratio = 10, drop_return_window = 192L, fluctuation_min_swing = 0.05,
+                 truncation_min_run = 96L, max_rise_per_step = 1, max_fall_per_step = 1,
+                 flatline_min_run = 96L, shift_window = 24L),
+  hourly = list(spike_return_window = 1L, spike_steady_window = 8L, upward_spikes = TRUE,
+                relative_spike_ratio = 10, drop_return_window = 48L, fluctuation_min_swing = 0.2,
+                truncation_min_run = 48L, max_rise_per_step = 2, max_fall_per_step = 2,
+                flatline_min_run = 48L, shift_window = 24L),
+  daily = list(spike_return_window = 1L, spike_steady_window = 5L, upward_spikes = FALSE,
+               relative_spike_ratio = Inf, drop_return_window = 2L, fluctuation_min_swing = Inf,
+               truncation_min_run = 10L, max_rise_per_step = 3, max_fall_per_step = 3,
+               flatline_min_run = 10L, shift_window = 10L)
+)
+
+
+#' The limits for a series' step
+#'
+#' A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
+#' ones, and any longer the daily ones.
+#'
+#' @param step_secs Seconds between readings, from `.step_secs()`.
+#' @param given Named list of limits the caller set, which win; `NULL` where not set.
+#' @return Named list of limits.
+#' @noRd
+.qc_limits <- function(step_secs, given = list()) {
+  limits <- .QC_LIMITS[[if (step_secs < 2700) 1L else if (step_secs < 43200) 2L else 3L]]
+  given  <- Filter(Negate(is.null), given)
+  limits[names(given)] <- given
+  limits
 }
 
 
@@ -1401,9 +1446,26 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' depths and gauge resets on known cloudburst days. `DATA_CHECKS.md` in the
 #' repository has the results, and what the checks miss.
 #'
-#' The level and flow limits count readings, not hours, and suit 15-minute data. Set
-#' `flatline_min_run`, `truncation_min_run` and the limits per step yourself for
-#' hourly or daily series.
+#' @section Limits for each step:
+#' Some flow and level limits go with the step of the series, 15 minutes, an hour or a
+#' day. Their arguments are `NULL` by default, which takes the limit below; a value of
+#' your own is used at every step.
+#'
+#' | Argument | 15-minute | Hourly | Daily |
+#' |---|---|---|---|
+#' | `spike_return_window` | 4 | 1 | 1 |
+#' | `upward_spikes` | `TRUE` | `TRUE` | `FALSE` |
+#' | `relative_spike_ratio` | 10 | 10 | off |
+#' | `drop_return_window` | 192 | 48 | 2 |
+#' | `fluctuation_min_swing` | 0.05 | 0.2 | off |
+#' | `truncation_min_run`, `flatline_min_run` | 96 | 48 | 10 |
+#' | `max_rise_per_step`, `max_fall_per_step` | 1 | 2 | 3 |
+#' | `shift_window` | 24 | 24 | 10 |
+#'
+#' A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
+#' ones, and any longer the daily ones. The hourly and daily limits were set in December
+#' 2026 on the same gauges' 15-minute records, sampled or averaged. Daily data hide most
+#' faults that last under a day, so check 15-minute data where there are any.
 #'
 #' @section What a flag does:
 #' The checks flag readings; they do not hold up work. An anomaly never stops
@@ -1426,12 +1488,15 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' @param category Character. Data category for the output path, e.g.
 #'   `"hydrometric"`. Default `"hydrometric"`.
 #' @param spike_return_window Integer. Readings within which a flow or level must be
-#'   back where it started to be a spike. Default 4 (one hour).
+#'   back where it started to be a spike. `NULL` (default) goes by the step: 4 for
+#'   15-minute data, 1 for hourly and daily.
+#' @param upward_spikes Logical. `FALSE` marks downward spikes only. `NULL` (default)
+#'   goes by the step: `FALSE` for daily data, where a short flood looks like a spike.
 #' @param allow_negative Logical. If `TRUE`, negative flow values are not
 #'   flagged as Rejected. Set it for ultrasonic and tidal gauges: a tide turns the
 #'   flow round, and without this every such reading is Rejected. Default `FALSE`.
-#' @param relative_spike_ratio Numeric. Ten-fold increase threshold for
-#'   relative spike detection. Default 10.
+#' @param relative_spike_ratio Numeric. A flow that rises to this many times the one
+#'   before is a relative spike. `NULL` (default) goes by the step: 10, and off for daily.
 #' @param min_baseline Numeric (m3/s). Minimum preceding value required for
 #'   the relative spike check to fire. Default 0.1.
 #' @param min_spike_change_flow Numeric (m3/s). A flow must jump by more than this,
@@ -1443,16 +1508,18 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' @param min_flow_for_drop Numeric (m3/s). The flow before a dropout must be more
 #'   than this. Default 0.1.
 #' @param drop_return_window Integer. Readings within which the flow must come back,
-#'   suddenly, to be a dropout. All the low readings are flagged. Default 192 (48
-#'   hours).
+#'   suddenly, to be a dropout. All the low readings are flagged. `NULL` (default) is 48
+#'   hours of readings: 192, 48 or 2.
 #' @param fluctuation_window Integer. Rolling window size (timesteps) for
 #'   fluctuation detection. Default 8 (two hours).
 #' @param fluctuation_min_reversals Integer. Minimum direction reversals in
 #'   the window to flag fluctuation. Default 4.
 #' @param fluctuation_min_swing Numeric. Smallest change that counts towards a
-#'   fluctuation, as a fraction of the flow. Default 0.05.
+#'   fluctuation, as a fraction of the flow. `NULL` (default) goes by the step: 0.05 for
+#'   15-minute data, 0.2 for hourly, and off for daily.
 #' @param truncation_min_run Integer. Minimum consecutive identical values
-#'   to flag a truncation. Default 96 (24 hours). Zero is never flagged.
+#'   to flag a truncation. Zero is never flagged. `NULL` (default) goes by the step: 96
+#'   (24 hours) for 15-minute data, 48 (two days) for hourly, 10 for daily.
 #' @param truncation_low_quantile Numeric (0–1). Quantile ceiling for
 #'   low-flow truncation. Default 0.1.
 #' @param truncation_high_quantile Numeric (0–1). Quantile floor for
@@ -1462,11 +1529,13 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' @param min_spike_change_m Numeric (m). A level must jump by more than this, up or
 #'   down, to be a spike. Default 0.1.
 #' @param max_rise_per_step,max_fall_per_step Numeric. Maximum credible rise
-#'   and fall per timestep for the level rate-of-change check. Default 1.
+#'   and fall per timestep for the level rate-of-change check. `NULL` (default) goes by
+#'   the step: 1, 2 or 3.
 #' @param flatline_min_run Integer. Minimum run length of identical level
-#'   values to flag as a flatline. Default 96 (24 hours).
+#'   values to flag as a flatline. `NULL` (default) goes by the step, as for
+#'   `truncation_min_run`.
 #' @param shift_window Integer. Readings the datum-shift check looks at on each side
-#'   of a step. Default 24.
+#'   of a step. `NULL` (default) goes by the step: 24, 24 or 10.
 #' @param shift_threshold Numeric. Smallest single step (same units as the stage) to
 #'   flag as a datum shift. Default 0.1.
 #' @param shift_max_range Numeric. How far the level may range on each side of the
@@ -1533,30 +1602,31 @@ promote_to_silver <- function(bronze_data,
                               output_dir,
                               category                  = "hydrometric",
                               # --- Flow and level parameters ---
-                              spike_return_window       = 4L,
+                              spike_return_window       = NULL,
+                              upward_spikes             = NULL,
                               # --- Flow (Q) parameters ---
                               allow_negative            = FALSE,
-                              relative_spike_ratio      = 10,
+                              relative_spike_ratio      = NULL,
                               min_baseline              = 0.1,
                               min_spike_change_flow     = 0.05,
                               min_spike_ratio           = 0.5,
                               drop_ratio                = 0.8,
                               min_flow_for_drop         = 0.1,
-                              drop_return_window        = 192L,
+                              drop_return_window        = NULL,
                               fluctuation_window        = 8L,
                               fluctuation_min_reversals = 4L,
-                              fluctuation_min_swing     = 0.05,
-                              truncation_min_run        = 96L,
+                              fluctuation_min_swing     = NULL,
+                              truncation_min_run        = NULL,
                               truncation_low_quantile   = 0.1,
                               truncation_high_quantile  = 0.9,
                               # --- Stage / Level (H) parameters ---
                               min_datum                 = -Inf,
                               max_credible              =  Inf,
                               min_spike_change_m        = 0.1,
-                              max_rise_per_step         = 1,
-                              max_fall_per_step         = 1,
-                              flatline_min_run          = 96L,
-                              shift_window              = 24L,
+                              max_rise_per_step         = NULL,
+                              max_fall_per_step         = NULL,
+                              flatline_min_run          = NULL,
+                              shift_window              = NULL,
                               shift_threshold           = 0.1,
                               shift_max_range           = 0.5,
                               # --- Rainfall (P) parameters ---
@@ -1636,6 +1706,17 @@ promote_to_silver <- function(bronze_data,
   dt <- snap_offgrid_timestamps(dt)
 
   # -- Apply QC per series (dispatch by data_type) ------------------------------
+  # Limits the caller set; the rest come from each series' step
+  given <- list(spike_return_window = spike_return_window,
+                upward_spikes = upward_spikes,
+                relative_spike_ratio = relative_spike_ratio,
+                drop_return_window = drop_return_window,
+                fluctuation_min_swing = fluctuation_min_swing,
+                truncation_min_run = truncation_min_run,
+                max_rise_per_step = max_rise_per_step,
+                max_fall_per_step = max_fall_per_step,
+                flatline_min_run = flatline_min_run,
+                shift_window = shift_window)
   data.table::setorder(dt, site_id, .series, timestamp)
 
   # One timestamp for the whole run, so every row of a promotion shares the
@@ -1646,23 +1727,26 @@ promote_to_silver <- function(bronze_data,
 
   if (data_type_used == "Q") {
     dt[, qc_y_code := {
-      step <- .step_secs(timestamp, .period)
+      step   <- .step_secs(timestamp, .period)
+      limits <- .qc_limits(step, given)
       .check_across_gaps(timestamp, value, step, function(v) {
         apply_y_digit(
           v,
           allow_negative            = allow_negative,
-          relative_spike_ratio      = relative_spike_ratio,
+          relative_spike_ratio      = limits$relative_spike_ratio,
           min_baseline              = min_baseline,
           min_spike_change_flow     = min_spike_change_flow,
           min_spike_ratio           = min_spike_ratio,
-          spike_return_window       = spike_return_window,
+          spike_return_window       = limits$spike_return_window,
+          spike_steady_window       = limits$spike_steady_window,
+          upward_spikes             = limits$upward_spikes,
           drop_ratio                = drop_ratio,
           min_flow_for_drop         = min_flow_for_drop,
-          drop_return_window        = drop_return_window,
+          drop_return_window        = limits$drop_return_window,
           fluctuation_window        = fluctuation_window,
           fluctuation_min_reversals = fluctuation_min_reversals,
-          fluctuation_min_swing     = fluctuation_min_swing,
-          truncation_min_run        = truncation_min_run,
+          fluctuation_min_swing     = limits$fluctuation_min_swing,
+          truncation_min_run        = limits$truncation_min_run,
           truncation_low_quantile   = truncation_low_quantile,
           truncation_high_quantile  = truncation_high_quantile
         )
@@ -1673,18 +1757,21 @@ promote_to_silver <- function(bronze_data,
 
   } else if (data_type_used == "H") {
     dt[, qc_h_code := {
-      step <- .step_secs(timestamp, .period)
+      step   <- .step_secs(timestamp, .period)
+      limits <- .qc_limits(step, given)
       .check_across_gaps(timestamp, value, step, function(v) {
         apply_h_code(
           v,
           min_datum           = min_datum,
           max_credible        = max_credible,
           min_spike_change_m  = min_spike_change_m,
-          spike_return_window = spike_return_window,
-          max_rise_per_step   = max_rise_per_step,
-          max_fall_per_step   = max_fall_per_step,
-          flatline_min_run    = flatline_min_run,
-          shift_window        = shift_window,
+          spike_return_window = limits$spike_return_window,
+          spike_steady_window = limits$spike_steady_window,
+          upward_spikes       = limits$upward_spikes,
+          max_rise_per_step   = limits$max_rise_per_step,
+          max_fall_per_step   = limits$max_fall_per_step,
+          flatline_min_run    = limits$flatline_min_run,
+          shift_window        = limits$shift_window,
           shift_threshold     = shift_threshold,
           shift_max_range     = shift_max_range
         )
