@@ -58,6 +58,7 @@ daily_mean,level,rate of change,1,162,0.348,33,7,7.2
 daily_mean,level,rate of change,1.5,36,0.0774,19,11,2.9
 daily_mean,level,rate of change,2,10,0.0215,8,20,1.2
 daily_mean,level,rate of change,3,1,0.00215,1,0,0.19
+daily_mean,level,rate of change,5,0,0,0,0,0
 daily_mean,level,datum shift,3,903,1.94,102,5,7
 daily_mean,level,datum shift,5,220,0.473,32,5,1.2
 daily_mean,level,datum shift,7,91,0.196,11,1,0.78

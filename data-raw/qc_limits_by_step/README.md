@@ -9,8 +9,13 @@ has the summary. Nothing here is installed with the package.
 | `candidates_*.csv` | Each check on its own, at every limit tried: readings marked, and how many have a fault known from the 15-minute record |
 | `planted_*.csv` | Share of planted faults found, 400 of each |
 | `run.R` | Makes them all |
+| `ea_daily.csv` | Days marked in the EA's own daily series, by the 15-minute limits, those of 0.10.0 and those now |
+| `ea_daily.R` | Downloads those series and counts what is marked |
 
 The kinds are `hourly_reading` (the reading on the hour), `hourly_mean` and `daily_mean` (09:00 to 09:00).
+
+`ea_daily.csv` is from 30 gauges picked at random for each series, October 2014 to September 2024. The rows
+for 0.10.1 come from the days marked before and the ten either side of each, not from a second full run.
 
 ## Running it again
 

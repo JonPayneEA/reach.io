@@ -58,6 +58,30 @@ test_that("daily faults are still marked", {
   expect_identical(at_code(promoted(level + 0.2 * (seq_len(60) > 30), 86400, "H"), 5L), 31:40)
 })
 
+test_that("a flood that rises 4 m in a day is not marked, and a jump of 6 m is", {
+  level <- 1 + seq_len(60) / 1000
+  expect_true(all(promoted(replace(level, 30, 5), 86400, "H") == 0L))
+  # There and back
+  expect_identical(at_code(promoted(replace(level, 30, 7), 86400, "H"), 3L), 30:31)
+})
+
+test_that("a steady daily record read to the centimetre is not called stuck", {
+  # Twenty days on each of 57.08, 57.09, 57.10 and 57.11 m
+  steady <- rep(57.08 + 0:3 / 100, each = 20)
+  expect_true(all(promoted(steady, 86400, "H") == 0L))
+  # The same with a millimetre reading in it is not a centimetre record
+  expect_length(at_code(promoted(c(steady, 57.113), 86400, "H"), 4L), 80)
+  # Nor does it excuse a hundred days, or a sensor stuck over 2 cm from the levels beside it
+  long <- c(steady, rep(57.12, 100), steady)
+  expect_identical(at_code(promoted(long, 86400, "H"), 4L), 81:180)
+  away <- c(steady, rep(57.2, 20), rev(steady))
+  expect_identical(at_code(promoted(away, 86400, "H"), 4L), 81:100)
+  # A run length of the caller's own is used for every record
+  expect_length(at_code(promoted(steady, 86400, "H", flatline_min_run = 20), 4L), 80)
+  # Hourly records keep the one limit
+  expect_length(at_code(promoted(rep(57.08 + 0:3 / 100, each = 48), 3600, "H"), 4L), 192)
+})
+
 test_that("hourly data take the hourly limits", {
   flow <- rep(c(5, 5.1), 100)
   # Back at the next reading is a spike, and two readings later is not

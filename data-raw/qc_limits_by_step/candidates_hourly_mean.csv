@@ -66,6 +66,7 @@ hourly_mean,level,rate of change,1,127,0.0113,11,13,0.43
 hourly_mean,level,rate of change,1.5,15,0.00134,4,53,0.078
 hourly_mean,level,rate of change,2,5,0.000446,2,100,0.0087
 hourly_mean,level,rate of change,3,0,0,0,0,0
+hourly_mean,level,rate of change,5,0,0,0,0,0
 hourly_mean,level,datum shift,6,1518,0.136,57,8,0.41
 hourly_mean,level,datum shift,8,584,0.0521,34,12,0.07
 hourly_mean,level,datum shift,12,492,0.0439,24,14,0.1
