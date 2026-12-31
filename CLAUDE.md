@@ -285,7 +285,7 @@ See `UPCOMING_FEATURES.md` for full detail. High-priority items:
 
 1.  **Finish quality control** — the limits for 15-minute, hourly and
     daily data are set (`DATA_CHECKS.md`). Those for hourly and daily
-    are still to be tried on the EA’s own daily series.
+    are still to be tried on WISKI exports.
 2.  **MOSES PE ingestion** — `ingest_moses_table()` /
     `ingest_moses_netcdf()` / `pe_sine.R` — requires schema changes
     first (add `PE` to `DATA_TYPE_CODES`)

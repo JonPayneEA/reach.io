@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,16 @@
       <small>Source: <a href="https://github.com/JonPayneEA/reach.io/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.10.1" id="reachio-0101">reach.io 0.10.1<a class="anchor" aria-label="anchor" href="#reachio-0101"></a></h2>
+<p>Two daily level limits changed after a trial on the Environment Agency’s own daily series, 30 gauges and ten years each. <code>DATA_CHECKS.md</code> has the results.</p>
+<ul><li>A daily level can change by 5 m before it is marked, not 3. The old limit marked real floods.</li>
+<li>A steady daily record read to the nearest centimetre needs 100 days on one level to be called stuck, not
+<ol start="10" style="list-style-type: decimal"><li>A sensor stuck over 2 cm from the levels beside it is still marked at 10 days.</li>
+</ol></li>
+<li>
+<code>flatline_min_run</code> still sets one run length for every record where you give it.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.10.0" id="reachio-0100">reach.io 0.10.0<a class="anchor" aria-label="anchor" href="#reachio-0100"></a></h2>
 <p>Hourly and daily flow and level have quality limits of their own. <code>DATA_CHECKS.md</code> has the results.</p>

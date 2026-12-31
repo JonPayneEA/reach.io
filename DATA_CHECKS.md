@@ -311,8 +311,8 @@ their own, chosen from the step:
 | Ten-fold rise (Y=2) | on | on | off |
 | Dropout (Y=4) | up to 48 hours | up to 48 hours | up to 2 days |
 | Fluctuation (Y=5) | 5% swings | 20% swings | off |
-| Flat or truncated run (Y=6, Y=7, H=4) | 96 readings | 48 readings | 10 readings |
-| Rate of change (H=3) | 1 m a step | 2 m a step | 3 m a step |
+| Flat or truncated run (Y=6, Y=7, H=4) | 96 readings | 48 readings | 10 readings; see below for level read to the centimetre |
+| Rate of change (H=3) | 1 m a step | 2 m a step | 5 m a step |
 | Datum shift (H=5) | 24 readings each side | 24 readings each side | 10 readings each side |
 
 A step under 45 minutes takes the 15-minute limits, one under 12 hours
@@ -323,8 +323,8 @@ is used at every step.
 They were set in December 2026 on both sets of gauges above, 131
 gauge-years each of flow and level. **The hourly and daily series were
 made from the 15-minute records**: the reading on the hour, the hourly
-mean, and the mean from 09:00 to 09:00. The EA’s own daily series, and
-WISKI’s exports, are not tested yet.
+mean, and the mean from 09:00 to 09:00. The daily limits were then tried
+on the EA’s own daily series, below. WISKI’s exports are not tested yet.
 
 Share of a gauge-year’s readings marked, on average, leaving out the
 EA’s own flags:
@@ -360,8 +360,37 @@ lasts a day looks like a spike, and a ten-fold rise in a day is a flood.
 | Level step of 1 m | 91% | 76% |
 | Flow alternating 20% either way | 100% | not looked for |
 
+**Tried on the EA’s own daily series (0.10.1).** 30 gauges picked at
+random for each, October 2014 to September 2024. Share of days marked:
+
+|                     | 15-minute limits | Daily limits, 0.10.0 | Daily limits, now |
+|---------------------|------------------|----------------------|-------------------|
+| Daily mean flow     | 22.01%           | 0.06%                | 0.06%             |
+| Daily highest level | 0.96%            | 1.50%                | 0.37%             |
+| Daily lowest level  | 0.38%            | 1.56%                | 0.36%             |
+
+It changed two limits for daily level:
+
+- **Rate of change, from 3 m to 5 m.** One quick river rose over 3 m in
+  a day in real floods, at least five times in ten years. A few true
+  jumps of 3 to 5 m are missed now. Most were the day after a drop that
+  is still marked as a spike.
+- **Flat runs in a steady record read to the centimetre, from 10 days to
+  100.** One such gauge gave over three quarters of all the marks on
+  level. It holds only where every level within 100 days either side is
+  a whole number of centimetres, and the next different one before or
+  after the run is at most 2 cm away. A sensor stuck far from the
+  river’s level is still marked at 10 days.
+
+The marks that remain are mostly plain faults: months on one value,
+single-day drops, a level of exactly 100 m. A level near zero that holds
+for two weeks could be low water or a stuck sensor. The files are in
+`data-raw/qc_limits_by_step/`.
+
 **Known limits.**
 
+- In a steady daily record read to the centimetre, a sensor stuck within
+  2 cm of the river’s level is not found until 100 days.
 - Daily data hide most faults that last under a day. Where there are
   15-minute data, check those first and average the good ones.
 - An upward spike in daily data is never marked.

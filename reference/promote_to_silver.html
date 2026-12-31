@@ -15,7 +15,7 @@ qc_y_code, and qc_flagged_at."><meta property="og:image" content="https://jonpay
 
     <a class="navbar-brand me-2" href="../index.html">reach.io</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -222,7 +222,8 @@ the step: 1, 2 or 3.</p></dd>
 <dt id="arg-flatline-min-run">flatline_min_run<a class="anchor" aria-label="anchor" href="#arg-flatline-min-run"></a></dt>
 <dd><p>Integer. Minimum run length of identical level
 values to flag as a flatline. <code>NULL</code> (default) goes by the step, as for
-<code>truncation_min_run</code>.</p></dd>
+<code>truncation_min_run</code>, but takes 100 days in a steady daily record read to the
+nearest centimetre.</p></dd>
 
 
 <dt id="arg-shift-window">shift_window<a class="anchor" aria-label="anchor" href="#arg-shift-window"></a></dt>
@@ -384,10 +385,11 @@ repository has the results, and what the checks miss.</p>
 
 <p>Some flow and level limits go with the step of the series, 15 minutes, an hour or a
 day. Their arguments are <code>NULL</code> by default, which takes the limit below; a value of
-your own is used at every step.</p><table class="table table"><tr><td>Argument</td><td>15-minute</td><td>Hourly</td><td>Daily</td></tr><tr><td><code>spike_return_window</code></td><td>4</td><td>1</td><td>1</td></tr><tr><td><code>upward_spikes</code></td><td><code>TRUE</code></td><td><code>TRUE</code></td><td><code>FALSE</code></td></tr><tr><td><code>relative_spike_ratio</code></td><td>10</td><td>10</td><td>off</td></tr><tr><td><code>drop_return_window</code></td><td>192</td><td>48</td><td>2</td></tr><tr><td><code>fluctuation_min_swing</code></td><td>0.05</td><td>0.2</td><td>off</td></tr><tr><td><code>truncation_min_run</code>, <code>flatline_min_run</code></td><td>96</td><td>48</td><td>10</td></tr><tr><td><code>max_rise_per_step</code>, <code>max_fall_per_step</code></td><td>1</td><td>2</td><td>3</td></tr><tr><td><code>shift_window</code></td><td>24</td><td>24</td><td>10</td></tr></table><p>A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
+your own is used at every step.</p><table class="table table"><tr><td>Argument</td><td>15-minute</td><td>Hourly</td><td>Daily</td></tr><tr><td><code>spike_return_window</code></td><td>4</td><td>1</td><td>1</td></tr><tr><td><code>upward_spikes</code></td><td><code>TRUE</code></td><td><code>TRUE</code></td><td><code>FALSE</code></td></tr><tr><td><code>relative_spike_ratio</code></td><td>10</td><td>10</td><td>off</td></tr><tr><td><code>drop_return_window</code></td><td>192</td><td>48</td><td>2</td></tr><tr><td><code>fluctuation_min_swing</code></td><td>0.05</td><td>0.2</td><td>off</td></tr><tr><td><code>truncation_min_run</code>, <code>flatline_min_run</code></td><td>96</td><td>48</td><td>10</td></tr><tr><td><code>max_rise_per_step</code>, <code>max_fall_per_step</code></td><td>1</td><td>2</td><td>5</td></tr><tr><td><code>shift_window</code></td><td>24</td><td>24</td><td>10</td></tr></table><p>A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
 ones, and any longer the daily ones. The hourly and daily limits were set in December
-2026 on the same gauges' 15-minute records, sampled or averaged. Daily data hide most
-faults that last under a day, so check 15-minute data where there are any.</p>
+2026 on the same gauges' 15-minute records, sampled or averaged, and the daily ones
+tried on the EA's own daily series. Daily data hide most faults that last under a day,
+so check 15-minute data where there are any.</p>
     </div>
     <div class="section level2">
     <h2 id="what-a-flag-does">What a flag does<a class="anchor" aria-label="anchor" href="#what-a-flag-does"></a></h2>

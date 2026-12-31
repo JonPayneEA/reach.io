@@ -172,7 +172,8 @@ promote_to_silver(
 
   Integer. Minimum run length of identical level values to flag as a
   flatline. `NULL` (default) goes by the step, as for
-  `truncation_min_run`.
+  `truncation_min_run`, but takes 100 days in a steady daily record read
+  to the nearest centimetre.
 
 - shift_window:
 
@@ -358,14 +359,15 @@ limit below; a value of your own is used at every step.
 | `drop_return_window`                     | 192       | 48     | 2       |
 | `fluctuation_min_swing`                  | 0.05      | 0.2    | off     |
 | `truncation_min_run`, `flatline_min_run` | 96        | 48     | 10      |
-| `max_rise_per_step`, `max_fall_per_step` | 1         | 2      | 3       |
+| `max_rise_per_step`, `max_fall_per_step` | 1         | 2      | 5       |
 | `shift_window`                           | 24        | 24     | 10      |
 
 A step under 45 minutes takes the 15-minute limits, one under 12 hours
 the hourly ones, and any longer the daily ones. The hourly and daily
 limits were set in December 2026 on the same gauges' 15-minute records,
-sampled or averaged. Daily data hide most faults that last under a day,
-so check 15-minute data where there are any.
+sampled or averaged, and the daily ones tried on the EA's own daily
+series. Daily data hide most faults that last under a day, so check
+15-minute data where there are any.
 
 ## What a flag does
 

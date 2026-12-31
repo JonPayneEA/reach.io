@@ -1,5 +1,20 @@
 # Changelog
 
+## reach.io 0.10.1
+
+Two daily level limits changed after a trial on the Environment Agency’s
+own daily series, 30 gauges and ten years each. `DATA_CHECKS.md` has the
+results.
+
+- A daily level can change by 5 m before it is marked, not 3. The old
+  limit marked real floods.
+- A steady daily record read to the nearest centimetre needs 100 days on
+  one level to be called stuck, not
+  10. A sensor stuck over 2 cm from the levels beside it is still marked
+      at 10 days.
+- `flatline_min_run` still sets one run length for every record where
+  you give it.
+
 ## reach.io 0.10.0
 
 Hourly and daily flow and level have quality limits of their own.
