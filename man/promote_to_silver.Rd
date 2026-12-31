@@ -120,7 +120,8 @@ the step: 1, 2 or 3.}
 
 \item{flatline_min_run}{Integer. Minimum run length of identical level
 values to flag as a flatline. \code{NULL} (default) goes by the step, as for
-\code{truncation_min_run}.}
+\code{truncation_min_run}, but takes 100 days in a steady daily record read to the
+nearest centimetre.}
 
 \item{shift_window}{Integer. Readings the datum-shift check looks at on each side
 of a step. \code{NULL} (default) goes by the step: 24, 24 or 10.}
@@ -264,15 +265,16 @@ your own is used at every step.\tabular{llll}{
    \code{drop_return_window} \tab 192 \tab 48 \tab 2 \cr
    \code{fluctuation_min_swing} \tab 0.05 \tab 0.2 \tab off \cr
    \code{truncation_min_run}, \code{flatline_min_run} \tab 96 \tab 48 \tab 10 \cr
-   \code{max_rise_per_step}, \code{max_fall_per_step} \tab 1 \tab 2 \tab 3 \cr
+   \code{max_rise_per_step}, \code{max_fall_per_step} \tab 1 \tab 2 \tab 5 \cr
    \code{shift_window} \tab 24 \tab 24 \tab 10 \cr
 }
 
 
 A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
 ones, and any longer the daily ones. The hourly and daily limits were set in December
-2026 on the same gauges' 15-minute records, sampled or averaged. Daily data hide most
-faults that last under a day, so check 15-minute data where there are any.
+2026 on the same gauges' 15-minute records, sampled or averaged, and the daily ones
+tried on the EA's own daily series. Daily data hide most faults that last under a day,
+so check 15-minute data where there are any.
 }
 
 \section{What a flag does}{

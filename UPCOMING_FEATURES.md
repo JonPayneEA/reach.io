@@ -13,7 +13,7 @@ This document tracks planned additions to **reach.io**, grouped by tier and prio
 counts gaps. What is left:
 
 - Unit normalisation, such as stage to flow by rating curve
-- Try the hourly and daily limits on the EA's own daily series and on WISKI exports
+- Try the hourly and daily limits on WISKI exports. The daily ones have been tried on the EA's own series
 - The checks listed as planned below
 
 #### QC flag definitions (Silver schema)

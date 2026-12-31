@@ -1,0 +1,10 @@
+kind,limits,gauges,days,marked,marked_pct,below_zero,stuck,spike,large_change,other
+daily mean flow,15-minute,30,106483,23440,22.01,51,0,488,0,22901
+daily mean flow,daily 0.10.0,30,106483,61,0.06,51,10,0,0,0
+daily mean flow,daily 0.10.1,30,106483,61,0.06,51,10,0,0,0
+daily highest level,15-minute,30,85532,825,0.96,0,114,316,395,0
+daily highest level,daily 0.10.0,30,85532,1282,1.50,0,1269,3,10,0
+daily highest level,daily 0.10.1,30,85532,320,0.37,0,315,3,2,0
+daily lowest level,15-minute,30,81027,309,0.38,0,130,83,96,0
+daily lowest level,daily 0.10.0,30,81027,1265,1.56,0,1215,42,8,0
+daily lowest level,daily 0.10.1,30,81027,294,0.36,0,250,43,1,0

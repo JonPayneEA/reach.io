@@ -461,12 +461,20 @@ qc_h_rate_of_change <- function(value,
 #' flow truncation checks. Any run of \code{flatline_min_run} or more
 #' identical values is flagged.
 #'
+#' A steady gauge read to the nearest centimetre repeats itself without being
+#' stuck. A run there needs \code{coarse_min_run} readings, if it is at most 2 cm
+#' from the level before it or after it. See \code{.coarse_run()}.
+#'
 #' @param value Numeric vector of stage values, ordered by time.
 #' @param flatline_min_run Integer. Minimum run length to flag. Default 96
 #'   (24 hours of identical 15-min values).
+#' @param coarse_min_run Integer. Minimum run length to flag in a steady record
+#'   read to the centimetre. Default \code{flatline_min_run}, which treats it like
+#'   any other.
 #' @return Logical vector; \code{TRUE} throughout each flagged run.
 #' @noRd
-qc_h_flatline <- function(value, flatline_min_run = 96L) {
+qc_h_flatline <- function(value, flatline_min_run = 96L,
+                          coarse_min_run = flatline_min_run) {
   n    <- length(value)
   flag <- logical(n)
   if (n < flatline_min_run) return(flag)
@@ -477,10 +485,37 @@ qc_h_flatline <- function(value, flatline_min_run = 96L) {
 
   for (i in seq_along(r$lengths)) {
     if (!is.na(r$values[i]) && r$lengths[i] >= flatline_min_run) {
-      flag[starts[i]:ends[i]] <- TRUE
+      flag[starts[i]:ends[i]] <- r$lengths[i] >= coarse_min_run ||
+        !.coarse_run(value, starts[i], ends[i])
     }
   }
   flag
+}
+
+
+#' Is a flat run what a steady gauge read to the centimetre would give?
+#'
+#' It is where every level within 100 readings either side is a whole number of
+#' centimetres, with three different ones or more, and the next different level
+#' before or after the run is at most 2 cm away. A record kept to the millimetre
+#' fails the first test, and a sensor stuck away from the river's level the second.
+#'
+#' @param value Numeric vector of stage values in metres, ordered by time.
+#' @param from,to Integer. The run's first and last positions.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.coarse_run <- function(value, from, to) {
+  cm     <- value * 100
+  held   <- cm[from]
+  before <- cm[seq_len(from - 1L)]
+  after  <- cm[-seq_len(to)]
+  near   <- c(held, utils::tail(before, 100L), utils::head(after, 100L))
+  near   <- near[!is.na(near)]
+  whole  <- all(abs(near - round(near)) < 1e-6)
+  if (!whole || length(unique(round(near))) < 3L) return(FALSE)
+  other <- function(x) x[!is.na(x) & abs(x - held) > 0.5]
+  beside <- c(utils::tail(other(before), 1L), utils::head(other(after), 1L))
+  any(abs(beside - held) < 2.5)
 }
 
 
@@ -589,7 +624,7 @@ qc_h_datum_shift <- function(value,
 #' @param min_spike_change_m,spike_return_window Forwarded to \code{qc_spike()}.
 #' @param max_rise_per_step,max_fall_per_step Forwarded to
 #'   \code{qc_h_rate_of_change()}.
-#' @param flatline_min_run Forwarded to \code{qc_h_flatline()}.
+#' @param flatline_min_run,coarse_min_run Forwarded to \code{qc_h_flatline()}.
 #' @param shift_window,shift_threshold,shift_max_range Forwarded to
 #'   \code{qc_h_datum_shift()}.
 #' @return Integer vector of H-digit codes (0–5), one per observation.
@@ -604,6 +639,7 @@ apply_h_code <- function(value,
                          max_rise_per_step   = 1,
                          max_fall_per_step   = 1,
                          flatline_min_run    = 96L,
+                         coarse_min_run      = 96L,
                          shift_window        = 24L,
                          shift_threshold     = 0.1,
                          shift_max_range     = 0.5) {
@@ -611,7 +647,7 @@ apply_h_code <- function(value,
   spk <- qc_spike(value, min_spike_change_m, spike_return_window = spike_return_window,
                   steady_window = spike_steady_window, upward_spikes = upward_spikes)
   roc <- qc_h_rate_of_change(value, max_rise_per_step, max_fall_per_step)
-  flt <- qc_h_flatline(value, flatline_min_run)
+  flt <- qc_h_flatline(value, flatline_min_run, coarse_min_run)
   dst <- qc_h_datum_shift(value, shift_window, shift_threshold, shift_max_range)
 
   h        <- integer(length(value))
@@ -1076,15 +1112,15 @@ y_to_qc_flag <- function(y) {
   `15min` = list(spike_return_window = 4L, spike_steady_window = 8L, upward_spikes = TRUE,
                  relative_spike_ratio = 10, drop_return_window = 192L, fluctuation_min_swing = 0.05,
                  truncation_min_run = 96L, max_rise_per_step = 1, max_fall_per_step = 1,
-                 flatline_min_run = 96L, shift_window = 24L),
+                 flatline_min_run = 96L, coarse_min_run = 96L, shift_window = 24L),
   hourly = list(spike_return_window = 1L, spike_steady_window = 8L, upward_spikes = TRUE,
                 relative_spike_ratio = 10, drop_return_window = 48L, fluctuation_min_swing = 0.2,
                 truncation_min_run = 48L, max_rise_per_step = 2, max_fall_per_step = 2,
-                flatline_min_run = 48L, shift_window = 24L),
+                flatline_min_run = 48L, coarse_min_run = 48L, shift_window = 24L),
   daily = list(spike_return_window = 1L, spike_steady_window = 5L, upward_spikes = FALSE,
                relative_spike_ratio = Inf, drop_return_window = 2L, fluctuation_min_swing = Inf,
-               truncation_min_run = 10L, max_rise_per_step = 3, max_fall_per_step = 3,
-               flatline_min_run = 10L, shift_window = 10L)
+               truncation_min_run = 10L, max_rise_per_step = 5, max_fall_per_step = 5,
+               flatline_min_run = 10L, coarse_min_run = 100L, shift_window = 10L)
 )
 
 
@@ -1100,6 +1136,8 @@ y_to_qc_flag <- function(y) {
 .qc_limits <- function(step_secs, given = list()) {
   limits <- .QC_LIMITS[[if (step_secs < 2700) 1L else if (step_secs < 43200) 2L else 3L]]
   given  <- Filter(Negate(is.null), given)
+  # A run length of the caller's own is used for every record.
+  given$coarse_min_run <- given$flatline_min_run
   limits[names(given)] <- given
   limits
 }
@@ -1459,13 +1497,14 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #' | `drop_return_window` | 192 | 48 | 2 |
 #' | `fluctuation_min_swing` | 0.05 | 0.2 | off |
 #' | `truncation_min_run`, `flatline_min_run` | 96 | 48 | 10 |
-#' | `max_rise_per_step`, `max_fall_per_step` | 1 | 2 | 3 |
+#' | `max_rise_per_step`, `max_fall_per_step` | 1 | 2 | 5 |
 #' | `shift_window` | 24 | 24 | 10 |
 #'
 #' A step under 45 minutes takes the 15-minute limits, one under 12 hours the hourly
 #' ones, and any longer the daily ones. The hourly and daily limits were set in December
-#' 2026 on the same gauges' 15-minute records, sampled or averaged. Daily data hide most
-#' faults that last under a day, so check 15-minute data where there are any.
+#' 2026 on the same gauges' 15-minute records, sampled or averaged, and the daily ones
+#' tried on the EA's own daily series. Daily data hide most faults that last under a day,
+#' so check 15-minute data where there are any.
 #'
 #' @section What a flag does:
 #' The checks flag readings; they do not hold up work. An anomaly never stops
@@ -1533,7 +1572,8 @@ silver_path <- function(output_dir, category, data_type, dataset_id,
 #'   the step: 1, 2 or 3.
 #' @param flatline_min_run Integer. Minimum run length of identical level
 #'   values to flag as a flatline. `NULL` (default) goes by the step, as for
-#'   `truncation_min_run`.
+#'   `truncation_min_run`, but takes 100 days in a steady daily record read to the
+#'   nearest centimetre.
 #' @param shift_window Integer. Readings the datum-shift check looks at on each side
 #'   of a step. `NULL` (default) goes by the step: 24, 24 or 10.
 #' @param shift_threshold Numeric. Smallest single step (same units as the stage) to
@@ -1771,6 +1811,7 @@ promote_to_silver <- function(bronze_data,
           max_rise_per_step   = limits$max_rise_per_step,
           max_fall_per_step   = limits$max_fall_per_step,
           flatline_min_run    = limits$flatline_min_run,
+          coarse_min_run      = limits$coarse_min_run,
           shift_window        = limits$shift_window,
           shift_threshold     = shift_threshold,
           shift_max_range     = shift_max_range

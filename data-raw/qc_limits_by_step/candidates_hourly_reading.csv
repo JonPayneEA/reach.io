@@ -66,6 +66,7 @@ hourly_reading,level,rate of change,1,188,0.0168,19,18,0.51
 hourly_reading,level,rate of change,1.5,42,0.00375,10,43,0.24
 hourly_reading,level,rate of change,2,13,0.00116,5,85,0.053
 hourly_reading,level,rate of change,3,0,0,0,0,0
+hourly_reading,level,rate of change,5,0,0,0,0,0
 hourly_reading,level,datum shift,6,3360,0.3,67,4,0.54
 hourly_reading,level,datum shift,8,1448,0.129,52,8,0.19
 hourly_reading,level,datum shift,12,972,0.0868,35,10,0.13

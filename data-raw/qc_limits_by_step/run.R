@@ -123,8 +123,9 @@ candidates <- list(
              function(v, x) io$qc_fluctuation(v, 8L, 4L, x)),
   each_limit("flow", "truncated low", runs, io$qc_truncation_low),
   each_limit("flow", "truncated high", runs, io$qc_truncation_high),
-  each_limit("level", "flat run", runs, io$qc_h_flatline),
-  each_limit("level", "rate of change", c(0.5, 1, 1.5, 2, 3),
+  each_limit("level", "flat run", runs,
+             function(v, x) io$qc_h_flatline(v, x, if (daily) 100L else x)),
+  each_limit("level", "rate of change", c(0.5, 1, 1.5, 2, 3, 5),
              function(v, x) io$qc_h_rate_of_change(v, x, x)),
   each_limit("level", "datum shift", sides, io$qc_h_datum_shift)
 )
